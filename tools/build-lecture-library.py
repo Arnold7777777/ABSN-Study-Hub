@@ -320,7 +320,8 @@ def read_rows(wb):
             # They are other people's podcasts and playlists, so they stay off this page as the tabs did.
             if any(n in ('Lecturer', 'Who') and TAGGED.search(v) for n, v in chips):
                 continue
-            rows.append({'title': title, 'url': url, 'chips': chips, 'note': note, 'note_url': note_url})
+            rows.append({'title': title, 'url': url, 'link_label': lab, 'chips': chips,
+                         'note': note, 'note_url': note_url})
         out.append({'tab': ws.title, 'rows': rows})
     return out
 
@@ -409,6 +410,7 @@ CONVENTION = re.compile(r'^(?P<course>[A-Za-z]{3}\s?\d{3}V?)_(?P<term>[A-Za-z]+\
                         r'(?:\.(?:mp4|m4a|mov|webm|mp3|pdf|pptx|docx))?$')
 MEDIA_EXT = re.compile(r'\.(mp4|m4a|mov|webm|mp3)$', re.I)
 DOC_EXT = re.compile(r'\.(pdf|pptx?|docx?)$', re.I)
+STUDY_FILE_LABELS = {'Open PDF', 'Open Word', 'Open JPG'}
 # Words a storage name is made of that say nothing about the topic.
 NOISE = re.compile(r'^(?:nur\d{3}|nur|\d{3}|fall\d{4}|spring\d{4}|summer\d{4}|priorterm|wkna|dayna|'
                    r'w\d+(?:d\d+)?|wk\d*|m\d+(?:d\d+)?|d\d+|day\d*|only|source|screen|recording|'
@@ -480,7 +482,9 @@ def record(tab, row, sec, course_code, course_label, wk):
     url = re.sub(r'^https?://arnold7777777\.github\.io/ABSN-Study-Hub/', '', url or '', flags=re.I)
     fid = drive_id(url) if url else ''
     typ = chip(row, 'Type').upper()
-    doc = (typ in ('PDF', 'PPTX', 'POWERPOINT', 'DOCX') or fid in DEAD_LINKS.values()
+    link_label = row.get('link_label', '')
+    doc = (link_label in STUDY_FILE_LABELS
+           or typ in ('PDF', 'PPTX', 'POWERPOINT', 'DOCX') or fid in DEAD_LINKS.values()
            or bool(DOC_EXT.search(row['title'] or '')))
     title, raw = display_title(row, wk, tab)
     title = row.get('display_title') or title
@@ -498,6 +502,7 @@ def record(tab, row, sec, course_code, course_label, wk):
                                  else 'lecture')
     who = chip(row, 'Lecturer', 'Who')
     return {'tab': tab, 'row': row, 'sec': sec, 'id': fid, 'url': url, 'doc': doc, 'pls': pls, 'cat': cat,
+            'document_label': link_label if link_label in STUDY_FILE_LABELS else 'Open document',
             'course': course_code, 'clabel': course_label, 'wk': wk, 'title': title, 'raw': raw,
             'who': who, 'day': chip(row, 'Day'), 'exam': chip(row, 'Exam'),
             'media_kind': row.get('media_kind') or ('audio' if re.search(r'\.(m4a|mp3|wav|ogg)$', raw, re.I) else 'video'),
@@ -595,8 +600,8 @@ def card(r, esc, topic, seen_ids):
     o.append('<p class="chips">%s</p>' % ''.join(badges))
     o.append('<div class="lr-actions">')
     if r['doc']:
-        o.append('<a class="play doc" href="%s" target="_blank" rel="noopener">&#128196; Open document</a>'
-                 % esc(r['url']))
+        o.append('<a class="play doc" href="%s" target="_blank" rel="noopener">&#128196; %s</a>'
+                 % (esc(r['url']), esc(r['document_label'])))
     elif r.get('pls'):
         o.append('<a class="play" href="%s">&#127911; Play in VLC</a>' % esc(r['url']))
     else:
@@ -638,6 +643,8 @@ def render(rows, modmap):
         tab = t['tab']
         for row in t['rows']:
             wk = week_of(tab, row)
+            if row.get('link_label') in STUDY_FILE_LABELS and chip(row, 'Module').startswith('Modules '):
+                wk = None
             if tab in ('Exam Reviews (other classes)', 'Pharm Videos'):  # Pharm Videos: BIO 290V, split out 25 Nov
                 cls = chip(row, 'Class') or 'Other'
                 code, label, sec = cls, cls.replace(' ?', ' (class unconfirmed)'), 'other-classes'
