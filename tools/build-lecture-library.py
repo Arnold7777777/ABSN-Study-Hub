@@ -109,7 +109,8 @@ TABCOURSE = {t: c for c, tabs in COURSE_TABS.items() for t in tabs}
 ROW_COURSE_TABS = {'Review videos'}
 # Earlier classes have a tab each, by module (Caroline, 15 Oct). They are filed under
 # "Other classes", never in a NUR 234/235/258 week.
-OTHER_CLASS_TABS = {'NUR198 Videos': 'NUR 198', 'NUR175 Videos': 'NUR 175', 'NUR125 Videos': 'NUR 125'}
+OTHER_CLASS_TABS = {'NUR198 Videos': 'NUR 198', 'NUR175 Videos': 'NUR 175', 'NUR125 Videos': 'NUR 125',
+                    'NUR198 LSC respiratory reviews': 'NUR 198'}
 
 
 def course_of(tab, row):
@@ -660,7 +661,8 @@ def render(rows, modmap):
             if tab in ('Exam Reviews (other classes)', 'Pharm Videos'):  # Pharm Videos: BIO 290V, split out 25 Nov
                 cls = chip(row, 'Class') or 'Other'
                 code, label, sec = cls, cls.replace(' ?', ' (class unconfirmed)'), 'other-classes'
-            elif tab in OTHER_CLASS_TABS or (tab == 'NUR198 Review videos' and chip(row, 'Lecturer') == 'Osmosis from Elsevier'):
+            elif tab in OTHER_CLASS_TABS or (tab == 'NUR198 Review videos' and chip(row, 'Lecturer') == 'Osmosis from Elsevier') or (
+                    tab == 'NUR198 Lectures (not named)' and chip(row, 'Lecturer') == 'LSC'):
                 code = label = OTHER_CLASS_TABS.get(tab, 'NUR 198')
                 sec = 'other-classes'
                 m = NUM.search(chip(row, 'Module') or '')
