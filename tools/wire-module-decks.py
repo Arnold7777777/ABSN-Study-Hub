@@ -40,7 +40,7 @@ DRIVE_ID = re.compile(r'drive\.google\.com/(?:file/d/|open\?id=|uc\?[^"]*id=)([A
 
 
 def card(d):
-    """The deck's card, with a closed "Preview here" and a "New tab" link under it.
+    """A deck card with a closed inline preview.
 
     Caroline asked (7 Oct 2026) for previews on every card, collapsed until she
     opens one, and (11 Oct) for the Lecture slides cards to match. The markup is
@@ -85,8 +85,9 @@ def card(d):
     if ip:
         acts += ('<details class="vprev"><summary><span aria-hidden="true">&#128065;&#65039;</span> Preview here</summary>'
                  '<div class="vprevb" data-type="%s" data-src="%s" data-open="%s"></div></details>' % (ip[0], ip[1], d['href']))
-    acts += '<a class="vnew" href="%s" target="_blank" rel="noopener">&#8599; New tab</a>' % d['href']
-    if d.get('answered_href'):
+    if not d.get('external'):
+        acts += '<a class="vnew" href="%s" target="_blank" rel="noopener">&#8599; New tab</a>' % d['href']
+    if d.get('answered_href') and d['answered_href'] != d['href']:
         acts += '<a class="vnew" href="%s" target="_blank" rel="noopener">Slides with study answers &#8599;</a>' % d['answered_href']
     return '<div class="vcell">%s<div class="vact">%s</div></div>' % (face, acts)
 

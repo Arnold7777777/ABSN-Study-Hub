@@ -1,11 +1,13 @@
 """Build the illustrated lesson openings from the reviewed module and media catalogues."""
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from functools import lru_cache
+from hashlib import sha1
 from pathlib import Path
 import json
 import re
 from runpy import run_path
+from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
@@ -49,6 +51,7 @@ COURSES = {
 }
 ORIGINAL_TEXT = "Read the full module"
 NOTES_ID = '<div class="ms-full-anchor" id="module-full-notes" tabindex="-1"></div>'
+RECORDINGS_ID = '<div class="ms-full-anchor" id="module-recordings" tabindex="-1"></div>'
 
 
 def parse(raw):
@@ -69,7 +72,50 @@ def figures(markup, prefix):
     return re.sub(r'(href|src)="\.\./', r'\1="', markup)
 
 
-def visual_pair(topic, course, prefix):
+class LessonPictures:
+    """Keep one copy of a plate in the illustrated lesson and retain distinct notes and links."""
+
+    def __init__(self):
+        self.shown = {}
+
+    def add(self, markup):
+        result = []
+        for item in parse(markup).select('figure'):
+            image = item.find('img', src=True)
+            if not image:
+                result.append(str(item))
+                continue
+            key = image['src']
+            caption = item.find('figcaption')
+            caption_text = ' '.join(caption.stripped_strings) if caption else ''
+            links = {a['href']: a for a in item.select('a[href]')}
+            previous = self.shown.get(key)
+            if previous:
+                anchor, captions, destinations = previous
+                alternate_links = [str(a) for url, a in links.items() if url not in destinations]
+                if caption_text not in captions or alternate_links:
+                    # A cover can reuse the illustration while the chapter still needs its mnemonic key.
+                    for a in list(caption.find_all('a')) if caption else ():
+                        a.extract()
+                    note = caption.get_text(' ', strip=True) if caption and caption_text not in captions else ''
+                    if note or alternate_links:
+                        result.append(f'<p class="ms-shared-figure">{e(note)} '
+                                      + action('#' + anchor, 'See the illustration', 'ms-text-link')
+                                      + (' ' + ' '.join(alternate_links) if alternate_links else '') + '</p>')
+                captions.add(caption_text)
+                destinations.update(links)
+                continue
+            anchor = 'story-picture-' + sha1(key.encode('utf-8')).hexdigest()[:12]
+            item['id'] = anchor
+            self.shown[key] = (anchor, {caption_text}, set(links))
+            image_link = image.find_parent('a')
+            if image_link and caption and caption.find('a', href=image_link.get('href')):
+                image_link.unwrap()
+            result.append(str(item))
+        return ''.join(result)
+
+
+def visual_pair(topic, course, prefix, pictures):
     cue = topic_picture(topic)
     original = ""
     if topic.get("sn"):
@@ -78,9 +124,8 @@ def visual_pair(topic, course, prefix):
         original += figure(topic["handout"])
     for title in topic.get("sn_also", []):
         original += handout(course, title)
-    if "Simple Nursing original" not in original:
-        original += '<p>No matching Simple Nursing handout is filed for this topic.</p>'
-    return '<div class="ms-images">' + figures(cue + original, prefix) + '</div>'
+    plates = pictures.add(figures(cue + original, prefix))
+    return f'<div class="ms-images">{plates}</div>' if plates else ''
 
 
 def topic_picture(topic):
@@ -98,8 +143,10 @@ def cover_picture(markup, title):
         return ''
     target = image.find_parent('a')
     href = target.get('href') if target else image['src']
-    return (f'<figure class="ms-cover"><a href="{e(href)}">{image}</a><figcaption>'
-            f'Study Hub visual · {e(title)} {action(href, "Open full size", "ms-full-size")}</figcaption></figure>')
+    original_caption = doc.find('figcaption')
+    caption = (original_caption.decode_contents() if original_caption else
+               f'Study Hub visual · {e(title)} {action(href, "Open full size", "ms-full-size")}')
+    return f'<figure class="ms-cover"><a href="{e(href)}">{image}</a><figcaption>{caption}</figcaption></figure>'
 
 
 def figure(detail):
@@ -158,9 +205,30 @@ def media_links(links):
             yield (address, title, source, link.get("data-transcript", ""))
 
 
+def recording_key(address):
+    parsed = urlsplit(address)
+    host = parsed.netloc.lower().removeprefix('www.')
+    if host == 'drive.google.com' and (match := re.match(r'/file/d/([^/]+)', parsed.path)):
+        return 'drive', match[1]
+    if host == 'youtu.be':
+        return 'youtube', parsed.path.strip('/')
+    if host == 'youtube.com' and parsed.path == '/watch':
+        identity = parse_qs(parsed.query).get('v')
+        if identity:
+            return 'youtube', identity[0]
+    return 'url', address
+
+
 def watch_box(items, library, heading):
     # Show a named topic first when the only other choices are "Day 1" and "Day 2".
-    items = list({item[0]: item for item in items}.values())
+    unique = {}
+    for item in items:
+        key = recording_key(item[0])
+        if key not in unique or (item[3] and not unique[key][3]):
+            unique[key] = item
+    items = list(unique.values())
+    if not items:
+        return action(library, 'Browse recordings')
     items.sort(key=lambda it: (not bool(it[3]), bool(re.fullmatch(r'Day [12]', it[1]))))
     cards = []
     for address, title, source, transcript in items:
@@ -168,45 +236,62 @@ def watch_box(items, library, heading):
         if transcript:
             extra += action(transcript, "Read timestamped transcript", "ms-transcript")
         cards.append(f'<div class="ms-video">{action(address, "▶ " + title)}{extra}</div>')
-    if cards:
-        extra = ''
-        if len(cards) > 2:
-            extra = '<details><summary>More recordings</summary><div class="ms-watch-list">' + ''.join(cards[2:]) + '</div></details>'
-        content = '<div class="ms-watch-list">' + ''.join(cards[:2]) + '</div>' + extra
-    else:
-        content = '<p>Start with the illustrated lesson below.</p>'
+    extra = ''
+    if len(cards) > 2:
+        extra = '<details><summary>More recordings</summary><div class="ms-watch-list">' + ''.join(cards[2:]) + '</div></details>'
+    content = '<div class="ms-watch-list">' + ''.join(cards[:2]) + '</div>' + extra
     return (f'<section class="ms-videos" aria-label="Module videos"><{heading}>Watch the lesson</{heading}>'
             + content + action(library, "Open the lecture library") + '</section>')
 
 
-def topic_chapter(topic, course, prefix):
+def topic_chapter(topic, course, prefix, pictures, source_link):
     key = "story-" + topic["id"]
     cover = f'<p>{e(" · ".join(topic["covers"]))}</p>' if len(topic.get("covers", [])) > 1 else ""
-    return (f'<article class="ms-chapter" id="{e(key)}"><h3>{e(topic["title"])}</h3>'
-            f'{visual_pair(topic, course, prefix)}{cover}<p>{e(topic["recognize"])}</p>'
+    return ('<details class="ms-chapter ms-topic">'
+            f'<summary><h3>{e(topic["title"])}</h3></summary><div class="ms-topic-body" id="{e(key)}">'
+            f'{visual_pair(topic, course, prefix, pictures)}{cover}<p>{e(topic["recognize"])}</p>'
             f'<p class="ms-priority"><strong>What the nurse does</strong><br>{e(topic["act"])}</p>'
             f'<p><strong>Remember</strong> {e(topic["remember"])}</p>'
-            f'{action(prefix + topic["source"], "Read the full explanation")}</article>')
+            f'{source_link}</div></details>')
 
 
-def contents(chapters):
-    links = ''.join(f'<li>{action("#" + key, label, "ms-topic-link")}</li>'
-                    for key, label in chapters)
-    return f'<details class="ms-toc"><summary>Find a topic</summary><ul>{links}</ul></details>' if links else ''
+def chapter_sources(topics, file):
+    paths = [('#' + src.split('#', 1)[1]) if src.startswith(file + '#') else src
+             for src in (topic['source'] for topic in topics)]
+    totals = Counter(paths)
+    used = set()
+    for target in paths:
+        if target != file and target not in used:
+            used.add(target)
+            label = 'Full notes for these topics' if totals[target] > 1 else 'Read the full explanation'
+            yield action(target, label)
+        else:
+            yield ''
 
 
-def story(course, number, full, items, library, chapters, index, cover='', prior_final=False):
+def missing_handouts(topics):
+    missing = [t['title'] for t in topics if not (t.get('sn') or t.get('sn_also')
+               or 'Simple Nursing original' in t.get('handout', {}).get('caption', ''))]
+    if not missing:
+        return ''
+    return ('<details class="ms-toc"><summary>Topics without a Simple Nursing handout</summary><ul>'
+            + ''.join(f'<li>{e(title)}</li>' for title in missing) + '</ul></details>')
+
+
+def story(course, number, full, items, library, chapters, index, cover='', prior_final=False, module_recordings=False):
     title, opening = OPENINGS[course][number - 1]
     course_label = f"NUR {course} · " + ("Final review" if prior_final else f"Module {number}")
     role = "h1" if course in PRIOR else "h2"
     watch_heading = "h2" if role == "h1" else "h3"
+    recordings = action('#module-recordings', 'Watch module recordings') if module_recordings else ''
+    player = '' if module_recordings else watch_box(items, library, watch_heading)
     return (f'<section class="module-story" id="module-story" aria-labelledby="story-heading">'
             f'<p class="ms-label">{e(course_label)} · Illustrated study</p>'
             f'<{role} class="ms-title" id="story-heading">{e(title)}</{role}>'
             '<div class="ms-feature">' + cover + '<div>'
-            f'<p>{e(opening)}</p><nav class="ms-links" aria-label="Module study navigation">{action(full, ORIGINAL_TEXT)}'
-            f'{action(index, "Choose a module")}</nav></div></div>{watch_box(items, library, watch_heading)}'
-            + contents(chapters[0]) + chapters[1] + '</section>')
+            f'<p>{e(opening)}</p><nav class="ms-links" aria-label="Module study navigation">{recordings}{action(full, ORIGINAL_TEXT)}'
+            f'{action(index, "Choose a module")}</nav></div></div>{player}'
+            + chapters + '</section>')
 
 
 def lecture_links(lectures, week):
@@ -252,11 +337,14 @@ def prior_chapters(course, number):
         image = doc.select_one('.art-plate img')
         cover = cover_picture(str(image), 'Adult Health course mosaic') if image else ''
         guide = action('../' + file, 'Read the concise final guide')
-        return file, ([], f'<section class="ms-chapter"><h2>Revisit the course</h2>{guide}<div class="ms-watch-list">{cards}</div></section>'), cover
+        return f'<section class="ms-chapter"><h2>Revisit the course</h2>{guide}<div class="ms-watch-list">{cards}</div></section>', cover
     review_number = min(number, 13)
     original = doc.find(id=f'topic-{review_number}')
     heading = original.find(['h3', 'summary']).get_text(" ", strip=True).split(' · ', 1)[-1]
-    images = ''.join(str(item) for item in original.select('figure'))
+    illustration = next((node for node in original.select('figure') if 'memory picture' in node.get_text(" ", strip=True)), None)
+    pictures = LessonPictures()
+    cover = pictures.add(cover_picture(str(illustration), heading)) if illustration else ''
+    images = pictures.add(''.join(str(item) for item in original.select('figure')))
     facts = ''.join(f'<p>{e(node.get_text(" ", strip=True))}</p>' for node in original.select('ul.guide-details > li'))
     lesson = PRIOR_TOPICS[course][review_number - 1]
     priority = f'<p class="ms-priority"><strong>What the nurse does</strong><br>{e(lesson["action"])}</p>'
@@ -266,14 +354,10 @@ def prior_chapters(course, number):
     if number == 14:
         chapter += action('../' + file, "Open the cumulative final review")
     chapter += '</article>'
-    contents = []
     for i, (title, text) in enumerate(PRIOR_SCENES[course][number - 1], 1):
         key = f'scene-{i}'
-        contents.append((key, title))
         chapter += f'<article class="ms-chapter" id="{key}"><h2>{e(title)}</h2><p>{e(text)}</p></article>'
-    illustration = next((node for node in original.select('figure') if 'memory picture' in node.get_text(" ", strip=True)), None)
-    cover = cover_picture(str(illustration), heading) if illustration else ''
-    return file, (contents, chapter), cover
+    return chapter, cover
 
 
 def final_chapters(course, paths):
@@ -299,10 +383,14 @@ def write(path, new, checking):
     return True
 
 
-def install(absolute, raw, panel, checking):
+def install(absolute, raw, panel, checking, module_recordings):
     raw = re.sub(r'\r?\n' + re.escape(START) + '.*?' + re.escape(END) + r'\r?\n?', '', raw, flags=re.S)
     link = f'<link rel="stylesheet" href="{CSS}" data-module-story-css>'
     raw = re.sub(re.escape(link) + r'\r?\n?', '', raw)
+    raw = raw.replace(RECORDINGS_ID, '')
+    if module_recordings:
+        slot = re.search(r'<div\b[^>]*\bdata-slot="lectures"[^>]*>', raw)
+        raw = raw[:slot.start()] + RECORDINGS_ID + raw[slot.start():]
     header = re.search(r'<h1\b.*?</h1>', raw, re.I | re.S)
     if not header:
         raise ValueError(f'Missing module heading: {absolute}')
@@ -336,11 +424,10 @@ def main():
             raw = read(file)
             doc = parse(raw)
             anchor = f'nur{course}-m{number}'
-            watch = list(media_links(doc.select("[data-slot=lectures] a.rec, [data-slot=lectures] a[data-transcript]")))
-            watch.extend(lecture_links(lectures, anchor))
+            has_recordings = bool(doc.select_one('[data-slot=lectures] a.rec'))
+            watch = [] if has_recordings else lecture_links(lectures, anchor)
+            library = f'lectures.html#{anchor}' if lectures.find(id=anchor) else 'lectures.html'
             curated = topics[number]
-            order = [('story-' + topic['id'], topic['title']) for topic in curated]
-            body = ''.join(topic_chapter(topic, course, "") for topic in curated)
             cover_topic = next((t for t in curated if t.get('memory') and not t['memory'].startswith('cue:')), None)
             cover_topic = cover_topic or (curated[0] if curated else None)
             cover = cover_picture(figures(topic_picture(cover_topic), ''), cover_topic['title']) if cover_topic else ''
@@ -349,18 +436,24 @@ def main():
                 art = final.select_one('.art-plate')
                 if art:
                     cover = cover_picture(figures(str(art), ''), f'NUR {course} final review')
+            pictures = LessonPictures()
+            cover = pictures.add(cover)
+            body = ''.join(topic_chapter(topic, course, "", pictures, source)
+                           for topic, source in zip(curated, chapter_sources(curated, file)))
             if number == 14:
                 body += final_chapters(course, paths[course])
-            panel = story(course, number, '#module-full-notes', watch, f'lectures.html#{anchor}',
-                          (order, body), f'module-stories/index.html#course-{course}', cover)
-            changed += install(ROOT / file, raw, panel, args.check)
+            body += missing_handouts(curated)
+            panel = story(course, number, '#module-full-notes', watch, library,
+                          body, f'module-stories/index.html#course-{course}', cover,
+                          module_recordings=has_recordings)
+            changed += install(ROOT / file, raw, panel, args.check, has_recordings)
     for course, (_, origin, _) in PRIOR.items():
         paths[course] = {}
         for number in range(1, 15):
             final = number == 14 and course == "198"
             file = f'nur{course}-m{number:02}.html'
             paths[course][number] = 'module-stories/' + file
-            source, chapters, cover = prior_chapters(course, number)
+            chapters, cover = prior_chapters(course, number)
             anchor = f'nur{course}-' + ('final' if final else f'm{min(number, 13)}')
             complete = ('../../NUR-198-Study-Guide/NUR198%20Final%20Review%20QA.html' if final
                         else '../../' + origin + ('#medications' if number == 14 else f'#m{number}'))
@@ -385,7 +478,6 @@ def main():
                     + '<ul>' + ''.join(links) + '</ul></section>')
     hub = ('<section class="module-story"><h1 class="ms-title">Illustrated nursing modules</h1>'
            '<p>Start with a video or a picture, then follow the story. Open the full module whenever you want the original notes, slides or practice.</p>'
-           + action('../index.html', 'Back to the Study Hub')
            + '<div class="ms-course-grid">' + ''.join(grid) + '</div></section>')
     changed += write(ROOT / "module-stories/index.html", shell("Illustrated nursing modules", hub), args.check)
     print(f"{changed} pages " + ("need regeneration" if args.check else "written"))

@@ -262,11 +262,16 @@ def page_picture(page, href, title):
     return pic
 
 
-def card_html(c, page):
+def card_html(c, page, seen=None):
     pl = primary_link(c, page)
     if not pl:
         return ''
     href, where, external = pl
+    if seen is not None:
+        if href in seen:
+            target = ' target="_blank" rel="noopener"' if external else ''
+            return '<div class="vcell"><a class="vnew" href="%s"%s>%s</a></div>' % (href, target, c['title'])
+        seen.add(href)
     label, icon = KINDS[c['kind']]
     sub = '%s &middot; %s &rarr;' % (c['label'] or label, where)
     tgt = ' target="_blank" rel="noopener"' if external else ''
@@ -294,9 +299,8 @@ def card_html(c, page):
     card = ('<a class="%s" href="%s"%s>%s<span class="igico" aria-hidden="true">%s</span>'
             '<span class="ignm">%s<span class="igsub">%s</span></span></a>'
             % (cls, href, tgt, prev, icon, c['title'], sub))
-    # Under every card: a closed inline preview and an open-in-new-tab link,
-    # both 44px tall (Caroline, 7 Oct 2026: previews for all of them, collapsed
-    # by default, and the option to open in a new tab).
+    # External card faces already open in a new tab. Keep the separate option
+    # only when the card face navigates within the current tab.
     ip = inline_preview(c, href, page)
     acts = ''
     if ip:
@@ -314,14 +318,15 @@ def card_html(c, page):
             preview = '<div class="vprevb" data-type="%s" data-src="%s" data-open="%s"></div>' % (ip[0], ip[1], href)
         acts += ('<details class="vprev"><summary><span aria-hidden="true">&#128065;&#65039;</span> Preview here</summary>'
                  + preview + '</details>')
-    acts += '<a class="vnew" href="%s" target="_blank" rel="noopener">&#8599; New tab</a>' % href
-    return '<div class="vcell">%s<div class="vact">%s</div></div>' % (card, acts)
+    if not external:
+        acts += '<a class="vnew" href="%s" target="_blank" rel="noopener">&#8599; New tab</a>' % href
+    return '<div class="vcell">%s%s</div>' % (card, '<div class="vact">' + acts + '</div>' if acts else '')
 
 
-def groups_html(cards, page):
+def groups_html(cards, page, seen=None):
     out, total = [], 0
     for kind, (label, icon) in KINDS.items():
-        ks = [card_html(c, page) for c in cards if c['kind'] == kind]
+        ks = [card_html(c, page, seen) for c in cards if c['kind'] == kind]
         ks = [k for k in ks if k]
         if not ks:
             continue
@@ -350,8 +355,8 @@ def slot_html(cls, mod, cards, page):
             '</div>%s' % (n, cls, mod, body, library_link(cls, mod), n, END))
 
 
-def panel_html(cls, mod, mttl, cards, page):
-    body, n = groups_html(cards, page)
+def panel_html(cls, mod, mttl, cards, page, seen):
+    body, n = groups_html(cards, page, seen)
     m = mod.lower()
     if not n:
         return ('<details class="modvis" data-vismod="%s"><summary><span class="vgi" aria-hidden="true">&#128444;&#65039;</span>'
@@ -433,6 +438,7 @@ def wire_link_hub(cls, by_mod):
     stem = page[:-5]
     s = open(page, encoding='utf-8').read()
     t = strip_old(s)
+    seen = set()
     for n in range(1, 15):
         mod = 'M%d' % n
         # href may come after other attributes (Codex's 31 Oct re-save sorted them), and
@@ -447,7 +453,7 @@ def wire_link_hub(cls, by_mod):
         row = t[i:end]
         mt = re.search(r'<span class="mttl">(.*?)(?:<span class="todo">.*?</span>)?</span>', row, re.S)
         mttl = re.sub(r'<[^>]+>', '', mt.group(1)).strip() if mt else ''
-        block = panel_html(cls, mod, mttl, by_mod.get(mod, []), page)
+        block = panel_html(cls, mod, mttl, by_mod.get(mod, []), page, seen)
         t = t[:end] + '\n' + block + t[end:]
     return s, with_vprev(t)
 
