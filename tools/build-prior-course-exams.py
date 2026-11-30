@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 from PIL import Image
 from study_outline import study_list
 from module_guide_links import deck_group
+from module_recording_links import osmosis_shortcut
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / 'tools'
@@ -126,6 +127,8 @@ def topic_card(course, item, final, first, resources):
                        'Simple Nursing original · '+item['sn'],target,'Open original PDF',full_image)
     link = anchor(course_url(course)+'#m'+str(number),'Open the full module')
     inside = definition+'<div class="visual-pair">'+original+drawing+'</div><p>'+link+'</p>'
+    if course == '198' and number in (7, 8):
+        inside += osmosis_shortcut(course, number, f'../lectures.html#osmosis-cardiac-nur198-m{number}')
     if final:
         opened = ' open' if first else ''
         return f'<details id="topic-{number}"{opened}><summary>{escape(title)}</summary>{inside}</details>'

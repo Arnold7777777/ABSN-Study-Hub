@@ -291,6 +291,8 @@ def read_rows(wb):
                                           'Lecturer', 'Who', 'Type', 'App', 'Course', 'Recorded')
                     if n in hdr]
         notecol = hdr.get('Notes')
+        topiccol = hdr.get('Topic')
+        transcriptcol = hdr.get('Transcript')
         rows = []
         for r in range(6, ws.max_row + 1):
             url, lab = parse(ws.cell(r, linkcol).value) if linkcol else (None, '')
@@ -304,6 +306,16 @@ def read_rows(wb):
             chips = [[n, str(ws.cell(r, c).value).strip()]
                      for n, c in chipcols if ws.cell(r, c).value]
             note_url, note = parse(ws.cell(r, notecol).value) if notecol else (None, '')
+            osmosis = any(n == 'Lecturer' and v == 'Osmosis from Elsevier' for n, v in chips)
+            resources = []
+            if osmosis and transcriptcol:
+                transcript, _ = parse(ws.cell(r, transcriptcol).value)
+                if transcript and transcript.startswith('https://drive.google.com/file/d/'):
+                    resources.append({'href': transcript, 'label': 'Timestamped transcript'})
+            if osmosis and topiccol and not note:
+                note = str(ws.cell(r, topiccol).value or '')
+                if title == lab and note:
+                    title = note.split(' · ', 1)[0]
             if notecol and not note_url and ws.cell(r, notecol).hyperlink:
                 note_url = ws.cell(r, notecol).hyperlink.target
             # Keep useful Notes hyperlinks from the live workbook, without
@@ -321,7 +333,7 @@ def read_rows(wb):
             if any(n in ('Lecturer', 'Who') and TAGGED.search(v) for n, v in chips):
                 continue
             rows.append({'title': title, 'url': url, 'link_label': lab, 'chips': chips,
-                         'note': note, 'note_url': note_url})
+                         'note': note, 'note_url': note_url, 'resources': resources})
         out.append({'tab': ws.title, 'rows': rows})
     return out
 
@@ -648,8 +660,8 @@ def render(rows, modmap):
             if tab in ('Exam Reviews (other classes)', 'Pharm Videos'):  # Pharm Videos: BIO 290V, split out 25 Nov
                 cls = chip(row, 'Class') or 'Other'
                 code, label, sec = cls, cls.replace(' ?', ' (class unconfirmed)'), 'other-classes'
-            elif tab in OTHER_CLASS_TABS:
-                code = label = OTHER_CLASS_TABS[tab]
+            elif tab in OTHER_CLASS_TABS or (tab == 'NUR198 Review videos' and chip(row, 'Lecturer') == 'Osmosis from Elsevier'):
+                code = label = OTHER_CLASS_TABS.get(tab, 'NUR 198')
                 sec = 'other-classes'
                 m = NUM.search(chip(row, 'Module') or '')
                 wk = int(m.group(1)) if m else None

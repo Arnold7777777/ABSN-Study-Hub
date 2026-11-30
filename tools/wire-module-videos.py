@@ -21,6 +21,7 @@ Counts are always derived by counting the cards actually present. Hand-typed
 counts on this site have been wrong more than once.
 """
 import glob
+from html import escape
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,26 +37,34 @@ def cards(g):
     for c in g['clips']:
         kind = c.get('media_kind') or ('audio' if re.search(r'\.(m4a|mp3|wav|ogg)$', c['file'], re.I) else 'video')
         label = 'Listen' if kind == 'audio' else 'Watch'
-        out.append(
+        transcript = c.get('transcript', '')
+        extra = ' data-transcript="%s"' % escape(transcript, quote=True) if transcript else ''
+        card = (
             '<a class="rec" href="https://drive.google.com/file/d/%s/view" '
-            'target="_blank" rel="noopener" title="%s">'
+            'target="_blank" rel="noopener" title="%s"%s>'
             '<span class="pl" aria-hidden="true">&#9654;&#65039;</span>'
             '<span class="rt">%s &middot; %s<span class="rl">%s</span></span></a>'
-            % (c['id'], c['file'], label, c['title'], c['len']))
+            % (c['id'], c['file'], extra, label, c['title'], c['len']))
+        if transcript:
+            card = ('<span class="rec-with-transcript" style="display:grid;gap:.25rem">' + card
+                    + '<a class="recording-transcript" style="display:inline-flex;align-items:center;min-height:44px" '
+                    + f'href="{escape(transcript, quote=True)}">Read timestamped transcript</a></span>')
+        out.append(card)
     return ''.join(out)
 
 
 def strip(g, lede=True):
     """The group's own .recs strip, marked so a re-run replaces it in place."""
     p = ('<p class="vgl">%s</p>' % g['lede']) if lede else ''
-    return ('%s<div class="recs" data-vidgroup="%s">%s</div>'
-            % (p, g['group'], cards(g)))
+    anchor = ' id="%s"' % escape(g['group'], quote=True) if g.get('link_target') else ''
+    return ('%s<div class="recs" data-vidgroup="%s"%s>%s</div>'
+            % (p, g['group'], anchor, cards(g)))
 
 
 def span(s, g):
     """Existing strip for this group, or None. Bounded by its own closing tag."""
     m = re.search(r'(?:<p class="vgl">[^<]*</p>)?<div class="recs" '
-                  r'data-vidgroup="%s">.*?</div>' % re.escape(g['group']), s, re.S)
+                  r'data-vidgroup="%s"(?: id="[^"]+")?>.*?</div>' % re.escape(g['group']), s, re.S)
     return m
 
 WK = re.compile(r'<div(?=[^>]*\bclass="wk)[^>]*>')
@@ -184,7 +193,7 @@ def main():
                 relocated = True
                 if not CHECK:
                     open(f, 'w').write(s)
-        f, n, page_changed = wire_page(g)
+        f, n, page_changed = wire_page(g) if g.get('page') else (g['week'], 0, False)
         for related in g.get('related_pages', []):
             _, _, related_changed = wire_page(dict(g, page=related))
             page_changed = page_changed or related_changed

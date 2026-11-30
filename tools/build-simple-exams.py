@@ -11,6 +11,7 @@ import json
 import re
 from course_powerpoints import FEATURED, panel as powerpoint_panel, shortcut
 from study_outline import study_list, answer_list
+from module_recording_links import osmosis_shortcut
 from concise_guides import enhance
 
 from bs4 import BeautifulSoup
@@ -192,6 +193,8 @@ def render(ex):
         num=m['module']; view=t['memory']
         pics=handout(course,t['sn'],t.get('sn_note',''))+memory(view)
         body=pair_list(m)+f'<div class="visual-pair">{pics}</div><p>{link("../"+m["path"],"Open the full topic and course visuals")}</p>'
+        if (course,num)==('235',9):
+            body+=osmosis_shortcut(course,num,'../nur235-m9.html#osmosis-cardiac-nur235-m9')
         if (course,num)==('234',11):
             body+='<h4>Postpartum changes that need urgent review</h4><dl><dt>Fever, uterine tenderness and foul-smelling lochia</dt><dd>Think endometritis. Assess vital signs and notify the obstetric team for evaluation and prescribed treatment.</dd><dt>Unilateral leg swelling and pain</dt><dd>Suspect a clot. Avoid massaging the leg and obtain urgent assessment. New chest pain or breathlessness requires an emergency response.</dd><dt>Hallucinations, delusions or thoughts of harming the baby</dt><dd>Keep the parent and baby safe with supervision and obtain emergency psychiatric and medical help.</dd></dl>'
         if (course,num)==('258',8):
