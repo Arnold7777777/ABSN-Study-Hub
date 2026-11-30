@@ -136,10 +136,7 @@
     if(!candidates||candidates.length!==1)return;
     const id=candidates[0],row=catalog.items[id];if(!row)return;
     choiceFeedback(id,area,rationale);
-    // Caroline, 24 Nov: no button to a page made for the quiz. One pointer to the place in
-    // her guides that teaches this exact item (assets/quiz-study/guide-pointers.json, written
-    // by tools/build-quiz-pointers.py). It names what it opens only once she has answered,
-    // because the name can give the answer away.
+    // Before answering, show the guide without naming the lesson or its related pictures.
     const pointer=pointers[id];
     const answered=!!(rationale&&rationale.textContent.trim()&&!rationale.closest('[hidden]')&&rationale.getClientRects().length);
     let bar=before?before.nextElementSibling:area.querySelector(':scope > .quiz-study-links');
@@ -156,6 +153,9 @@
       const lead={picture:'\uD83D\uDDBC\uFE0F Picture: ',section:'\uD83D\uDCD6 Guide: ',module:'\uD83D\uDCDA Module guide: '}[pointer[2]]||'\uD83D\uDCD6 Guide: ';
       const a=make(new URL(pointer[0],base),answered?lead+pointer[1]:'\uD83D\uDCCD Where this is taught','guide-pointer');
       a.setAttribute('aria-label',answered?'Open your guide: '+pointer[1]:'Open the place in your guides that teaches this');
+      if(answered)for(const [href,label] of pointer[3]||[]){
+        make(new URL(href,base),'\uD83D\uDDBC\uFE0F '+label,'guide-pointer');
+      }
     }
     if(row[2])make(row[2][0],answered?'Watch \u00B7 '+row[2][1]:'\u25B6 Watch a recording on this','watch');
   }

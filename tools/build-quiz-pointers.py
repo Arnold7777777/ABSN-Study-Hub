@@ -137,6 +137,7 @@ def load_questions():
                 e['course'], e['mod'] = c, str(w)
             if q.get('card') and not e['card']:
                 e['card'] = [q['card'], plain(q.get('cardLabel') or '')]
+                e['related'] = q.get('cardRelated', [])
             if not e['label'] and q.get('topic'):
                 e['label'] = plain(q['topic'])
 
@@ -364,6 +365,8 @@ def build():
         if q['card']:
             href, name = q['card']
             row = [href, name or page_title(href.split('#')[0]), 'section']
+            if q['related']:
+                row.append(q['related'])
         elif d:
             head = re.sub(r'(\s+Open)?\s+Close$|\s+\d+ parts$', '', d[2]).strip()   # fold-button text the index picked up
             if len(head) > 72:
@@ -397,13 +400,20 @@ def anchors(rel, cache={}):
 
 def bad_targets(out):
     bad = []
-    for qid, (href, name, kind) in out.items():
-        rel, _, frag = href.partition('#')
-        ids = anchors(urllib.parse.unquote(rel.split('?')[0]))
-        if ids is None:
-            bad.append((qid, href, 'no such page'))
-        elif frag and frag not in ids:
-            bad.append((qid, href, 'no such anchor'))
+    for qid, (href, name, kind, *extra) in out.items():
+        for target, _ in [(href, name), *(extra[0] if extra else [])]:
+            rel, _, frag = target.partition('#')
+            if any(path in target for path in NEVER):
+                bad.append((qid, target, 'excluded quiz page'))
+                continue
+            rel = urllib.parse.unquote(rel.split('?')[0])
+            if not frag and os.path.isfile(os.path.join(ROOT, rel)):
+                continue
+            ids = anchors(rel)
+            if ids is None:
+                bad.append((qid, target, 'no such page'))
+            elif frag and frag not in ids:
+                bad.append((qid, target, 'no such anchor'))
     return bad
 
 
