@@ -1,0 +1,121 @@
+from collections import OrderedDict
+import html
+import json
+import re
+import sys
+from pathlib import Path
+from urllib.parse import quote
+from xml.sax.saxutils import escape
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / 'tools' / 'exam-video-playlists.json'
+SITE = 'https://arnold7777777.github.io/ABSN-Study-Hub/'
+CSS = 'assets/exam-video-playlists/player.css'
+JS = 'assets/exam-video-playlists/player.js'
+
+def write(path, data):
+    with path.open('w',encoding='utf-8',newline='\n') as out:
+        out.write(data.rstrip()+'\n')
+
+def stream(file_id):
+    return f'https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t'
+
+def view(file_id):
+    return f'https://drive.google.com/file/d/{file_id}/view'
+
+def e(text):
+    return html.escape(str(text), quote=True)
+
+def files(title, rows, base, online):
+    m3u=['#EXTM3U', '#PLAYLIST:'+title]
+    xspf=['<?xml version="1.0" encoding="utf-8"?>',
+          '<playlist version="1" xmlns="http://xspf.org/ns/0/">',
+          f'  <title>{escape(title)}</title>', '  <trackList>']
+    for row in rows:
+        duration = round(row.get('seconds', 0))
+        path = stream(row['id']) if online else f'Media/{row["media"]}'
+        m3u += [f'#EXTINF:{duration or -1},{row["title"]}', '#EXTVLCOPT:rate=1.0', path]
+        xspf += ['    <track>',f'      <location>{escape(path if online else quote(path, safe="/"))}</location>',
+                 f'      <title>{escape(row["title"])}</title>']
+        if duration:
+            xspf.append(f'      <duration>{round(row["seconds"] * 1000)}</duration>')
+        xspf += ['      <extension application="http://www.videolan.org/vlc/playlist/0" xmlns:vlc="http://www.videolan.org/vlc/playlist/ns/0/">',
+                 '        <vlc:option>rate=1.0</vlc:option>','      </extension>','    </track>']
+    xspf += ['  </trackList>', '</playlist>']
+    write(base.with_suffix('.m3u'),'\n'.join(m3u))
+    write(base.with_suffix('.xspf'),'\n'.join(xspf))
+
+def track_markup(row):
+    total = round(row.get('seconds',0))
+    duration = f'<time>{total//60}:{total%60:02}</time>' if total else ''
+    return (f'<li class="track"><button type="button" data-media="{e(stream(row["id"]))}" '
+            f'data-drive="{e(view(row["id"]))}">{e(row["title"])}{duration}</button></li>')
+
+def render(collection):
+    title = collection['title']
+    prefix = collection['key']
+    exams = collection['exams']
+    picker = ''.join(f'<a href="#{e(exam["key"])}">{e(exam["label"])}</a>' for exam in exams)
+    folder = collection.get('folder')
+    offline_label = e(collection.get('offline_label', 'Get the offline files from Google Drive'))
+    offline = (f'<p><a href="https://drive.google.com/drive/folders/{e(folder)}">{offline_label}</a></p>'
+               if folder else '')
+    sections=[]
+    for exam in exams:
+        key = exam['key']
+        tracks = exam['tracks']
+        playlist = f'playlists/{prefix}-{key}'
+        caption = f'{exam["label"]} · {exam["modules"]}'
+        note=f'<p>{e(exam["note"])}</p>' if exam.get('note') else ''
+        guide=(f' <a href="{e(exam["guide"])}">Open the full exam guide</a>' if exam.get('guide') else '')
+        groups=OrderedDict()
+        for track in tracks:
+            groups.setdefault(track.get('group',''),[]).append(track)
+        if len(groups)>1:
+            track_items=''.join(f'<h3>{e(group)}</h3><ol>{"".join(map(track_markup, items))}</ol>' for group,items in groups.items())
+        else:
+            track_items='<ol>'+''.join(map(track_markup,tracks))+'</ol>'
+        sections.append(f'''<section class="exam-list" id="{e(key)}" aria-labelledby="{e(key)}-heading">
+  <h2 id="{e(key)}-heading">{e(caption)}</h2>
+  <p>{e(exam['topics'])} · {len(tracks)} {'recording' if len(tracks)==1 else 'recordings'}</p>
+  <div class="playlist-actions"><button type="button" data-start>Play in browser</button>
+    <a href="{e(playlist)}.m3u" download>Download VLC playlist</a>
+  </div>
+  <div class="player" tabindex="-1" hidden>
+    <p data-playing aria-live="polite"></p><video controls playsinline preload="none" aria-label="{e(caption)} video"></video>
+    <a data-drive href="https://drive.google.com/">Open this video in Google Drive</a>
+  </div>
+  <details><summary>Choose a recording</summary>{track_items}</details>
+  <p class="course-help">{guide}</p>
+  {note}
+</section>''')
+        if tracks:
+            files(f'{title} · {exam["label"]}',tracks,ROOT/playlist,online=True)
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title><meta name="description" content="{e(collection['intro'])}">
+<link rel="stylesheet" href="assets/exam4-playlists/player.css"><link rel="stylesheet" href="{CSS}">
+<script defer src="{JS}"></script></head>
+<body class="exam4-playlist-page exam-video"><main id="main">
+<header><h1>{e(title)}</h1><p>{e(collection['intro'])}</p><nav class="exam-picker" aria-label="Choose an exam">{picker}</nav></header>
+<details class="course-help"><summary>Open the playlists on your phone or computer</summary>
+<p>On Android or iPhone, try <strong>Play in browser</strong>. If Google Drive asks you to sign in, use <strong>Open this video in Google Drive</strong> with the account that has access.</p>
+<p>For VLC on a computer or Android, download the M3U and open it in VLC. On iPhone or iPad, use Files to share the downloaded M3U with VLC, or open the individual videos in the browser.</p>
+<p>The playlists start at 1×. If your VLC app remembers another speed, set Playback speed to 1.00×.</p>
+{offline}</details>
+{chr(10).join(sections)}
+</main></body></html>'''
+
+def main():
+    collections=json.loads(MANIFEST.read_text(encoding='utf-8'))
+    for col in collections:
+        for exam in col['exams']:
+            if not exam['tracks']:
+                raise ValueError(f'Empty playlist: {col["key"]} / {exam["key"]}')
+            identities=[track['id'] for track in exam['tracks']]
+            if len(set(identities)) != len(identities):
+                raise ValueError(f'Duplicate video: {col["key"]} / {exam["key"]}')
+        write(ROOT/f'{col["key"]}.html',render(col))
+
+if __name__ == '__main__':
+    main()

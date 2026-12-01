@@ -35,11 +35,11 @@ ZOOM_CELL = "'START HERE'!$B$36"
 # The leading \b matters: without it "Exam 3" matches on the m of Exam and
 # every exam-review row gets the wrong module's subject.
 NUM = re.compile(r'\b(?:module|week|wk|m)\s*0?(\d{1,2})\b', re.I)
-PLAYLIST = re.compile(r'\.(m3u8?|xspf)(\?|$)|playlists\.html#pl-', re.I)
+PLAYLIST = re.compile(r'\.(m3u8?|xspf)(\?|$)|playlists\.html#pl-|-exam-playlists\.html#|-simple-nursing-playlists\.html#', re.I)
 GENERIC = re.compile(r'^\W*(watch|listen|open|play|link|view|recording)\s*$', re.I)
 TAGGED = re.compile(r'\((Spotify|YouTube)[^)]*\)\s*$')   # tools/fold-review-tabs.py writes these tags
-SKIP_TABS = {'START HERE', 'Sheet1', 'Study by Exam',
-             'NUR198 Exam Reviews', 'NUR175 Exam Reviews'}  # navigation indexes (the last two regroup rows of the Videos tabs); source tabs supply the recording cards
+SKIP_TABS = {'START HERE', 'Sheet1', 'Study by Exam'}
+REGROUPED_EXAM_TABS = {'NUR198 Exam Reviews', 'NUR175 Exam Reviews'}
 
 # Three handouts were linked through cdn.fbsbx.com - Facebook CDN URLs carrying an
 # expiring signature, so they rot. Her Drive holds each one; these are the
@@ -110,7 +110,8 @@ ROW_COURSE_TABS = {'Review videos'}
 # Earlier classes have a tab each, by module (Caroline, 15 Oct). They are filed under
 # "Other classes", never in a NUR 234/235/258 week.
 OTHER_CLASS_TABS = {'NUR198 Videos': 'NUR 198', 'NUR175 Videos': 'NUR 175', 'NUR125 Videos': 'NUR 125',
-                    'NUR198 LSC respiratory reviews': 'NUR 198'}
+                    'NUR198 LSC respiratory reviews': 'NUR 198',
+                    'NUR175 Exam Reviews': 'NUR 175', 'NUR198 Exam Reviews': 'NUR 198'}
 
 
 def course_of(tab, row):
@@ -297,6 +298,10 @@ def read_rows(wb):
         rows = []
         for r in range(6, ws.max_row + 1):
             url, lab = parse(ws.cell(r, linkcol).value) if linkcol else (None, '')
+            # Recordings on the prior-course index tabs already appear on source tabs.
+            # Exam playlist links live only on these indexes.
+            if ws.title in REGROUPED_EXAM_TABS and not PLAYLIST.search(url or ''):
+                continue
             title = ''
             for tc in titlecols:
                 v = ws.cell(r, tc).value
@@ -505,7 +510,7 @@ def record(tab, row, sec, course_code, course_label, wk):
     # ... and so is a row she labels "... playlist" that links the .m3u8 through Drive's viewer
     # (Codex's NUR 235 Exam 3 part-lists, 1 Nov), whose URL carries no .m3u8
     pls = bool(PLAYLIST.search(url or '')) or 'playlist' in (chip(row, 'Module', 'Week') or '').lower()
-    if pls:
+    if pls and 'playlist' not in title.lower():
         title = '%s for VLC' % (chip(row, 'Module', 'Week') or 'Playlist')
     # "(topic from the speech index)" is a doubt, not part of the name: badge it
     prov = PROVENANCE.search(title)
