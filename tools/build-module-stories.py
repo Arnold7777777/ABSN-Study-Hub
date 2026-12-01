@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
-from concise_guides import catalogue, e, memory_scene
+from concise_guides import catalogue, e, memory_scene, storybook_art
 from module_recording_links import recording_groups
 from storybook_resources import course_book, shelf
 
@@ -157,7 +157,7 @@ def figure(detail):
     target = target if target.startswith('https://') else '../' + target
     caption = detail.get('caption', 'Study Hub visual')
     return (f'<figure><a href="{e(target)}"><img src="{e(source)}" width="{e(detail["width"])}" '
-            f'height="{e(detail["height"])}" alt="{e(caption)}" loading="lazy" decoding="async"></a>'
+            f'height="{e(detail["height"])}" alt="{e(detail.get("alt", caption))}" loading="lazy" decoding="async"></a>'
             f'<figcaption>{e(caption)} {action(target, "Open full size", "ms-full-size")}</figcaption></figure>')
 
 
@@ -382,9 +382,14 @@ def prior_chapters(course, number):
     if number == 14:
         chapter += action('../' + file, "Open the cumulative final review")
     chapter += '</article>'
+    art = storybook_art()
+    if opening := art['openings'].get(f'nur{course}-m{number:02}'):
+        chapter += '<div class="ms-story-opening">' + figure(opening) + '</div>'
     for i, (title, text) in enumerate(PRIOR_SCENES[course][number - 1], 1):
         key = f'scene-{i}'
-        chapter += f'<article class="ms-chapter" id="{key}"><h2>{e(title)}</h2><p>{e(text)}</p></article>'
+        illustration = figure(art['prior'][f'nur{course}-m{number:02}-{key}'])
+        chapter += (f'<article class="ms-chapter" id="{key}"><h2>{e(title)}</h2>'
+                    f'<div class="ms-scene-layout">{illustration}<p>{e(text)}</p></div></article>')
     return chapter, cover
 
 
