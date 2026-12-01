@@ -502,6 +502,11 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   sign-in page. The workbook links the page section (Sheets cannot open `intent://`).
   The generator drops the back-link bars and the up arrow, so run `wire-back-links.py` and `wire-top-arrow.py` after it.
   NUR 234 Exam 4 has separate Buhler, Kaiser, LSC, Simple Nursing and Osmosis lists (`splits` in the JSON; Caroline, 1 Dec).
+  Then run `build-recording-transcript-links.py` (no argument) too: the generator and `build-lecture-library.py` both drop the
+  other session's "Recording transcripts" links, and that tool puts them back from `tools/recording-transcript-links.json`.
+  `nur258-nur198-review-playlists.html` (Caroline, 1 Dec) holds NUR 258 final-only Simple Nursing and Osmosis lists, all Simple Nursing
+  and all Osmosis for NUR 258 + 198, all Wagner (198), all Halecka (258) and all LSC (198 + 258); a track can start partway
+  into a file with `"start"` (seconds, written as VLC `start-time`). NUR 258 Simple Nursing uses the cleaned normal-speed copies.
 - **Every "NG-###" a page mentions is a link** (Caroline, 29 Oct: she tapped NG-190's "This page in
   the batch" rows and nothing happened). `python3 tools/wire-ng-xrefs.py` wraps each mention in `a.ngx` (and
   turns a batch row into one 44px `a.ngx-row`) pointing at the real page - topic folder first, a root
