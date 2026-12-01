@@ -5,6 +5,7 @@ guide text stays below the cards; this module never serializes an existing page.
 """
 from pathlib import Path
 from html import escape
+from functools import lru_cache
 import json
 import re
 
@@ -22,9 +23,16 @@ SCRIPT = '<script defer src="../assets/study-reviews/concise.js"></script>'
 def e(value):
     return escape(str(value), quote=True)
 
+@lru_cache
+def storybook_art():
+    return json.loads((ROOT / 'tools' / 'storybook-illustration-assets.json').read_bytes())
 
 def catalogue(course):
-    return json.loads((ROOT / 'tools' / f'concise-topics-{course}.json').read_text(encoding='utf-8'))
+    data = json.loads((ROOT / 'tools' / f'concise-topics-{course}.json').read_text(encoding='utf-8'))
+    for topic in data['topics']:
+        if not topic.get('visual') and (detail := storybook_art()['topics'].get(topic['id'])):
+            topic['visual'] = detail
+    return data
 
 
 def topics_for(course, exam):
@@ -106,7 +114,7 @@ def card(topic, course, handout, memory):
     source = topic['source']
     covers = topic.get('covers', [])
     coverage = '<p class="sg-covers">Covers: ' + e(' · '.join(covers)) + '</p>' if len(covers) > 1 else ''
-    sn = handout(course, topic['sn'], topic.get('sn_note', '')) if topic.get('sn') else '<p class="sg-missing">No picture for this topic yet in the guides.</p>'
+    sn = handout(course, topic['sn'], topic.get('sn_note', '')) if topic.get('sn') else ''
     if topic.get('handout'):
         v = topic['handout']; src = href(v['src']); target = href(v.get('href', v['src']))
         caption = v.get('caption', 'Simple Nursing original · ' + v.get('title', topic['title']))
@@ -117,12 +125,14 @@ def card(topic, course, handout, memory):
         cue = memory(topic['memory'])
     elif topic.get('visual'):
         v = topic['visual']; src = href(v['src']); target = href(v.get('href', v['src']))
-        cue = f'<figure><a href="{e(target)}"><img src="{e(src)}" width="{e(v["width"])}" height="{e(v["height"])}" loading="lazy" alt="{e(v["caption"])}"></a><figcaption>{e(v["caption"])} <a href="{e(target)}">Open full size</a></figcaption></figure>'
+        cue = f'<figure><a href="{e(target)}"><img src="{e(src)}" width="{e(v["width"])}" height="{e(v["height"])}" loading="lazy" alt="{e(v.get("alt", v["caption"]))}"></a><figcaption>{e(v["caption"])} <a href="{e(target)}">Open full size</a></figcaption></figure>'
     else:
         cue = memory_scene(topic)
+    visual_label = 'Pictures + handout' if sn else 'Study picture'
+    handout_status = '' if sn else '<p class="sg-missing">No matching Simple Nursing handout in the library.</p>'
     return (f'<article class="sg-topic" id="{e(tid)}" data-topic="{e(tid)}" data-module="{topic["module"]}" tabindex="-1">'
             f'<p class="sg-kicker">Module {topic["module"]}</p><header><h3>{e(topic["title"])}</h3><label class="sg-reviewed"><input type="checkbox" aria-label="Reviewed: {e(topic["title"])}" data-reviewed="{e(tid)}"> Reviewed</label></header>'
-            f'<ul class="sg-facts">{points}</ul>{coverage}<details class="sg-visuals"><summary>Pictures + handout</summary><div class="visual-pair">{cue}{sn}</div></details>'
+            f'<ul class="sg-facts">{points}</ul>{coverage}<details class="sg-visuals"><summary>{visual_label}</summary><div class="visual-pair">{cue}{sn}</div>{handout_status}</details>'
             f'<a class="sg-source" href="{e(href(source))}">Full explanation + source</a></article>')
 
 
