@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
-from concise_guides import catalogue, e, memory_scene, storybook_art
+from concise_guides import catalogue, e, storybook_art
 from module_recording_links import recording_groups
 from storybook_resources import course_book, shelf
 
@@ -135,7 +135,7 @@ def topic_picture(topic):
         return memory(topic["memory"])
     if topic.get("visual"):
         return figure(topic["visual"])
-    return memory_scene(topic)
+    return ''
 
 
 def cover_picture(markup, title):

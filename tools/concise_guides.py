@@ -127,12 +127,14 @@ def card(topic, course, handout, memory):
         v = topic['visual']; src = href(v['src']); target = href(v.get('href', v['src']))
         cue = f'<figure><a href="{e(target)}"><img src="{e(src)}" width="{e(v["width"])}" height="{e(v["height"])}" loading="lazy" alt="{e(v.get("alt", v["caption"]))}"></a><figcaption>{e(v["caption"])} <a href="{e(target)}">Open full size</a></figcaption></figure>'
     else:
-        cue = memory_scene(topic)
+        cue = ''
     visual_label = 'Pictures + handout' if sn else 'Study picture'
     handout_status = '' if sn else '<p class="sg-missing">No matching Simple Nursing handout in the library.</p>'
+    visuals = (f'<details class="sg-visuals"><summary>{visual_label}</summary><div class="visual-pair">{cue}{sn}</div>{handout_status}</details>'
+               if cue or sn else '')
     return (f'<article class="sg-topic" id="{e(tid)}" data-topic="{e(tid)}" data-module="{topic["module"]}" tabindex="-1">'
             f'<p class="sg-kicker">Module {topic["module"]}</p><header><h3>{e(topic["title"])}</h3><label class="sg-reviewed"><input type="checkbox" aria-label="Reviewed: {e(topic["title"])}" data-reviewed="{e(tid)}"> Reviewed</label></header>'
-            f'<ul class="sg-facts">{points}</ul>{coverage}<details class="sg-visuals"><summary>{visual_label}</summary><div class="visual-pair">{cue}{sn}</div>{handout_status}</details>'
+            f'<ul class="sg-facts">{points}</ul>{coverage}{visuals}'
             f'<a class="sg-source" href="{e(href(source))}">Full explanation + source</a></article>')
 
 
