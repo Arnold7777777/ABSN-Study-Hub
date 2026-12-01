@@ -36,7 +36,7 @@ ZOOM_CELL = "'START HERE'!$B$36"
 # every exam-review row gets the wrong module's subject.
 NUM = re.compile(r'\b(?:module|week|wk|m)\s*0?(\d{1,2})\b', re.I)
 PLAYLIST = re.compile(r'\.(m3u8?|xspf)(\?|$)|playlists\.html#pl-|-exam-playlists\.html#|-simple-nursing-playlists\.html#', re.I)
-GENERIC = re.compile(r'^\W*(watch|listen|open|play|link|view|recording)\s*$', re.I)
+GENERIC = re.compile(r'^\W*(watch|listen|open|play|link|view|recording|recorded (?:file|audio)|(?:youtube|spotify|study hub|playlist|web|mp3) ?(?:link|playlist|show|page)?)\s*$', re.I)  # labels from label-file-or-link.py too
 TAGGED = re.compile(r'\((Spotify|YouTube)[^)]*\)\s*$')   # tools/fold-review-tabs.py writes these tags
 SKIP_TABS = {'START HERE', 'Sheet1', 'Study by Exam'}
 REGROUPED_EXAM_TABS = {'NUR198 Exam Reviews', 'NUR175 Exam Reviews'}
@@ -631,9 +631,10 @@ def card(r, esc, topic, seen_ids):
         o.append('<a class="play doc" href="%s">%s</a>' % (esc(resource['href']), esc(resource['label'])))
     o.append('</div>')
     det = []
-    if r['raws'] and any(x != r['title'] for x in r['raws']):
-        det.append('<p><b>File name%s:</b> %s</p>' % ('s' if len(r['raws']) > 1 else '',
-                                                      ' &middot; '.join(esc(x) for x in r['raws'])))
+    raws = [x for x in r['raws'] if not GENERIC.match(x)]   # a button label ("📁 Recorded file") is not a file name
+    if raws and any(x != r['title'] for x in raws):
+        det.append('<p><b>File name%s:</b> %s</p>' % ('s' if len(raws) > 1 else '',
+                                                      ' &middot; '.join(esc(x) for x in raws)))
     if len(days) > 1:
         det.append('<p><b>Day:</b> %d workbook rows link this one file, as %s.</p>'
                    % (r.get('merged', 2), ' and '.join(esc(d) for d in days)))

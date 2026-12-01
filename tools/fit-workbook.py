@@ -15,6 +15,9 @@ What it does, on every tab:
   * Rows: every row with text gets the height its tallest wrapped cell needs - word-wrapped the way
     Sheets does it at that column's pixel width - so nothing is cut off and nothing has dead space.
   * START HERE keeps its hand-set column widths (merged layout); its rows are still fitted.
+  * Every table cell gets a thin white border (Caroline, 1 Dec: "all the table cells need to have white
+    borders"): header row to last entry, column A to the last headed column; on START HERE, every
+    coloured cell.
 
 Sheets ignores the xlsx "auto" height on import, so heights must be written explicitly.
 """
@@ -24,6 +27,7 @@ import sys
 import copy
 
 import openpyxl
+from openpyxl.styles import Border, Side
 from openpyxl.utils import get_column_letter as L
 
 try:
@@ -246,6 +250,27 @@ def fit_rows(ws, first, last):
     return changed
 
 
+WHITE = Side(style='thin', color='FFFFFFFF')
+GRID = Border(left=WHITE, right=WHITE, top=WHITE, bottom=WHITE)
+
+
+def white_borders(ws, hr, last):
+    """Thin white lines round every table cell. Returns how many cells were bordered."""
+    n = 0
+    if hr:
+        heads = [c.column for c in ws[hr] if c.value is not None and str(c.value).strip()]
+        width = max(heads) if heads else 0
+        cells = (ws.cell(r, c) for r in range(hr, last + 1) for c in range(1, width + 1))
+    else:   # START HERE: its course blocks are the tables
+        cells = (c for row in ws.iter_rows(min_row=1, max_row=last) for c in row
+                 if c.fill is not None and c.fill.fill_type == 'solid'
+                 and str(c.fill.fgColor.rgb or '')[-6:].upper() not in ('', 'FFFFFF', '000000'))
+    for c in cells:
+        c.border = GRID
+        n += 1
+    return n
+
+
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     report = '--report' in sys.argv
@@ -262,8 +287,9 @@ def main():
         n = fit_rows(ws, (hr + 1) if hr else 5, last)
         if hr:
             fit_rows(ws, hr, hr)
+        b = white_borders(ws, hr if ws.title != 'START HERE' else None, last)
         if report:
-            print('   rows refitted:', n)
+            print('   rows refitted:', n, ' cells bordered:', b)
     wb.save(a[1])
     print('saved', a[1])
 

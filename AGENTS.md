@@ -205,6 +205,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   video under two courses stays in both (Caroline, 26 Nov). No empty coloured rows; banding covers every column.
 - Run `python3 tools/fit-workbook.py IN OUT` last on every workbook build: it sizes columns and rows to their text
   (Caroline, 26 Nov). No half-empty rows: a row with only a note, or only Exam and Module, is a leftover to delete.
+- Run `python3 tools/label-file-or-link.py IN OUT` before fit-workbook on every workbook build: links read "📁 Recorded file" / "📁 Recorded audio" (her Drive copies) or "🔗 YouTube link", "🔗 Spotify link" etc. (Caroline, 1 Dec). fit-workbook also gives every table cell a thin white border.
 - When she has to run something in Command Prompt, paste the full line as text in your reply. Don't make her open a file to copy it.
 - The workbook's "<class> Online" tabs (YouTube and Spotify playlists, textbook chapters first) come from
   `tools/online-playlists.json` via `tools/build-online-tabs.py`; they never reach `lecture-library.html`.

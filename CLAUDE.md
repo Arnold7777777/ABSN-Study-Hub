@@ -202,6 +202,14 @@ pages"). Recording tabs start with an Exam column, then Module (the NUR 258 tabs
 read "Module N" now); the Exam Reviews tabs have Module second. Exams come from Study by Exam's course/module pairs. Fill both
 on any row you add. The prerequisite tabs (Exam Reviews (other classes), Pharm Videos) have Class and Exam only.
 
+**Every link says whether it is a recorded file or a link** (Caroline, 1 Dec: "on all these sheets i need to differentiate
+whether or not it is a recorded file or a link"). `python3 tools/label-file-or-link.py IN OUT` relabels the Recording / Link /
+Open / Other link cells: her Drive videos read "📁 Recorded file" (audio "📁 Recorded audio"), everything else "🔗 YouTube link",
+"🔗 Spotify link", "🔗 YouTube playlist", "🔗 Study Hub page" ... Documents (Open PDF/Word/JPG) are left alone. Run it on every
+build, before `fit-workbook.py`; write new rows with those labels. **Every table cell has a thin white border** (Caroline, 1 Dec:
+"all the table cells need to have white borders"): `fit-workbook.py` draws them, header row to last entry, A to the last headed
+column, and every coloured cell on START HERE.
+
 **Rows fit their text, so keep widths with their columns** (Caroline, 25 Nov: "make the rows fit the content better"). Inserting
 a column with openpyxl does not move `column_dimensions` widths; after the Exam column went in, Notes sat in a 13-wide column
 and rows stood 280pt tall. Widths are now set by header (Notes 60, File 42, Item 48, Topic 55, Exam 12, Module 17 ...) and every
