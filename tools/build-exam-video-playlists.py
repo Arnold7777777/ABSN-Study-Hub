@@ -87,7 +87,7 @@ def render(collection):
   </div>
   <details><summary>Choose a recording</summary>{track_items}</details>
   <p class="course-help">{guide}</p>
-  {note}
+{note}
 </section>''')
         if tracks:
             files(f'{title} · {exam["label"]}',tracks,ROOT/playlist,online=True)
