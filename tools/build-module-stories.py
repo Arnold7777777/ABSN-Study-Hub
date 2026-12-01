@@ -220,7 +220,7 @@ def recording_key(address):
     return 'url', address
 
 
-def watch_box(items, library, heading):
+def watch_box(items, library, heading, featured_only=False):
     # Show a named topic first when the only other choices are "Day 1" and "Day 2".
     unique = {}
     for item in items:
@@ -229,7 +229,7 @@ def watch_box(items, library, heading):
             unique[key] = item
     items = list(unique.values())
     if not items:
-        return action(library, 'Browse recordings')
+        return '' if featured_only else action(library, 'Browse recordings')
     items.sort(key=lambda it: (not bool(it[3]), bool(re.fullmatch(r'Day [12]', it[1]))))
     cards = []
     for address, title, source, transcript in items:
@@ -251,8 +251,9 @@ def watch_box(items, library, heading):
     if len(cards) > 2:
         extra = '<details><summary>More recordings</summary><div class="ms-watch-list">' + ''.join(cards[2:]) + '</div></details>'
     content = '<div class="ms-watch-list">' + ''.join(cards[:2]) + '</div>' + extra
+    library_link = '' if featured_only else action(library, "Open the lecture library")
     return (f'<section class="ms-videos" aria-label="Module videos"><{heading}>Watch the lesson</{heading}>'
-            + content + action(library, "Open the lecture library") + '</section>')
+            + content + library_link + '</section>')
 
 
 def topic_chapter(topic, course, prefix, pictures, source_link):
@@ -295,7 +296,7 @@ def story(course, number, full, items, library, chapters, index, cover='', prior
     role = "h1" if course in PRIOR else "h2"
     watch_heading = "h2" if role == "h1" else "h3"
     recordings = action('#module-recordings', 'All module recordings') if module_recordings else ''
-    player = '' if module_recordings else watch_box(items, library, watch_heading)
+    player = watch_box(items, library, watch_heading, featured_only=module_recordings)
     return (f'<section class="module-story sb-{course}" id="module-story" aria-labelledby="story-heading"><header class="sb-cover">'
             f'<p class="ms-label">{e(course_label)} · Illustrated study</p>'
             f'<{role} class="ms-title" id="story-heading">{e(title)}</{role}></header>'
@@ -324,8 +325,8 @@ def review_videos(course):
         if len(values) < 6 or not values[1] or not values[3]:
             continue
         module = re.fullmatch(r'Module 0?(\d+)', str(values[1]))
-        recording = re.match(r'=HYPERLINK\("(https://(?:www\.youtube\.com/watch\?|youtu\.be/|drive\.google\.com/file/d/)[^"]+)","[^"]*Watch[^"]*"\)', str(values[3]), re.I)
-        if not module or not recording:
+        recording = re.match(r'=HYPERLINK\("(https://(?:www\.youtube\.com/watch\?|youtu\.be/|drive\.google\.com/file/d/)[^"]+)","([^"]*)"\)', str(values[3]), re.I)
+        if not module or not recording or not re.search(r'watch|video|youtube', recording[2], re.I):
             continue
         text = str((values[5] if course == '198' else values[4]) or values[4] or '')
         title = text.split(' · ', 1)[0].strip()
@@ -386,7 +387,7 @@ def write(path, new, checking):
         before = re.sub(r'<style\b[^>]*\bid="absnBackCss"[^>]*>.*?</style>\r?\n?', '', before, flags=re.S)
         before = re.sub(r'\r?\n?<nav\b[^>]*\bclass="absn-back (?:top|bottom)"[^>]*>.*?</nav>', '', before, flags=re.S)
         before = re.sub(r'\r?\n(?=</body>)', '', before)
-    if before == new:
+    if before.replace('\r\n', '\n') == new.replace('\r\n', '\n'):
         return False
     if checking:
         print(f"Stale {path.relative_to(ROOT)}")
