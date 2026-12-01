@@ -687,6 +687,11 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   `assets/jewel/rail.js`, closed on phones and open on a computer; link it on any new jewel page.
   The site drawer closes on Escape or a tap outside it. The Mega Quiz filter drawer opens on
   arrival on purpose; she asked for that.
+- **Quiz filter buttons are never greyed or disabled** (Caroline, 1 Dec: "These are automatically greyed out again", after the
+  25 Nov fix kept the grey). On the Mega Quiz, the three course quizzes and `pharmacology-new.html` a chip with nothing under her
+  other filters only carries `data-none="1"`, which looks like any chip; tapping it switches to it, sets the clashing rows back
+  to All and says "✅ Cleared … so … has questions." Her last quiz's filters still come back on arrival. A chip with no
+  questions at all is removed, not greyed (the pharmacology page's NUR 234 Labor & Birth chip held only case-style items).
 - **When sources disagree, go with her textbooks** (Caroline, 7 Oct: "Go with what my textbooks
   say"). For NUR 234 that is Pillitteri, *Maternal and Child Health Nursing*, and the ATI Maternal
   Newborn book. So: boggy uterus deviated to the right = **empty the bladder first**, then massage;
