@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
 from concise_guides import catalogue, e, memory_scene
+from storybook_resources import course_book, shelf
 
 ROOT = Path(__file__).resolve().parents[1]
 VISUALS = run_path(str(ROOT / "tools/build-simple-exams.py"))
@@ -233,9 +234,19 @@ def watch_box(items, library, heading):
     cards = []
     for address, title, source, transcript in items:
         extra = f'<span class="ms-source">{e(source)}</span>' if source else ''
+        provider, identity = recording_key(address)
+        thumb = (f'https://i.ytimg.com/vi/{identity}/mqdefault.jpg' if provider == 'youtube'
+                 else f'https://drive.google.com/thumbnail?id={identity}&sz=w360' if provider == 'drive' else '')
+        artwork = (f'<span class="sb-video-thumb"><img src="{e(thumb)}" alt="" width="320" height="180" loading="lazy" decoding="async"></span>'
+                   if thumb and not cards else '')
+        if artwork:
+            embed = (f'https://www.youtube-nocookie.com/embed/{identity}' if provider == 'youtube'
+                     else f'https://drive.google.com/file/d/{identity}/preview')
+            extra += ('<details class="vprev sb-reveal"><summary>Preview the recording</summary>'
+                      f'<div class="vprevb" data-type="video" data-src="{e(embed)}" data-open="{e(address)}"></div></details>')
         if transcript:
             extra += action(transcript, "Read timestamped transcript", "ms-transcript")
-        cards.append(f'<div class="ms-video">{action(address, "▶ " + title)}{extra}</div>')
+        cards.append(f'<div class="ms-video"><a class="ms-action" href="{e(address)}">{artwork}<span>{e(title)}</span></a>{extra}</div>')
     extra = ''
     if len(cards) > 2:
         extra = '<details><summary>More recordings</summary><div class="ms-watch-list">' + ''.join(cards[2:]) + '</div></details>'
@@ -278,20 +289,22 @@ def missing_handouts(topics):
             + ''.join(f'<li>{e(title)}</li>' for title in missing) + '</ul></details>')
 
 
-def story(course, number, full, items, library, chapters, index, cover='', prior_final=False, module_recordings=False):
+def story(course, number, full, items, library, chapters, index, cover='', prior_final=False, module_recordings=False, resources=''):
     title, opening = OPENINGS[course][number - 1]
     course_label = f"NUR {course} · " + ("Final review" if prior_final else f"Module {number}")
     role = "h1" if course in PRIOR else "h2"
     watch_heading = "h2" if role == "h1" else "h3"
-    recordings = action('#module-recordings', 'Watch module recordings') if module_recordings else ''
+    recordings = action('#module-recordings', 'All module recordings') if module_recordings else ''
     player = '' if module_recordings else watch_box(items, library, watch_heading)
-    return (f'<section class="module-story" id="module-story" aria-labelledby="story-heading">'
+    return (f'<section class="module-story sb-{course}" id="module-story" aria-labelledby="story-heading"><header class="sb-cover">'
             f'<p class="ms-label">{e(course_label)} · Illustrated study</p>'
-            f'<{role} class="ms-title" id="story-heading">{e(title)}</{role}>'
+            f'<{role} class="ms-title" id="story-heading">{e(title)}</{role}></header>'
             '<div class="ms-feature">' + cover + '<div>'
             f'<p>{e(opening)}</p><nav class="ms-links" aria-label="Module study navigation">{recordings}{action(full, ORIGINAL_TEXT)}'
-            f'{action(index, "Choose a module")}</nav></div></div>{player}'
-            + chapters + '</section>')
+            f'{action(index, "Choose another module")}'
+            + (action('#study-previews', 'Preview study materials') if resources else '')
+            + f'</nav></div></div>{player}'
+            + resources + chapters + '</section>')
 
 
 def lecture_links(lectures, week):
@@ -387,6 +400,9 @@ def install(absolute, raw, panel, checking, module_recordings):
     raw = re.sub(r'\r?\n' + re.escape(START) + '.*?' + re.escape(END) + r'\r?\n?', '', raw, flags=re.S)
     link = f'<link rel="stylesheet" href="{CSS}" data-module-story-css>'
     raw = re.sub(re.escape(link) + r'\r?\n?', '', raw)
+    for script in ('absn-vprev.js', 'assets/study-reviews/module-story.js'):
+        if f'src="{script}"' not in raw:
+            raw = raw.replace('</body>', f'<script defer src="{script}"></script></body>', 1)
     raw = raw.replace(RECORDINGS_ID, '')
     if module_recordings:
         slot = re.search(r'<div\b[^>]*\bdata-slot="lectures"[^>]*>', raw)
@@ -406,7 +422,9 @@ def shell(title, body):
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{e(title)} · ABSN Study Hub</title><link rel="stylesheet" href="../{CSS}">'
             '<style>body{margin:0;padding:0 .5rem;background:#100f20;color:#fff6f0}</style></head>'
-            f'<body><main>{body}</main><script defer src="../absn-top.js"></script></body></html>\n')
+            f'<body><main>{body}</main><script defer src="../absn-top.js"></script>'
+            '<script defer src="../absn-vprev.js"></script>'
+            '<script defer src="../assets/study-reviews/module-story.js"></script></body></html>\n')
 
 
 def main():
@@ -415,6 +433,8 @@ def main():
     args = parser.parse_args()
     lectures = parse(read("lectures.html"))
     paths = {}
+    covers = defaultdict(dict)
+    maternal = defaultdict(list)
     changed = 0
     for course in ("234", "235", "258"):
         paths[course] = {m: next(ROOT.glob(f'nur258-module-{m:02}-*.html')).name if course == "258"
@@ -425,7 +445,7 @@ def main():
             doc = parse(raw)
             anchor = f'nur{course}-m{number}'
             has_recordings = bool(doc.select_one('[data-slot=lectures] a.rec'))
-            watch = [] if has_recordings else lecture_links(lectures, anchor)
+            watch = list(media_links(doc.select('[data-slot=lectures] a.rec')))[:1] if has_recordings else lecture_links(lectures, anchor)
             library = f'lectures.html#{anchor}' if lectures.find(id=anchor) else 'lectures.html'
             curated = topics[number]
             cover_topic = next((t for t in curated if t.get('memory') and not t['memory'].startswith('cue:')), None)
@@ -443,9 +463,15 @@ def main():
             if number == 14:
                 body += final_chapters(course, paths[course])
             body += missing_handouts(curated)
+            if (image := parse(cover).find('img', src=True)):
+                covers[course][number] = image['src']
+            if course == '234':
+                for topic in curated:
+                    maternal[topic['module']].append((topic, file))
+            previews = shelf(course, number, file, '', cover + body, curated if course != '234' else [], doc)
             panel = story(course, number, '#module-full-notes', watch, library,
-                          body, f'module-stories/index.html#course-{course}', cover,
-                          module_recordings=has_recordings)
+                          body, f'module-stories/nur{course}.html', cover,
+                          module_recordings=has_recordings, resources=previews)
             changed += install(ROOT / file, raw, panel, args.check, has_recordings)
     for course, (_, origin, _) in PRIOR.items():
         paths[course] = {}
@@ -458,26 +484,27 @@ def main():
             complete = ('../../NUR-198-Study-Guide/NUR198%20Final%20Review%20QA.html' if final
                         else '../../' + origin + ('#medications' if number == 14 else f'#m{number}'))
             watch = lecture_links(lectures, anchor)
-            if not watch:
-                watch = review_videos(course).get(number, [])
+            watch += review_videos(course).get(number, [])
             if not watch:
                 watch = SUPPLEMENTAL_VIDEOS.get((course, number), [])
             library = f'../lectures.html#{anchor}' if lectures.find(id=anchor) else '../lecture-library.html#other-classes'
+            if (image := parse(cover).find('img', src=True)):
+                covers[course][number] = image['src'].removeprefix('../')
+            targets = [PRIOR_TOPICS[course][number-1]] if number < 14 else []
+            previews = shelf(course, number, file, '../', cover + chapters, targets)
             body = story(course, number, complete, watch, library, chapters,
-                         f'index.html#course-{course}', cover, prior_final=final)
+                         f'nur{course}.html', cover, prior_final=final, resources=previews)
             changed += write(ROOT / 'module-stories' / file, shell(OPENINGS[course][number - 1][0], body), args.check)
     grid = []
     for course, name in COURSES.items():
-        links = []
-        for number, file in paths[course].items():
-            prior = course in PRIOR
-            link = file.removeprefix('module-stories/') if prior else f'../{file}#module-story'
-            number_label = 'Final review' if course == '198' and number == 14 else f'Module {number}'
-            links.append(f'<li>{action(link, number_label + " · " + OPENINGS[course][number - 1][0])}</li>')
-        grid.append(f'<section class="ms-course" id="course-{course}"><h2>NUR {course} · {e(name)}</h2>'
-                    + '<ul>' + ''.join(links) + '</ul></section>')
-    hub = ('<section class="module-story"><h1 class="ms-title">Illustrated nursing modules</h1>'
-           '<p>Start with a video or a picture, then follow the story. Open the full module whenever you want the original notes, slides or practice.</p>'
+        book = course_book(course, name, OPENINGS[course], paths[course], covers[course], maternal if course=='234' else {})
+        changed += write(ROOT / "module-stories" / f"nur{course}.html", shell(name, book), args.check)
+        grid.append(f'<section class="ms-course sb-{course}" id="course-{course}"><h2>NUR {course} · {e(name)}</h2>'
+                    + action(f'nur{course}.html', "Open the course storybook") + '</section>')
+    grid.insert(0, '<section class="ms-course sb-125" id="course-125"><h2>NUR 125 · Nursing Fundamentals</h2>'
+                + action("nur125.html", "Open the course storybook") + '</section>')
+    hub = ('<section class="module-story sb-book"><header class="sb-cover"><h1 class="ms-title">Illustrated nursing storybooks</h1>'
+           '<p>Choose a course to find its exams, modules, and study materials.</p></header>'
            + '<div class="ms-course-grid">' + ''.join(grid) + '</div></section>')
     changed += write(ROOT / "module-stories/index.html", shell("Illustrated nursing modules", hub), args.check)
     print(f"{changed} pages " + ("need regeneration" if args.check else "written"))
