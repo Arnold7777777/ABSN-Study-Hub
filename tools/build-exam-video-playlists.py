@@ -33,14 +33,15 @@ def files(title, rows, base, online):
           f'  <title>{escape(title)}</title>', '  <trackList>']
     for row in rows:
         duration = round(row.get('seconds', 0))
+        rate = row.get('rate', 1.0)
         path = stream(row['id']) if online else f'Media/{row["media"]}'
-        m3u += [f'#EXTINF:{duration or -1},{row["title"]}', '#EXTVLCOPT:rate=1.0', path]
+        m3u += [f'#EXTINF:{duration or -1},{row["title"]}', f'#EXTVLCOPT:rate={rate}', path]
         xspf += ['    <track>',f'      <location>{escape(path if online else quote(path, safe="/"))}</location>',
                  f'      <title>{escape(row["title"])}</title>']
         if duration:
             xspf.append(f'      <duration>{round(row["seconds"] * 1000)}</duration>')
         xspf += ['      <extension application="http://www.videolan.org/vlc/playlist/0" xmlns:vlc="http://www.videolan.org/vlc/playlist/ns/0/">',
-                 '        <vlc:option>rate=1.0</vlc:option>','      </extension>','    </track>']
+                 f'        <vlc:option>rate={rate}</vlc:option>','      </extension>','    </track>']
     xspf += ['  </trackList>', '</playlist>']
     write(base.with_suffix('.m3u'),'\n'.join(m3u))
     write(base.with_suffix('.xspf'),'\n'.join(xspf))
@@ -50,6 +51,30 @@ def track_markup(row):
     duration = f'<time>{total//60}:{total%60:02}</time>' if total else ''
     return (f'<li class="track"><button type="button" data-media="{e(stream(row["id"]))}" '
             f'data-drive="{e(view(row["id"]))}">{e(row["title"])}{duration}</button></li>')
+
+def split_playlists(exam, base):
+    if not exam.get('splits'):
+        return ''
+    tracks = {track['id']: track for track in exam['tracks']}
+    blocks = []
+    for split in exam['splits']:
+        name = split['label']
+        slug = f'{base}-{split["key"]}'
+        adjusted = set(split.get('half_speed', []))
+        rows = [{**tracks[track_id], 'title': title, 'rate': 0.5 if track_id in adjusted else 1.0}
+                for track_id, title in split['tracks'].items()]
+        files(f'NUR 234 · Exam 4 · {name}', rows, ROOT / slug, online=True)
+        items = ''.join(f'<li><a href="{e(view(row["id"]))}">{e(row["title"])}</a></li>' for row in rows)
+        note = f'<p>{e(split["note"])}</p>' if split.get('note') else ''
+        blocks.append(f'<section class="speaker-playlist" id="exam4-{e(split["key"])}">'
+                      f'<h4>{e(name)} · {len(rows)} recordings</h4>'
+                      '<div class="playlist-actions">'
+                      f'<a href="{e(slug)}.m3u" download>Download {e(name)} M3U</a>'
+                      f'<a href="{e(slug)}.xspf" download>Download {e(name)} XSPF</a></div>'
+                      f'<details class="course-help"><summary>See {e(name)} recordings</summary><ol>{items}</ol>{note}</details></section>')
+    podcast = ('<p class="course-help"><a href="spotify-nur234.html#exam-4">'
+               'Learn Nursing 101 · Exam 4 Spotify episodes</a></p>')
+    return '<div class="speaker-playlists"><h3>Separate Exam 4 playlists</h3>' + ''.join(blocks) + podcast + '</div>'
 
 def render(collection):
     title = collection['title']
@@ -75,10 +100,12 @@ def render(collection):
             track_items=''.join(f'<h3>{e(group)}</h3><ol>{"".join(map(track_markup, items))}</ol>' for group,items in groups.items())
         else:
             track_items='<ol>'+''.join(map(track_markup,tracks))+'</ol>'
+        split = split_playlists(exam, playlist)
+        split = f'  {split}\n' if split else ''
         sections.append(f'''<section class="exam-list" id="{e(key)}" aria-labelledby="{e(key)}-heading">
   <h2 id="{e(key)}-heading">{e(caption)}</h2>
   <p>{e(exam['topics'])} · {len(tracks)} {'recording' if len(tracks)==1 else 'recordings'}</p>
-  <div class="playlist-actions"><button type="button" data-start>Play in browser</button>
+{split}  <div class="playlist-actions"><button type="button" data-start>Play in browser</button>
     <a href="{e(playlist)}.m3u" download>Download VLC playlist</a>
   </div>
   <div class="player" tabindex="-1" hidden>
