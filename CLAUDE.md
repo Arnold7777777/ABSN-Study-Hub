@@ -500,6 +500,8 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   Edit the JSON and re-run the tool, never the pages. `playlists.html` is hand-written; its NUR 234 entries carry both
   buttons statically. Every video in a playlist must be link-shared (all 130 NUR 234 ones were, 1 Dec), or VLC gets a
   sign-in page. The workbook links the page section (Sheets cannot open `intent://`).
+  The generator drops the back-link bars and the up arrow, so run `wire-back-links.py` and `wire-top-arrow.py` after it.
+  NUR 234 Exam 4 has separate Buhler, Kaiser, LSC, Simple Nursing and Osmosis lists (`splits` in the JSON; Caroline, 1 Dec).
 - **Every "NG-###" a page mentions is a link** (Caroline, 29 Oct: she tapped NG-190's "This page in
   the batch" rows and nothing happened). `python3 tools/wire-ng-xrefs.py` wraps each mention in `a.ngx` (and
   turns a batch row into one 44px `a.ngx-row`) pointing at the real page - topic folder first, a root
