@@ -464,6 +464,9 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   where the speaker disagrees (Halecka called trichomoniasis fungal and heat-stroke sodium low; neither went in), and
   add each question to all of its copies: the course quiz, the module bank (`nur258-qbank.js` or the NUR 235 module
   page's `#qbank`) and the Mega Quiz, then `build-quiz-pointers.py --compile`.
+  On 1 Dec all 582 transcripts were scrubbed for questions a speaker asked or flagged "on the exam": 1,019 went in (NUR 198 231,
+  Mega Quiz only; 234 305; 235 219; 258 264), each with a `src` naming the recording and an explanation per wrong choice.
+  Misfiled recordings were filed by content (an LSC adult GI session under NUR 198, prenatal sessions under NUR 234).
 - **A module page's slot counts are hand-written and drift.** `lectures`,
   `mindmap` and `alt` stay right because scripts write them; `info` had no
   writer, so three pages disagreed with their own cards — module 4 said 7 against

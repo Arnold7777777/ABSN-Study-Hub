@@ -200,7 +200,7 @@ def main():
             with open(filename, encoding='utf-8') as file:
                 for ident, explanation in json.load(file).items():
                     target = catalogue[ident][0]
-                    if '/review-' in target: continue
+                    if '/review-' in target or '#' not in target: continue
                     path, anchor = target.split('#', 1)
                     page_url = BASE + '/'.join(_q(part) for part in path.split('/'))
                     if page_url not in lookup: continue

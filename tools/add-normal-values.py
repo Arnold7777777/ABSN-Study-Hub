@@ -84,6 +84,7 @@ NORMALS = [
     ("A client's blood pressure falls to 86/50 mm Hg 10 minutes after an epidural", None),  # a vital sign: Caroline wants lab values only
     ('receiving IV morphine and has a respiratory rate of 8/min', None),  # a vital sign: Caroline wants lab values only
     ('has a platelet count of 75,000/mm3 and wants pain relief', 'platelets 150,000 to 400,000/mm³'),
+    ('Her platelet count is 58,000/mm3.', 'platelets 150,000 to 400,000/mm³'),  # transcript question, 1 Dec
 ]
 
 # Questions whose values sit in the answer choices (Caroline, 21 Oct: "Need to know the
@@ -143,6 +144,8 @@ CHOICES = [
     ('Which finding in a newborn 15 min after birth requires intervention?', None),  # a vital sign: Caroline wants lab values only
     ('A nurse is collecting data from a newborn following birth. Which findings indicate acceptable adaptation', None),  # a vital sign: Caroline wants lab values only
     ('Which finding after an amniocentesis should the nurse report?', None),  # a vital sign: Caroline wants lab values only
+    ('A client in labor is requesting an epidural. Which laboratory value is the priority to report', 'platelets 150,000 to 400,000/mm³; hemoglobin 11 g/dL or higher; WBC 5,000 to 15,000/mm³ in pregnancy (up to 25,000/mm³ in labor); blood glucose 70 to 110 mg/dL'),  # transcript questions, 1 Dec
+    ('A preterm newborn in the NICU receives gavage feedings and phototherapy. Which findings support', 'newborn urine specific gravity 1.001 to 1.020'),
 ]
 
 # (file, the tag that opens its JSON bank, compact dump?)
