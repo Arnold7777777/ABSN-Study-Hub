@@ -40,3 +40,16 @@
     });
   }
 })();
+
+/* Caroline, 1 Dec: open the playlists in VLC on Android and iPhone. Both buttons are always on the page (classmates
+   use either phone); on a phone, the one that fits moves to the front and turns orange. */
+(() => {
+  const ua = navigator.userAgent || '';
+  const android = /Android/i.test(ua);
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!android && !ios) return;
+  for (const mine of document.querySelectorAll(android ? 'a.vlc-android' : 'a.vlc-ios')) {
+    mine.classList.add('mine');
+    mine.parentNode.insertBefore(mine, mine.parentNode.firstChild);
+  }
+})();

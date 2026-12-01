@@ -490,6 +490,16 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   Module 6's `#site-extras` section and resources list. When committing while a helper agent edits
   files, stage paths explicitly: a blanket `git add -A` on 7 Oct published half-finished clinical edits.
 
+- **Playlists open in VLC on Android and iPhone, and NUR 234's carry Spotify** (Caroline, 1 Dec: "nur 234 playlists be able to
+  open in vlc on android and iPhone and on Spotify where applicable"). `tools/build-exam-video-playlists.py` writes every
+  `*-instructor-lsc-exam-playlists.html` from `tools/exam-video-playlists.json`; each playlist row carries "📱 Open in VLC
+  (Android)" (an `intent://…;type=audio/x-mpegurl;package=org.videolan.vlc` URL) and "📱 Open in VLC (iPhone)"
+  (`vlc-x-callback://x-callback-url/stream?url=`); `player.js` puts the phone's own button first, in orange. A plain
+  `.m3u` link only downloads on a phone. A collection with `"spotify_class"` gets a "Learn Nursing 101 on Spotify" fold per
+  exam (`#<exam>-spotify`) from `tools/spotify-episodes.json` by module, plus a `-podcast.m3u` of the episodes' feed MP3s.
+  Edit the JSON and re-run the tool, never the pages. `playlists.html` is hand-written; its NUR 234 entries carry both
+  buttons statically. Every video in a playlist must be link-shared (all 130 NUR 234 ones were, 1 Dec), or VLC gets a
+  sign-in page. The workbook links the page section (Sheets cannot open `intent://`).
 - **Every "NG-###" a page mentions is a link** (Caroline, 29 Oct: she tapped NG-190's "This page in
   the batch" rows and nothing happened). `python3 tools/wire-ng-xrefs.py` wraps each mention in `a.ngx` (and
   turns a batch row into one 44px `a.ngx-row`) pointing at the real page - topic folder first, a root

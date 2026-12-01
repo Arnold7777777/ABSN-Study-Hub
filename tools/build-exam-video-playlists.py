@@ -9,6 +9,7 @@ from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'tools' / 'exam-video-playlists.json'
+EPISODES = ROOT / 'tools' / 'spotify-episodes.json'
 SITE = 'https://arnold7777777.github.io/ABSN-Study-Hub/'
 CSS = 'assets/exam-video-playlists/player.css'
 JS = 'assets/exam-video-playlists/player.js'
@@ -34,7 +35,7 @@ def files(title, rows, base, online):
     for row in rows:
         duration = round(row.get('seconds', 0))
         rate = row.get('rate', 1.0)
-        path = stream(row['id']) if online else f'Media/{row["media"]}'
+        path = row.get('url') or (stream(row['id']) if online else f'Media/{row["media"]}')
         m3u += [f'#EXTINF:{duration or -1},{row["title"]}', f'#EXTVLCOPT:rate={rate}', path]
         xspf += ['    <track>',f'      <location>{escape(path if online else quote(path, safe="/"))}</location>',
                  f'      <title>{escape(row["title"])}</title>']
@@ -45,6 +46,54 @@ def files(title, rows, base, online):
     xspf += ['  </trackList>', '</playlist>']
     write(base.with_suffix('.m3u'),'\n'.join(m3u))
     write(base.with_suffix('.xspf'),'\n'.join(xspf))
+
+def phone_buttons(m3u):
+    """Caroline, 1 Dec: the playlists must open in VLC on Android and iPhone. A plain .m3u link only downloads
+    on a phone (Android then hands it to Chrome's media viewer: broken icon, 0:00), so these name VLC itself:
+    an Android intent with VLC's package, and VLC for iOS's x-callback stream URL. player.js moves the one for
+    the phone in hand to the front."""
+    url = SITE + m3u
+    android = ('intent://' + url.split('://', 1)[1] + '#Intent;scheme=https;type=audio/x-mpegurl;'
+               'package=org.videolan.vlc;S.browser_fallback_url=' + quote(url, safe='') + ';end')
+    ios = 'vlc-x-callback://x-callback-url/stream?url=' + quote(url, safe='')
+    return (f'<a class="vlc vlc-android" href="{e(android)}">&#128241; Open in VLC (Android)</a>'
+            f'<a class="vlc vlc-ios" href="{e(ios)}">&#128241; Open in VLC (iPhone)</a>')
+
+def module_range(text):
+    nums = [int(n) for n in re.findall(r'\d+', str(text))]
+    return range(nums[0], nums[-1] + 1) if nums else range(0)
+
+def episodes_for(course, modules):
+    data = json.loads(EPISODES.read_text(encoding='utf-8'))
+    eps = data['episodes'] if isinstance(data, dict) and 'episodes' in data else data
+    want = module_range(modules)
+    out = [x for x in eps if x.get('class') == course and str(x.get('module', '')).isdigit()
+           and int(x['module']) in want and x.get('spotify')]
+    return sorted(out, key=lambda x: (int(x['module']), x.get('published', '')))
+
+def spotify_block(collection, exam, playlist):
+    """Learn Nursing 101 episodes for this exam: one tap each opens the Spotify app; the same episodes, as their
+    own MP3s from the public feed, make a VLC audio playlist (Caroline, 1 Dec: "on Spotify where applicable")."""
+    course = collection.get('spotify_class')
+    if not course:
+        return ''
+    eps = episodes_for(course, exam['modules'])
+    if not eps:
+        return ''
+    slug = f'{playlist}-podcast'
+    rows = [{'id': x['spotify'], 'url': x['audio'], 'title': f'Module {x["module"]} · {x["title"]}',
+             'seconds': int(x.get('minutes') or 0) * 60} for x in eps if x.get('audio')]
+    files(f'{collection["title"]} · {exam["label"]} · Learn Nursing 101 episodes', rows, ROOT / slug, online=True)
+    items = ''.join(f'<li><a class="spot" href="{e(x["spotify"])}" target="_blank" rel="noopener">'
+                    f'<span>Module {e(x["module"])} · {e(x["title"])}</span>'
+                    f'<time>{e(x.get("minutes", ""))} min</time></a></li>' for x in eps)
+    n = len(eps)
+    return (f'<details class="spotify-fold" id="{e(exam["key"])}-spotify"><summary>&#127911; Learn Nursing 101 on Spotify '
+            f'· {n} episode{"s" if n != 1 else ""}</summary>'
+            '<p>Tap an episode to open it in the Spotify app. To play them all in a row instead, use VLC:</p>'
+            f'<div class="playlist-actions">{phone_buttons(slug + ".m3u")}'
+            f'<a href="{e(slug)}.m3u" download>Download the episodes as a VLC playlist</a></div>'
+            f'<ol class="spotify-list">{items}</ol></details>')
 
 def track_markup(row):
     total = round(row.get('seconds',0))
@@ -69,7 +118,7 @@ def split_playlists(exam, base):
         note = f'<p>{e(split["note"])}</p>' if split.get('note') else ''
         blocks.append(f'<section class="speaker-playlist" id="exam4-{e(split["key"])}">'
                       f'<h4>{e(name)} · {len(rows)} recordings</h4>'
-                      '<div class="playlist-actions">'
+                      f'<div class="playlist-actions">{phone_buttons(slug + ".m3u")}'
                       f'<a href="{e(slug)}.m3u" download>Download {e(name)} M3U</a>'
                       f'<a href="{e(slug)}.xspf" download>Download {e(name)} XSPF</a></div>'
                       f'<details class="course-help"><summary>See {e(name)} recordings</summary><ol>{items}</ol>{note}</details></section>')
@@ -106,14 +155,15 @@ def render(collection):
         sections.append(f'''<section class="exam-list" id="{e(key)}" aria-labelledby="{e(key)}-heading">
   <h2 id="{e(key)}-heading">{e(caption)}</h2>
   <p>{e(exam['topics'])} · {len(tracks)} {'recording' if len(tracks)==1 else 'recordings'}</p>
-{split}  <div class="playlist-actions"><button type="button" data-start>Play in browser</button>
-    <a href="{e(playlist)}.m3u" download>Download VLC playlist</a>
+{split}  <div class="playlist-actions">{phone_buttons(playlist + '.m3u')}<button type="button" data-start>Play in browser</button>
+    <a href="{e(playlist)}.m3u" download>Download VLC playlist (computer)</a>
   </div>
   <div class="player" tabindex="-1" hidden>
     <p data-playing aria-live="polite"></p><video controls playsinline preload="none" aria-label="{e(caption)} video"></video>
     <a data-drive href="https://drive.google.com/">Open this video in Google Drive</a>
   </div>
   <details><summary>Choose a recording</summary>{track_items}</details>
+  {spotify_block(collection, exam, playlist)}
   <p class="course-help">{guide}</p>
 {note}
 </section>''')
@@ -127,8 +177,11 @@ def render(collection):
 <body class="exam4-playlist-page exam-video"><main id="main">
 <header><h1>{e(title)}</h1><p>{e(collection['intro'])}</p><nav class="exam-picker" aria-label="Choose an exam">{picker}</nav></header>
 <details class="course-help"><summary>Open the playlists on your phone or computer</summary>
-<p>On Android or iPhone, try <strong>Play in browser</strong>. If Google Drive asks you to sign in, use <strong>Open this video in Google Drive</strong> with the account that has access.</p>
-<p>For VLC on a computer or Android, download the M3U and open it in VLC. On iPhone or iPad, use Files to share the downloaded M3U with VLC, or open the individual videos in the browser.</p>
+<p><strong>Android:</strong> install VLC from the Play Store once, then tap the orange <strong>Open in VLC (Android)</strong> button. The whole exam plays in order.</p>
+<p><strong>iPhone or iPad:</strong> install VLC from the App Store once, then tap the orange <strong>Open in VLC (iPhone)</strong> button.</p>
+<p><strong>Computer:</strong> tap <strong>Download VLC playlist (computer)</strong>, then double-click the file or drag it onto VLC.</p>
+<p><strong>No VLC?</strong> Use <strong>Play in browser</strong>, or open one video at a time in Google Drive.</p>
+<p><strong>Spotify:</strong> under each exam, <strong>Learn Nursing 101 on Spotify</strong> lists that exam's podcast episodes; each one opens in the Spotify app.</p>
 <p>The playlists start at 1×. If your VLC app remembers another speed, set Playback speed to 1.00×.</p>
 {offline}</details>
 {chr(10).join(sections)}
