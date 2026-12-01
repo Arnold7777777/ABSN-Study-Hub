@@ -39,12 +39,13 @@ def cards(g):
         label = 'Listen' if kind == 'audio' else 'Watch'
         transcript = c.get('transcript', '')
         extra = ' data-transcript="%s"' % escape(transcript, quote=True) if transcript else ''
+        url = c.get('url') or f"https://drive.google.com/file/d/{c['id']}/view"
         card = (
-            '<a class="rec" href="https://drive.google.com/file/d/%s/view" '
+            '<a class="rec" href="%s" '
             'target="_blank" rel="noopener" title="%s"%s>'
             '<span class="pl" aria-hidden="true">&#9654;&#65039;</span>'
             '<span class="rt">%s &middot; %s<span class="rl">%s</span></span></a>'
-            % (c['id'], c['file'], extra, label, c['title'], c['len']))
+            % (escape(url, quote=True), c['file'], extra, label, c['title'], c['len']))
         if transcript:
             card = ('<span class="rec-with-transcript" style="display:grid;gap:.25rem">' + card
                     + '<a class="recording-transcript" style="display:inline-flex;align-items:center;min-height:44px" '

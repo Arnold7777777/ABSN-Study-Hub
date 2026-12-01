@@ -92,8 +92,10 @@ def entry_links(records):
 
         def link(match):
             record = by_id[match["id"]]
-            tail = match.string[match.end():]
-            if tail.startswith(f'<a class="batch-transcript" data-for="{match["id"]}"'):
+            tail = match.string[match.end():].lstrip()
+            transcript = e(record['srt'].split('?', 1)[0])
+            if (' data-transcript=' in match[0] or tail.startswith(f'<a class="batch-transcript" data-for="{match["id"]}"')
+                    or tail.startswith((f'<a class="play doc" href="{transcript}"', f'<a class="play doc" href="{transcript}?'))):
                 return match[0]
             return (match[0] + f'<a class="batch-transcript" data-for="{match["id"]}" href="{e(record["srt"])}" '
                     'style="display:inline-flex;align-items:center;min-height:44px">Read transcript</a>')
@@ -111,9 +113,10 @@ def entry_links(records):
             entry = MARKER + f'<p><a class="ms-action" href="{quote(url, safe="/#")}">Recording transcripts</a></p>'
             text = re.sub(r'</h1>', lambda match: match[0] + entry, text, count=1)
         if path in topic_pages:
-            items = ''.join(f'<li><a href="{e(r["srt"])}">{e(r["title"])}</a></li>' for r in topic_pages[path])
+            items = ''.join(f'<li><a href="{e(r["srt"])}">{e(r["title"])}</a></li>' for r in topic_pages[path]
+                            if f'class="ms-transcript" href="{e(r["srt"].split("?", 1)[0])}' not in text)
             block = ('<!-- linked-topic-transcripts:start --><details class="ms-toc"><summary>More recordings with transcripts</summary>'
-                     f'<ul>{items}</ul></details><!-- linked-topic-transcripts:end -->')
+                     f'<ul>{items}</ul></details><!-- linked-topic-transcripts:end -->') if items else ''
             pattern = r'<!-- linked-topic-transcripts:start -->.*?<!-- linked-topic-transcripts:end -->'
             if re.search(pattern, text, re.S):
                 text = re.sub(pattern, lambda _: block, text, count=1, flags=re.S)

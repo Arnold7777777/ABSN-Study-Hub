@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
 from concise_guides import catalogue, e, memory_scene
+from module_recording_links import recording_groups
 from storybook_resources import course_book, shelf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -220,7 +221,7 @@ def recording_key(address):
     return 'url', address
 
 
-def watch_box(items, library, heading, featured_only=False):
+def watch_box(items, library, heading, featured_only=False, title='Watch the lesson', section_id=''):
     # Show a named topic first when the only other choices are "Day 1" and "Day 2".
     unique = {}
     for item in items:
@@ -246,13 +247,15 @@ def watch_box(items, library, heading, featured_only=False):
                       f'<div class="vprevb" data-type="video" data-src="{e(embed)}" data-open="{e(address)}"></div></details>')
         if transcript:
             extra += action(transcript, "Read timestamped transcript", "ms-transcript")
-        cards.append(f'<div class="ms-video"><a class="ms-action" href="{e(address)}">{artwork}<span>{e(title)}</span></a>{extra}</div>')
+        transcript_attr = f' data-transcript="{e(transcript)}"' if section_id and transcript else ''
+        cards.append(f'<div class="ms-video"><a class="ms-action" href="{e(address)}"{transcript_attr}>{artwork}<span>{e(title)}</span></a>{extra}</div>')
     extra = ''
     if len(cards) > 2:
         extra = '<details><summary>More recordings</summary><div class="ms-watch-list">' + ''.join(cards[2:]) + '</div></details>'
     content = '<div class="ms-watch-list">' + ''.join(cards[:2]) + '</div>' + extra
     library_link = '' if featured_only else action(library, "Open the lecture library")
-    return (f'<section class="ms-videos" aria-label="Module videos"><{heading}>Watch the lesson</{heading}>'
+    section_attr = f' id="{e(section_id)}"' if section_id else ''
+    return (f'<section class="ms-videos"{section_attr} aria-label="{e(title if section_id else "Module videos")}"><{heading}>{e(title)}</{heading}>'
             + content + library_link + '</section>')
 
 
@@ -290,19 +293,23 @@ def missing_handouts(topics):
             + ''.join(f'<li>{e(title)}</li>' for title in missing) + '</ul></details>')
 
 
-def story(course, number, full, items, library, chapters, index, cover='', prior_final=False, module_recordings=False, resources=''):
+def story(course, number, full, items, library, chapters, index, cover='', prior_final=False, module_recordings=False, resources='', reviews=()):
     title, opening = OPENINGS[course][number - 1]
     course_label = f"NUR {course} · " + ("Final review" if prior_final else f"Module {number}")
     role = "h1" if course in PRIOR else "h2"
     watch_heading = "h2" if role == "h1" else "h3"
     recordings = action('#module-recordings', 'All module recordings') if module_recordings else ''
+    review_jump = action('#review-videos', 'Review videos') if reviews else ''
     player = watch_box(items, library, watch_heading, featured_only=module_recordings)
+    if reviews:
+        player = watch_box(reviews, library, watch_heading, featured_only=True, title='Review videos', section_id='review-videos') + player
     return (f'<section class="module-story sb-{course}" id="module-story" aria-labelledby="story-heading"><header class="sb-cover">'
             f'<p class="ms-label">{e(course_label)} · Illustrated study</p>'
             f'<{role} class="ms-title" id="story-heading">{e(title)}</{role}></header>'
             '<div class="ms-feature">' + cover + '<div>'
             f'<p>{e(opening)}</p><nav class="ms-links" aria-label="Module study navigation">{recordings}{action(full, ORIGINAL_TEXT)}'
             f'{action(index, "Choose another module")}'
+            + review_jump
             + (action('#study-previews', 'Preview study materials') if resources else '')
             + f'</nav></div></div>{player}'
             + resources + chapters + '</section>')
@@ -314,6 +321,13 @@ def lecture_links(lectures, week):
         return []
     container = tag if 'wk' in tag.get('class', []) else tag.find_parent(class_='wk')
     return list(media_links(container.select("a.rec") if container else []))
+
+
+def module_review_links(lectures, group_id):
+    if group_id not in recording_groups():
+        return []
+    section = lectures.find(id=group_id)
+    return list(media_links(section.select('a.rec'))) if section else []
 
 
 @lru_cache
@@ -481,20 +495,28 @@ def main():
             file = f'nur{course}-m{number:02}.html'
             paths[course][number] = 'module-stories/' + file
             chapters, cover = prior_chapters(course, number)
+            review_id = f'review-nur{course}-m{number}'
+            review_group = recording_groups().get(review_id)
+            reviews = module_review_links(lectures, review_id)
             anchor = f'nur{course}-' + ('final' if final else f'm{min(number, 13)}')
             complete = ('../../NUR-198-Study-Guide/NUR198%20Final%20Review%20QA.html' if final
                         else '../../' + origin + ('#medications' if number == 14 else f'#m{number}'))
             watch = lecture_links(lectures, anchor)
             watch += review_videos(course).get(number, [])
+            review_keys = {recording_key(r[0]) for r in reviews}
+            if final:
+                review_keys.update(recording_key(r[0]) for r in module_review_links(lectures, 'review-nur198-m13'))
+            watch = [item for item in watch if recording_key(item[0]) not in review_keys]
             if not watch:
                 watch = SUPPLEMENTAL_VIDEOS.get((course, number), [])
-            library = f'../lectures.html#{anchor}' if lectures.find(id=anchor) else '../lecture-library.html#other-classes'
+            library_anchor = review_group['week'] if review_group else anchor
+            library = f'../lectures.html#{library_anchor}' if lectures.find(id=library_anchor) else '../lecture-library.html#other-classes'
             if (image := parse(cover).find('img', src=True)):
                 covers[course][number] = image['src'].removeprefix('../')
             targets = [PRIOR_TOPICS[course][number-1]] if number < 14 else []
             previews = shelf(course, number, file, '../', cover + chapters, targets)
             body = story(course, number, complete, watch, library, chapters,
-                         f'nur{course}.html', cover, prior_final=final, resources=previews)
+                         f'nur{course}.html', cover, prior_final=final, resources=previews, reviews=reviews)
             changed += write(ROOT / 'module-stories' / file, shell(OPENINGS[course][number - 1][0], body), args.check)
     grid = []
     for course, name in COURSES.items():
