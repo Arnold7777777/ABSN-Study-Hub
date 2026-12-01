@@ -62,7 +62,8 @@ def split_playlists(exam, base):
         slug = f'{base}-{split["key"]}'
         adjusted = set(split.get('half_speed', []))
         rows = [{**tracks[track_id], 'title': title, 'rate': 0.5 if track_id in adjusted else 1.0}
-                for track_id, title in split['tracks'].items()]
+                for track_id, title in split.get('tracks', {}).items()]
+        rows.extend({'id': track_id, 'title': title} for track_id, title in split.get('review_tracks', {}).items())
         files(f'NUR 234 · Exam 4 · {name}', rows, ROOT / slug, online=True)
         items = ''.join(f'<li><a href="{e(view(row["id"]))}">{e(row["title"])}</a></li>' for row in rows)
         note = f'<p>{e(split["note"])}</p>' if split.get('note') else ''
