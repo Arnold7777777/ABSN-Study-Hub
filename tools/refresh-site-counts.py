@@ -50,6 +50,7 @@ print('bedside tests', NBED)
 # ---- rewrites: (file, pattern, replacement, expected count) -------------------
 EDITS = [
     ('index.html', r'<p class="desc">[\d,]+ tests &mdash;', f'<p class="desc">{fmt(NBED)} tests &mdash;', 1),
+    ('infographics.html', r'Bedside tests &amp; signs — all [\d,]+', f'Bedside tests &amp; signs — all {fmt(NBED)}', 1),
     ('index.html', r'<b>[\d,]+ questions</b>', f'<b>{fmt(NQ)} questions</b>', 1),
     ('index.html', r'<div class="sub">[\d,]+ (?:graphics|infographics)(?: &middot; [\d,]+ items)? &middot; searchable</div>',
      f'<div class="sub">{fmt(KIND["infographic"])} infographics &middot; {fmt(NCARDS)} items &middot; searchable</div>', 1),
