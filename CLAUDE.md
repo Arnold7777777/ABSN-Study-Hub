@@ -122,7 +122,7 @@ which is why the Zoom Backup rows survived while the buttons beside them did not
 ## The Lecture Library workbook: she edits it, so start from the live copy
 
 The "NUR Lecture Library" Google Sheet
-(`13h61Sgezv2gDsnPhp2P0rkJUzyNfZBpEQWkTno_MlYc` since 2 Dec; the old `1baCPjAJ…` is retired; the site links `lecture-library-sheet.html`, which
+(`1p6_lfxp8Z5cuT3ixdVGq3Ewb_CicLAwnYKbECgkVGBU` since 2 Dec; older copies are retired; the site links `lecture-library-sheet.html`, which
 redirects to the current id) is hers,
 and she edits it by hand between sessions — adding chapter numbers, deleting notes
 and columns she doesn't want.
@@ -218,6 +218,10 @@ column, and every coloured cell on START HERE.
 a column with openpyxl does not move `column_dimensions` widths; after the Exam column went in, Notes sat in a 13-wide column
 and rows stood 280pt tall. Widths are now set by header (Notes 60, File 42, Item 48, Topic 55, Exam 12, Module 17 ...) and every
 row's height is computed from its text (`lines x size x 1.3 + 6`, 21-400pt). Do both again after adding rows or columns.
+**Since 2 Dec the table rows are uniform** (Caroline: "I need the rows to be uniform. It's a table and should be square. Wrap
+text"; asked, she chose "same height, 3 lines"): `fit-workbook.py` gives every data row of a tab the height of three wrapped
+lines (49.5pt at 10pt), widens Notes/Topic/File up to 95 so about nine in ten cells fit, and top-aligns a cell that still
+needs more lines so its start shows. Header, title and nav rows and START HERE are still fitted. `--fit-rows` is the old way.
 Since 26 Nov (Caroline: "make the text fit better across all rows and columns") that is one tool, run last on every workbook
 build: `python3 tools/fit-workbook.py IN.xlsx OUT.xlsx [--report]`. It measures text in Arial's real widths (Liberation Sans),
 sizes each column to hold most cells on one line (capped at 60, link columns 42, Exam/Module 30, never narrower than the header

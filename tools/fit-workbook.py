@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit the NUR Lecture Library workbook's columns and rows to their text.
 
-    python3 tools/fit-workbook.py IN.xlsx OUT.xlsx [--report]
+    python3 tools/fit-workbook.py IN.xlsx OUT.xlsx [--report] [--fit-rows]
 
 Caroline, 25 Nov: "make the rows fit the content better"; 26 Nov: "make the text fit better across all
 rows and columns". Run it last, after every other change to the workbook.
@@ -12,8 +12,13 @@ What it does, on every tab:
     header's longest word or a nav button's label above it, never wider than 60. A column of long
     sentences (Notes, Topic, File) stops at its cap and wraps.
   * Long-text columns are left-aligned (centred paragraphs are hard to read); short ones stay centred.
-  * Rows: every row with text gets the height its tallest wrapped cell needs - word-wrapped the way
-    Sheets does it at that column's pixel width - so nothing is cut off and nothing has dead space.
+  * Rows are uniform (Caroline, 2 Dec: "I need the rows to be uniform. It's a table and should be square.
+    Wrap text" - she chose "same height, 3 lines"): every data row of a table is the height of three
+    wrapped lines, whatever it holds. Long-text columns (Notes, Topic, File) widen, up to UNI_W, until
+    about nine in ten of their cells fit in three lines. A cell that still needs more lines is top-aligned
+    so its first lines show (tap it to read the rest); cells that fit stay vertically centred.
+    Header rows, title/nav rows and START HERE are still fitted to their text. `--fit-rows` restores
+    the old per-row fitting (25 Nov: "make the rows fit the content better").
   * START HERE keeps its hand-set column widths (merged layout); its rows are still fitted.
   * Every table row is coloured edge to edge (Caroline, 2 Dec: rows added below a table showed black,
     unfilled cells in its last columns): a cell with no fill takes its row's fill, and each tab's banding
@@ -156,6 +161,8 @@ def cell_font(cell):
 
 
 MAX_W, MIN_W = 60, 8
+UNI_LINES, UNI_W = 3, 95      # uniform rows: this many lines; long-text columns may widen up to UNI_W
+UNIFORM = '--fit-rows' not in sys.argv
 LINK_W = 42                    # link columns fit their longest label on one line, up to this
 
 
@@ -201,6 +208,20 @@ def fit_columns(ws, hr, last, report):
             if all(str(cl.value).startswith('=HYPERLINK') for cl, _, _, _ in cells):
                 target = full[-1]                                     # a link column: every label on one line
         cap = 30 if ht in ('Module', 'Exam', 'Week / Module') else LINK_W if 'PowerPoint' in ht or ht in ('Original location', 'Transcript', 'Open', 'Link', 'Listen', 'Watch') else MAX_W
+        if UNIFORM and cells and cap == MAX_W and px_to_w(target) > MAX_W:
+            # widen until ~90% of the cells wrap into UNI_LINES lines (binary search on the real wrapper)
+            lo, hi = col_px(MAX_W), col_px(UNI_W)
+            def fits(wpx):
+                ok = sum(1 for cl, t, sz, b in cells if wrap_lines(t, wpx, sz, b) <= UNI_LINES)
+                return ok >= 0.9 * len(cells)
+            if fits(lo):
+                target = lo
+            else:
+                while hi - lo > 7:
+                    mid = (lo + hi) // 2
+                    lo, hi = (lo, mid) if fits(mid) else (mid, hi)
+                target = hi
+            cap = UNI_W
         w = max(MIN_W, min(cap, px_to_w(max(target, floor))))
         w = round(w * 2) / 2
         old = ws.column_dimensions[L(c)].width
@@ -216,6 +237,41 @@ def fit_columns(ws, hr, last, report):
         if report:
             print('   %s %-24s %5s -> %5s%s' % (L(c), ht[:24], old, w, '  (left)' if long_text else ''))
     return widths
+
+
+def uniform_rows(ws, first, last):
+    """Every row from first to last: the height of UNI_LINES wrapped lines. Cells needing more go top-aligned."""
+    top, inner = merged_maps(ws)
+    dw = ws.sheet_format.defaultColWidth or 13
+    width = {c: (ws.column_dimensions[L(c)].width or dw) for c in range(1, ws.max_column + 1)}
+    sizes = {}
+    for r in range(first, last + 1):
+        for c in range(1, ws.max_column + 1):
+            if ws.cell(r, c).value not in (None, ''):
+                sz = cell_font(ws.cell(r, c))[0]
+                sizes[sz] = sizes.get(sz, 0) + 1
+    sz0 = max(sizes, key=sizes.get) if sizes else 10
+    h = round(min(409, max(21, (UNI_LINES * sz0 * 4 / 3 * 1.22 + 8) * 0.75)), 1)
+    over = 0
+    for r in range(first, last + 1):
+        ws.row_dimensions[r].height = h
+        for c in range(1, ws.max_column + 1):
+            if (r, c) in inner or (r, c) in top:
+                continue
+            cell = ws.cell(r, c)
+            t = text_of(cell.value)
+            if not t:
+                continue
+            sz, b = cell_font(cell)
+            if str(cell.value).startswith('=HYPERLINK'):
+                b = True
+            al = copy.copy(cell.alignment)
+            al.wrap_text = True
+            n = wrap_lines(t, col_px(width.get(c, dw)), sz, b)
+            al.vertical = 'top' if n * sz * 4 / 3 * 1.22 + 8 > h / 0.75 + 1 else 'center'
+            over += al.vertical == 'top'
+            cell.alignment = al
+    return h, over
 
 
 def fit_rows(ws, first, last):
@@ -345,7 +401,13 @@ def main():
             print('==', ws.title, 'header row', hr, 'last row', last)
         if hr and ws.title != 'START HERE':
             fit_columns(ws, hr, last, report)
-        n = fit_rows(ws, (hr + 1) if hr else 5, last)
+        if UNIFORM and hr and ws.title != 'START HERE':
+            n = fit_rows(ws, 1, hr - 1)
+            uh, over = uniform_rows(ws, hr + 1, last)
+            if report:
+                print('   uniform rows: %spt, %d cells longer than %d lines (top-aligned)' % (uh, over, UNI_LINES))
+        else:
+            n = fit_rows(ws, (hr + 1) if hr else 5, last)
         if hr:
             fit_rows(ws, hr, hr)
         if hr and ws.title != 'START HERE':
