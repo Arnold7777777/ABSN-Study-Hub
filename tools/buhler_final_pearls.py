@@ -66,7 +66,7 @@ def render_buhler_pearls(html):
                   for label,key,kind in FILES)
     block=(f'{START}<section class="card buhler-pearls" id="buhler-final-pearls" aria-labelledby="buhler-final-title">'
            '<h2 id="buhler-final-title">Professor Buhler’s final review pearls</h2>'
-           '<p>Open a topic from the semester review or find a handout used in class.</p>'+topics+
+           '<p>Open a topic from the semester review or find a handout used in class.</p><div id="buhler-final-recording"><h3>Watch Professor Buhler’s comprehensive final review</h3><p>Dec 2, 2026 · 44 min · Test-taking, contraception, pregnancy assessment, fetal monitoring, labor and nutrition.</p><p><a class="button" href="https://drive.google.com/file/d/19IaAzY1moQjPH9PHnpJXx40eU2umkgzg/view">Watch recording</a> <a class="button" href="https://drive.google.com/file/d/1pCRdSWQYc70URLBaBMrTRItaonFm95UD/view">Open timestamped transcript</a></p></div>'+topics+
            '<h3>Class practice</h3><ul><li>GTPAL, medication matching and fetal-position quizzes.</li>'
            '<li>Perinatal testing and previa-versus-abruption games.</li>'
            '<li>Labor stages, pregnancy complications and newborn assessment cases.</li></ul>'
