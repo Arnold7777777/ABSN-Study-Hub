@@ -14,6 +14,7 @@ from study_outline import study_list, answer_list
 from module_recording_links import osmosis_shortcut
 from concise_guides import enhance
 from exam_mcr import render_mcr
+from buhler_final_pearls import render_buhler_pearls
 
 from bs4 import BeautifulSoup
 from PIL import Image
@@ -225,7 +226,8 @@ def render(ex):
     if course in FEATURED and FEATURED[course][0]==exam:parts.insert(2,powerpoint_panel(course,'../'))
     html = '\n'.join(parts)+'\n'
     html = re.sub(r'<dd>([^<>]+)</dd>', lambda m: '<dd>'+answer_list(m[1])+'</dd>', html)
-    return render_mcr(enhance(html, course, exam, handout, memory), course, exam)
+    page = render_mcr(enhance(html, course, exam, handout, memory), course, exam)
+    return render_buhler_pearls(page) if key == "234-F" else page
 
 def exams_for(course):
     return [str(n) for n in range(1,6 if course=='258' else 5)]+['F']
