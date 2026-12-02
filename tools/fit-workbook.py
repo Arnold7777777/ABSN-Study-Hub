@@ -32,7 +32,7 @@ import sys
 import copy
 
 import openpyxl
-from openpyxl.styles import Border, Side
+from openpyxl.styles import Alignment, Border, Side
 from openpyxl.utils import get_column_letter as L
 
 try:
@@ -286,13 +286,20 @@ def fill_rows(ws, hr, last):
     n = 0
     for r in range(hr + 1, last + 1):
         row = [ws.cell(r, c) for c in range(1, width + 1)]
-        base = next((c.fill for c in row if c.fill is not None and c.fill.fill_type == 'solid'), None)
-        if base is None:
+        src = next((c for c in row if c.fill is not None and c.fill.fill_type == 'solid'), None)
+        if src is None:
             continue
         for c in row:
             if c.fill is None or c.fill.fill_type is None:
-                c.fill = copy.copy(base)
+                # Same colour, font and alignment as the rest of its row (Caroline, 2 Dec: "I need the rows to be
+                # uniform. It's a table and should be square").
+                c.fill = copy.copy(src.fill)
+                c.font = copy.copy(src.font)
+                c.alignment = copy.copy(src.alignment)
                 n += 1
+            elif c.alignment is None or c.alignment.vertical is None or c.alignment.wrap_text is None:
+                a = copy.copy(c.alignment) if c.alignment is not None else Alignment()
+                c.alignment = Alignment(horizontal=a.horizontal, vertical='center', wrap_text=True, indent=a.indent)
     old = ws.conditional_formatting
     full = 'A%d:%s%d' % (hr + 1, L(width), last)
     new = ConditionalFormattingList()

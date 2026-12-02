@@ -122,7 +122,7 @@ which is why the Zoom Backup rows survived while the buttons beside them did not
 ## The Lecture Library workbook: she edits it, so start from the live copy
 
 The "NUR Lecture Library" Google Sheet
-(`1yaNiu-hM9HkJU7pvzYegJObM_nhn8eWX99lN5yhYy0c` since 2 Dec; the old `1baCPjAJ…` is retired; the site links `lecture-library-sheet.html`, which
+(`13h61Sgezv2gDsnPhp2P0rkJUzyNfZBpEQWkTno_MlYc` since 2 Dec; the old `1baCPjAJ…` is retired; the site links `lecture-library-sheet.html`, which
 redirects to the current id) is hers,
 and she edits it by hand between sessions — adding chapter numbers, deleting notes
 and columns she doesn't want.

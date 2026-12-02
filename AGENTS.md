@@ -160,7 +160,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
 
 - `lectures.html` is the complete list of her recordings. `lecture-library.html` mirrors her
   "NUR Lecture Library" workbook and nothing else.
-- **The live "NUR Lecture Library" Google Sheet is `1yaNiu-hM9HkJU7pvzYegJObM_nhn8eWX99lN5yhYy0c`** since 2 Dec. `lecture-library-sheet.html`
+- **The live "NUR Lecture Library" Google Sheet is `13h61Sgezv2gDsnPhp2P0rkJUzyNfZBpEQWkTno_MlYc`** since 2 Dec. `lecture-library-sheet.html`
   always redirects to the current one; the site links that page, never a Sheet id. The old Sheet
   (`1baCPjAJu0ZQlZdnApl1AdxmHoKJaaS2qr8lRAyZmScA`) is retired: do not edit it or add rows to it.
 - **We update the spreadsheet, she never imports** (Caroline, 2 Dec: "I would prefer it if you would always update the
