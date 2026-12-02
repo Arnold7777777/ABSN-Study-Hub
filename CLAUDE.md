@@ -638,6 +638,11 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   `nur258-module.js`'s `questionHtml()` escape every tag outside b/i/em/strong/u/mark/sup/sub/small/br/`span class`.
   Both now drop a stray `<p>`, but keep question text plain anyway (course quizzes put it inside `<p class="qtext">`).
   `python3 tools/check-quiz-markup.py --check` after adding questions.
+- **Every bedside test or assessment gets a card on `bedside-tests.html`** (Caroline, 2 Dec: "make it a rule that if a bedside
+  test is not on the bedside tests page, it gets added to it"). When a question, guide or new page mentions a test, sign or
+  bedside assessment (a maneuver, a scale, a screening test such as the 1-hour and 3-hour glucose tests) that has no
+  `article.tst` there, add one in the same format (what it tests, how to do it, what a positive looks like, the bit that
+  catches people, a link to the full page), give it an `id`, and run `refresh-site-counts.py` and `build-search-index.py`.
 - **The right answer must not always be "A"** (2 Dec). Helpers writing questions from transcripts put the key first about
   two times in three, and the quizzes show choices in stored order. `python3 tools/shuffle-choices.py MERGED.json...` reorders
   each new question's choices (seeded by its qid) in every copy and in its feedback row; run it after every merge.
