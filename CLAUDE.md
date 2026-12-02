@@ -638,6 +638,9 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   `nur258-module.js`'s `questionHtml()` escape every tag outside b/i/em/strong/u/mark/sup/sub/small/br/`span class`.
   Both now drop a stray `<p>`, but keep question text plain anyway (course quizzes put it inside `<p class="qtext">`).
   `python3 tools/check-quiz-markup.py --check` after adding questions.
+- **The right answer must not always be "A"** (2 Dec). Helpers writing questions from transcripts put the key first about
+  two times in three, and the quizzes show choices in stored order. `python3 tools/shuffle-choices.py MERGED.json...` reorders
+  each new question's choices (seeded by its qid) in every copy and in its feedback row; run it after every merge.
 - **Every wrong answer choice says why it is wrong** (Caroline, 27 Nov: "doesn't explain why the incorrect choices are
   incorrect"). The "Incorrect answers" panel (`assets/quiz-study/links.js`) shows `options[i]` from
   `assets/quiz-study/feedback-*.json` under each wrong choice; an empty slot now shows nothing (the old stock line, "The course
