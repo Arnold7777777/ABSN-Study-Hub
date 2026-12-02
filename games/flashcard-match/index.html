@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Match nursing flashcards for Modules 1 through 14 in five courses."><title>Flashcard Match · ABSN Study Hub</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23241b43'/%3E%3Cpath d='M7 10h18M7 22h18M10 10l12 12' stroke='%23f8c968' stroke-width='4'/%3E%3C/svg%3E"><link rel="stylesheet" href="../../assets/flashcard-match/board.css">
+
+
+<style>
+#topics{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}
+#topics label{display:grid;gap:.25rem;min-width:0;flex:1 1 10rem;font-weight:700}
+#topics select{width:100%;min-height:44px;padding:.5rem;color:#f7eefb;background:#262043;border:1px solid #b49ad8;border-radius:.55rem}
+#topics a{display:inline-flex;align-items:center;text-decoration:none}
+body{color:#f7eefb;background:radial-gradient(ellipse at top,#342451,#101124 60%);min-height:100vh}
+header{background:#151028}
+.heading .sub,.below p,footer,.note{color:#d9cedf}
+.board,.complete,#study{background:#211b38;border-color:#7d689b;color:#f7eefb}
+.start-panel,.review-item{background:#18152e;border-color:#78679e;color:#f7eefb}
+.btn{background:#34264f;border-color:#9b83ba;color:#fff}
+.btn.quiet{background:#29213f;color:#f7eefb}
+#sources a,.review-item a{color:#9ce7ef}
+
+</style><style id="absnBackCss">
+nav.absn-back{display:flex;flex-wrap:wrap;gap:8px;margin:10px auto;padding:0 12px;max-width:1180px;box-sizing:border-box;position:relative;top:auto;z-index:5;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body:has(#absnNav) nav.absn-back.top{padding-right:112px}
+@media (min-width:621px){body:has(#absnNav) nav.absn-back.top{padding-right:330px}}
+nav.absn-back a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;box-sizing:border-box;max-width:100%;border-radius:12px;background:rgba(18,12,44,.88);border:1px solid rgba(255,255,255,.3);color:#fff;text-decoration:none;font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;font-weight:800;font-size:16px;line-height:1.25;overflow-wrap:anywhere;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+nav.absn-back a.par{background:rgba(11,92,80,.92)}
+nav.absn-back a:hover{filter:brightness(1.2)}
+nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
+@media print{nav.absn-back{display:none}}
+</style>
+</head><body>
+<nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="../../index.html">&#127968; Study Hub</a><a class="par" href="../../games.html">&#128216; Learning Games</a></nav>
+
+<header><div class="row"><div><div class="eyebrow">ABSN Study Hub</div><div class="brand">Flashcard <span>Match</span></div></div></div></header>
+<main class="shell"><div class="topics" id="topics" data-round-size="4" aria-label="Choose flashcards"><label>Course<select id="match-course"></select></label><label>Module<select id="match-module"></select></label><a class="btn" href="../../games.html">Learning Games</a><a class="btn" id="module-game-lab" href="../../game-nursing-game-lab.html">More games for this module</a></div>
+<div class="heading"><div><h1 id="title"></h1><p class="sub" id="lead"></p></div><button class="btn" id="guide" type="button">Answer guide</button></div>
+<div class="meta"><span><strong id="count"></strong> matched</span><span id="first"></span><span class="tag" id="pass"></span></div>
+<div class="track" id="progress" role="progressbar" aria-label="Pairs matched" aria-valuemin="0" aria-valuenow="0" aria-valuemax="1"><div id="bar"></div></div>
+<section class="board" id="game" aria-label="Matching board"><div class="board-top"><div><span class="tag" id="badge"></span><h2 class="board-number" id="boardNumber"></h2></div><div class="round-tools"><button class="btn timer-button" id="pause" type="button" hidden>Pause</button><div class="timer"><span id="timerValue" aria-label="Elapsed time">0.0s</span><small>round time</small></div></div></div>
+<div id="startPanel" class="start-panel"><h2 id="startHeading">Ready to match?</h2><p>Find each question’s answer among the mixed tiles.</p><p class="sub">Correct pairs disappear. A wrong match adds 1 second.</p><button class="btn primary" id="start" type="button">Start round</button></div>
+<div id="tiles" class="tile-grid" aria-label="Mixed question and answer tiles" hidden></div>
+<div id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+<p id="boardInstruction" class="small sub"></p>
+<div class="actions"><div class="action-group"><button class="btn" id="hint" type="button">Hint</button><button class="btn quiet" id="clear" type="button">Clear selection</button></div><button class="btn primary" id="next" type="button" disabled>Next round</button></div></section>
+<section class="board results" id="completed" aria-label="Game results" hidden><div class="tag">COLLECTION COMPLETE</div><h2 id="completeTitle" tabindex="-1"></h2><div class="result-number" id="resultCount"></div><p id="resultDescription"></p><p id="resultNote" class="sub"></p><div class="actions"><button class="btn primary" id="retry" type="button">Retry missed pairs</button><button class="btn" id="playAgain" type="button">Shuffle and play again</button></div><div id="misses" class="review-grid"></div></section>
+<div class="below"><p class="small sub">Tap two tiles to match. Up to six pairs per round; all cards appear as you continue.</p><button class="btn quiet" id="restart" type="button">Restart game</button></div>
+<footer><details><summary>Study notes &amp; sources</summary><p class="note" id="note"></p><div id="sources"></div><p>Tab to a tile; Enter or Space selects it. Time pauses when you switch away or open the guide.</p></details></footer></main>
+<dialog id="study" aria-labelledby="studyTitle"><div class="dialog-heading"><h2 id="studyTitle"></h2><button class="btn" id="closeStudy" type="button">Close guide</button></div><p class="note" id="studyNote"></p><p class="study-explainer">The timer is paused. Remaining pairs in this round count as helped; future rounds keep their first-try scoring.</p><div id="studyReference"></div><div id="studyCards" class="review-grid"></div></dialog>
+<noscript><p class="noscript">Enable JavaScript to play.</p></noscript>
+<script src="../../assets/flashcard-match/decks.js"></script>
+<script src="../../assets/flashcard-match/engine.js"></script>
+<script defer src="../../absn-top.js"></script>
+<nav class="absn-back bottom" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="../../index.html">&#127968; Study Hub</a><a class="par" href="../../games.html">&#128216; Learning Games</a></nav>
+</body></html>
