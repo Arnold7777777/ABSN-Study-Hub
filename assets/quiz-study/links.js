@@ -140,7 +140,9 @@
     const pointer=pointers[id];
     const answered=!!(rationale&&rationale.textContent.trim()&&!rationale.closest('[hidden]')&&rationale.getClientRects().length);
     let bar=before?before.nextElementSibling:area.querySelector(':scope > .quiz-study-links');
-    if(!pointer&&!row[2]){if(bar&&bar.classList.contains('quiz-study-links'))bar.remove();return;}
+    const review=row[0]?.match(/^study-reviews\/quiz-topics\/review-[\da-f]{2}\.html#q-([\da-f]+)$/);
+    const exactReview=answered&&(!pointer||!pointer[0].includes('#'))&&review?.[1]===id;
+    if(!pointer&&!row[2]&&!exactReview){if(bar&&bar.classList.contains('quiz-study-links'))bar.remove();return;}
     if(!bar||!bar.classList.contains('quiz-study-links')){
       bar=document.createElement('div');bar.className='quiz-study-links';
       if(before)before.insertAdjacentElement('afterend',bar);else area.appendChild(bar);
@@ -149,10 +151,13 @@
     if(bar.dataset.question===state)return;
     bar.dataset.question=state;bar.replaceChildren();
     const make=(href,label,cls)=>{const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=href;a.textContent=label;if(cls)a.className=cls;bar.appendChild(a);return a;};
+    if(exactReview)make(new URL(row[0],base),'📖 Review this question’s reasoning','guide-pointer');
     if(pointer){
       const lead={picture:'\uD83D\uDDBC\uFE0F Picture: ',section:'\uD83D\uDCD6 Guide: ',module:'\uD83D\uDCDA Module guide: '}[pointer[2]]||'\uD83D\uDCD6 Guide: ';
-      const a=make(new URL(pointer[0],base),answered?lead+pointer[1]:'\uD83D\uDCCD Where this is taught','guide-pointer');
-      a.setAttribute('aria-label',answered?'Open your guide: '+pointer[1]:'Open the place in your guides that teaches this');
+      const overview=pointer[2]==='module';
+      const label=overview?(answered?lead+pointer[1]:'📚 Module overview'):(answered?lead+pointer[1]:'📍 Where this is taught');
+      const a=make(new URL(pointer[0],base),label,'guide-pointer');
+      if(overview)a.setAttribute('aria-label','Open module overview: '+pointer[1]);
       if(answered)for(const [href,label] of pointer[3]||[]){
         make(new URL(href,base),'\uD83D\uDDBC\uFE0F '+label,'guide-pointer');
       }
