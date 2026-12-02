@@ -13,6 +13,7 @@ from course_powerpoints import FEATURED, panel as powerpoint_panel, shortcut
 from study_outline import study_list, answer_list
 from module_recording_links import osmosis_shortcut
 from concise_guides import enhance
+from exam_mcr import render_mcr
 
 from bs4 import BeautifulSoup
 from PIL import Image
@@ -224,7 +225,7 @@ def render(ex):
     if course in FEATURED and FEATURED[course][0]==exam:parts.insert(2,powerpoint_panel(course,'../'))
     html = '\n'.join(parts)+'\n'
     html = re.sub(r'<dd>([^<>]+)</dd>', lambda m: '<dd>'+answer_list(m[1])+'</dd>', html)
-    return enhance(html, course, exam, handout, memory)
+    return render_mcr(enhance(html, course, exam, handout, memory), course, exam)
 
 def exams_for(course):
     return [str(n) for n in range(1,6 if course=='258' else 5)]+['F']
@@ -236,5 +237,5 @@ if __name__=='__main__':
         print(path.name)
     # Preserve the original document conversion, adding the same complete reader.
     path = REVIEWS / 'nur258-exam4-simple.html'
-    path.write_text(enhance(path.read_text(encoding='utf-8'), '258', '4', handout, memory), encoding='utf-8')
+    path.write_text(render_mcr(enhance(path.read_text(encoding='utf-8'), '258', '4', handout, memory), '258', '4'), encoding='utf-8')
     print(path.name)

@@ -5,6 +5,7 @@ exam numbering, module order and cumulative-final coverage when updating the dat
 Run wire-back-links.py and build-search-index.py after rebuilding.
 """
 from html import escape
+from exam_mcr import render_mcr
 import json
 from pathlib import Path
 from urllib.parse import quote, urlsplit, parse_qs
@@ -198,5 +199,5 @@ if __name__ == '__main__':
     for course, exams in EXAMS.items():
         for i, exam in enumerate(exams):
             dest=ROOT/'study-reviews'/filename(course,exam['exam'])
-            dest.write_text(exam_page(course,exam,matched,i),encoding='utf-8')
+            dest.write_text(render_mcr(exam_page(course,exam,matched,i),course,exam['exam']),encoding='utf-8')
         (ROOT/f'nur{course}-slides.html').write_text(slide_page(course),encoding='utf-8')
