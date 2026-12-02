@@ -362,7 +362,7 @@ def build():
     out, kinds = {}, collections.Counter()
     for qid, q in sorted(qs.items()):
         d = dec.get(qid)
-        if q['card']:
+        if q['card'] and not bad_targets({qid: [*q['card'], 'section', q['related']]}):
             href, name = q['card']
             row = [href, name or page_title(href.split('#')[0]), 'section']
             if q['related']:

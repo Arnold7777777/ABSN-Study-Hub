@@ -4,6 +4,10 @@
     let target;
     try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); }
     catch { return; }
+    if (target?.matches('.bedside-lessons article')) {
+      requestAnimationFrame(() => target.scrollIntoView({block:'start', behavior:'instant'}));
+      return;
+    }
     if (!target || !target.closest('.module-story')) return;
     let parent = target;
     let changed = false;

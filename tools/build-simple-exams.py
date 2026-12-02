@@ -106,7 +106,7 @@ def memory(key):
         drawing=ET.parse(ROOT/image).getroot()
         title=drawing.findtext('{*}title')
         meaning=drawing.findtext('{*}desc')
-        return figure('../'+image,640,380,title+'. '+meaning,'../'+image,'Study Hub memory picture · '+title+'. '+meaning)
+        return figure('../'+image,int(drawing.attrib['width']),int(drawing.attrib['height']),title+'. '+meaning,'../'+image,'Study Hub memory picture · '+title+'. '+meaning)
     if key=='comfort':
         image=ART+'oncology-comfort.webp'
         return figure(image,1536,1024,'Gold thread joins microscopic cells to hands cradling a light',image,'Study Hub memory picture · The cells represent disease-directed care; the hands represent comfort. The unbroken thread reminds you that both can be offered together. Ask which symptom the patient most wants relieved.')
