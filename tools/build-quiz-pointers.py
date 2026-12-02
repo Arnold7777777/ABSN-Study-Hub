@@ -374,6 +374,8 @@ def build():
             where = d[3] if d[3] != 'whole page' else ''
             name = head + ((' · ' + where) if where and where.lower() not in head.lower() else '')
             row = [d[1], name, d[0]]
+            if len(d) > 4:
+                row.append(d[4])
         else:
             m = mods.get('%s:%s' % (q['course'], q['mod']))
             if not m:
