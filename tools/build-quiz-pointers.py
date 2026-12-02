@@ -360,11 +360,18 @@ def build():
     dec = decisions()
     mods = module_map()
     out, kinds = {}, collections.Counter()
+    # a hand-set card that lands on a gallery picture's own page reads "Picture", not "Guide"
+    pic_targets = {p['href'] for p in load_pictures()}
+    def hand_kind(href):
+        base = href.split('#')[0]
+        if href in pic_targets or (base in pic_targets and base.startswith(('visual-mnemonics/', 'pediatric-visuals/'))):
+            return 'picture'
+        return 'section'
     for qid, q in sorted(qs.items()):
         d = dec.get(qid)
         if q['card'] and not bad_targets({qid: [*q['card'], 'section', q['related']]}):
             href, name = q['card']
-            row = [href, name or page_title(href.split('#')[0]), 'section']
+            row = [href, name or page_title(href.split('#')[0]), hand_kind(href)]
             if q['related']:
                 row.append(q['related'])
         elif d:
