@@ -22,6 +22,7 @@ def render_mcr(html, course, exam):
     block = (f'{START}<section class="exam-mcr" id="filled-mcr" aria-labelledby="filled-mcr-title">'
              '<div><h2 id="filled-mcr-title">Filled Module Content Review</h2>'
              f'<p>{basis} · {item["slides"]} slides</p>'
+             '<p>Review answers by module, with a page index for the individual topics.</p>'
              f'<a class="exam-mcr-download" href="../downloads/mcr/{file}.pptx" download>'
              'Download PowerPoint · 11 × 17 in portrait</a></div>'
              '<details><summary>Preview the cover</summary>'
