@@ -18,7 +18,7 @@
       }
       parent = parent.parentElement;
     }
-    if (changed) requestAnimationFrame(() => target.scrollIntoView({block:'start'}));
+    if (changed || target.closest('.ms-recording-list')) requestAnimationFrame(() => target.scrollIntoView({block:'start'}));
   }
   window.addEventListener('hashchange', revealHash);
   revealHash();

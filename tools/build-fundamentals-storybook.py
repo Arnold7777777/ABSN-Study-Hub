@@ -70,7 +70,7 @@ def module_panel(number, source):
     preview = group('Lecture slides', '<ul class="sb-cards">' + ''.join(slides) + '</ul>') if slides else ''
     preview += group('Reading and study guides', '<ul class="sb-check">' + readings + '</ul>') if readings else ''
     lecture_group = 'e1' if number <= 3 else ('e2' if number <= 6 else 'mx')
-    preview += group('Lecture recordings', action(f'../lectures.html#nur125-{lecture_group}', 'Browse Fundamentals recordings'))
+    preview += action(f'../lectures.html#nur125-{lecture_group}', 'All module recordings')
     if episodes := podcast_modules().get(('125',number)):
         anchor = f'nur125-m{number}'
         target = '../spotify-nur125.html' + ('#'+anchor if anchor in podcast_anchors('125') else '')
