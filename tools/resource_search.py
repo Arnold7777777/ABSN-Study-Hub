@@ -1,7 +1,7 @@
 """Index actual visual and playable resources from the existing catalogs."""
 import json,re
 from pathlib import Path
-from urllib.parse import urljoin,urlsplit,urlunsplit
+from urllib.parse import unquote,urljoin,urlsplit,urlunsplit
 from lxml import html
 
 def clean(s):return re.sub(r'\s+',' ',s or '').strip()
@@ -46,6 +46,34 @@ def build_resources(repo,base):
         dims=((im.get('width') or '0'),(im.get('height') or '0')) if im is not None else ('0','0')
         dims=tuple(int(d) if str(d).isdigit() else 0 for d in dims)
         if target:add(target,title,'infographic',card.get('data-kw','')+' '+card.get('data-cls','')+' '+card.get('data-mod',''),'Visual library',pic,*dims)
+    # Study guides also contain figures that do not appear in the gallery.
+    # Index the caption and the image's own description, so an unrelated
+    # term elsewhere in the same module cannot promote the figure.
+    indexed_images={e.get('i') for e in entries if e.get('i')}
+    for page in sorted(root.glob('nur*.html')) + sorted(root.glob('study-reviews/*-simple.html')):
+        rel=page.relative_to(root).as_posix()
+        if not re.match(r'nur\d+(?:-m\d+|-module-\d+)',rel) and not rel.startswith('study-reviews/'):
+            continue
+        doc=html.fromstring(page.read_text(encoding='utf-8'))
+        for figure in doc.xpath('//figure[figcaption and .//img[@src]]'):
+            img=figure.xpath('.//img[@src]')[0]
+            pic=urljoin(base+rel,img.get('src'))
+            if not pic.startswith(base): continue
+            local=unquote(urlsplit(pic).path[len(urlsplit(base).path):])
+            if not (root/local).is_file(): continue
+            if local in indexed_images: continue
+            cap=clean(' '.join(figure.xpath('./figcaption//text()')))
+            alt=clean(img.get('alt'))
+            cap=re.sub(r'(?:Open (?:the )?(?:picture )?full (?:size|resolution)|Read the picture key)\b.*$', '', cap, flags=re.I).rstrip(' .·')
+            cap=re.sub(r'^(?:Study Hub (?:memory picture|original)|Simple Nursing original|From your guides)\s*·\s*','',cap,flags=re.I)
+            cap=re.sub(r'^(?:New study diagram|Infographic)\s*:\s*','',cap,flags=re.I)
+            title=figure.get('data-search-visual') or re.split(r'(?<=[.!?])\s|\s+·\s+',cap)[0]
+            if len(title)<6 or len(title)>125: continue
+            fragment=figure.get('id') or next(iter(figure.xpath('ancestor::*[@id][1]/@id')), '')
+            if not fragment or fragment in ('top','main','wrap','module-story','study-previews'): continue
+            dims=tuple(int(v) if (v or '').isdigit() else 0 for v in (img.get('width'),img.get('height')))
+            add(rel+'#'+fragment,title,'infographic',alt+' '+cap,'Course guide',local,*dims)
+            indexed_images.add(local)
     lib=html.fromstring((root/'lecture-library.html').read_text(encoding='utf-8'))
     for card in lib.xpath('//article[@data-s]'):
         play=card.xpath('.//a['+has_class('play')+']/@href')

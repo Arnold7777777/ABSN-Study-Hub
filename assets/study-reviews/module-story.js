@@ -4,7 +4,7 @@
     let target;
     try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); }
     catch { return; }
-    if (target?.matches('.bedside-lessons article')) {
+    if (target?.matches('.bedside-lessons article, figure[data-search-visual]')) {
       requestAnimationFrame(() => target.scrollIntoView({block:'start', behavior:'instant'}));
       return;
     }
