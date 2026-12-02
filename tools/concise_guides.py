@@ -30,7 +30,10 @@ def storybook_art():
 def catalogue(course):
     data = json.loads((ROOT / 'tools' / f'concise-topics-{course}.json').read_text(encoding='utf-8'))
     for topic in data['topics']:
-        if not topic.get('visual') and (detail := storybook_art()['topics'].get(topic['id'])):
+        detail = storybook_art()['topics'].get(topic['id'])
+        if detail and topic.get('storybook_companion'):
+            topic['companion_visual'] = detail
+        elif detail and not topic.get('visual'):
             topic['visual'] = detail
     return data
 
@@ -107,6 +110,14 @@ def memory_scene(topic):
             f'<figcaption>Study Hub original memory cue · {e(meaning)} <a href="{url}" class="full-size">Open full size</a></figcaption></figure>')
 
 
+def study_figure(visual):
+    src = href(visual['src'])
+    target = href(visual.get('href', visual['src']))
+    return (f'<figure><a href="{e(target)}"><img src="{e(src)}" width="{e(visual["width"])}" '
+            f'height="{e(visual["height"])}" loading="lazy" alt="{e(visual.get("alt", visual["caption"]))}"></a>'
+            f'<figcaption>{e(visual["caption"])} <a href="{e(target)}">Open full size</a></figcaption></figure>')
+
+
 def card(topic, course, handout, memory):
     tid = topic['id']
     points = ''.join(f'<li><strong>{label}</strong> {e(topic[field])}</li>' for field, label in
@@ -128,6 +139,8 @@ def card(topic, course, handout, memory):
         cue = f'<figure><a href="{e(target)}"><img src="{e(src)}" width="{e(v["width"])}" height="{e(v["height"])}" loading="lazy" alt="{e(v.get("alt", v["caption"]))}"></a><figcaption>{e(v["caption"])} <a href="{e(target)}">Open full size</a></figcaption></figure>'
     else:
         cue = ''
+    if v := topic.get('companion_visual'):
+        cue = study_figure(v) + cue
     visual_label = 'Pictures + handout' if sn else 'Study picture'
     handout_status = '' if sn else '<p class="sg-missing">No matching Simple Nursing handout in the library.</p>'
     visuals = (f'<details class="sg-visuals"><summary>{visual_label}</summary><div class="visual-pair">{cue}{sn}</div>{handout_status}</details>'

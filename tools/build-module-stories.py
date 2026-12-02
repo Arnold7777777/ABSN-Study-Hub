@@ -119,6 +119,8 @@ class LessonPictures:
 
 def visual_pair(topic, course, prefix, pictures):
     cue = topic_picture(topic)
+    if companion := topic.get("companion_visual"):
+        cue = figure(companion) + cue
     original = ""
     if topic.get("sn"):
         original = handout(course, topic["sn"], topic.get("sn_note", ""))
@@ -301,6 +303,8 @@ def story(course, number, full, items, library, chapters, index, cover='', prior
     recordings = action('#module-recordings', 'All module recordings') if module_recordings else ''
     review_jump = action('#review-videos', 'Review videos') if reviews else ''
     player = watch_box(items, library, watch_heading, featured_only=module_recordings)
+    if course == "234" and number == 3 and module_recordings:
+        player = ""
     if reviews:
         player = watch_box(reviews, library, watch_heading, featured_only=True, title='Review videos', section_id='review-videos') + player
     return (f'<section class="module-story sb-{course}" id="module-story" aria-labelledby="story-heading"><header class="sb-cover">'
