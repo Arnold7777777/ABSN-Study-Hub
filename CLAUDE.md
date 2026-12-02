@@ -122,7 +122,8 @@ which is why the Zoom Backup rows survived while the buttons beside them did not
 ## The Lecture Library workbook: she edits it, so start from the live copy
 
 The "NUR Lecture Library" Google Sheet
-(`1baCPjAJu0ZQlZdnApl1AdxmHoKJaaS2qr8lRAyZmScA`, linked from `index.html`) is hers,
+(`1yaNiu-hM9HkJU7pvzYegJObM_nhn8eWX99lN5yhYy0c` since 2 Dec; the old `1baCPjAJ…` is retired; the site links `lecture-library-sheet.html`, which
+redirects to the current id) is hers,
 and she edits it by hand between sessions — adding chapter numbers, deleting notes
 and columns she doesn't want.
 
@@ -178,7 +179,10 @@ library after I put a new one in"). Each version she downloads lands in Drive as
 ("NUR Lecture Library - 16 Oct every video added.xlsx", "NUR-Lecture-Library (2).xlsx" …), and 18 had piled
 up by 18 Oct. When she says she has imported the new file, trash every older lecture-library .xlsx in her
 Drive (search `title contains 'Lecture Library' or title contains 'Lecture-Library'`). Trash, not delete:
-Drive keeps it 30 days. **Never touch the live Sheet** `1baCPjAJ…`: it is what she imports into, and
+Drive keeps it 30 days. **Since 2 Dec she no longer imports** ("I would prefer it if you would always update the spreadsheet
+because I don't like doing that"): upload each build as a converted Google Sheet, repoint `lecture-library-sheet.html`, trash
+the previous Sheet, and give her the link. Workbook links are internal (`'Tab'!A12`), never `#gid=` URLs. Every table row
+is filled edge to edge, banding spans the whole table and every border is white (`fit-workbook.py`, run last). Before 2 Dec: it is what she imports into, and
 `index.html` links it. Keep the copy she just imported until the next one replaces it.
 
 So for a small change: build and verify it locally, then either hand her the .xlsx

@@ -160,7 +160,22 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
 
 - `lectures.html` is the complete list of her recordings. `lecture-library.html` mirrors her
   "NUR Lecture Library" workbook and nothing else.
-- **Never touch her live Google Sheet** (`1baCPjAJu0ZQlZdnApl1AdxmHoKJaaS2qr8lRAyZmScA`). She edits it by hand.
+- **The live "NUR Lecture Library" Google Sheet is `1yaNiu-hM9HkJU7pvzYegJObM_nhn8eWX99lN5yhYy0c`** since 2 Dec. `lecture-library-sheet.html`
+  always redirects to the current one; the site links that page, never a Sheet id. The old Sheet
+  (`1baCPjAJu0ZQlZdnApl1AdxmHoKJaaS2qr8lRAyZmScA`) is retired: do not edit it or add rows to it.
+- **We update the spreadsheet, she never imports** (Caroline, 2 Dec: "I would prefer it if you would always update the
+  spreadsheet because I don't like doing that"). A build: export the current Sheet to .xlsx, make the change on her copy,
+  run `tools/label-file-or-link.py` then `tools/fit-workbook.py` (last), upload the result as a new converted Google
+  Sheet in the same folder, then point `lecture-library-sheet.html` at the new id and trash the previous Sheet. Never
+  leave her an .xlsx to import. Rebuild `lecture-library.html` from the same .xlsx.
+- **The workbook must look finished on a phone in dark mode** (Caroline, 2 Dec, a screenshot of black empty cells: "Doesn't
+  look good ... and any other ones that look like that"). Every table row is filled edge to edge (A to the last headed
+  column), each tab's banding rule covers its whole table, every border is white, text on a fill is white, and there are
+  no unfilled cells inside a table. Rows added below a table must copy that table's fills; `fit-workbook.py` now fills
+  gaps, stretches banding and whitens borders, so always run it last. New tabs get the same treatment (dark jewel fills,
+  white text, white grid), never raw black-on-nothing rows.
+- **Links inside the workbook are internal** (`'Tab'!A12` hyperlinks with `display` set), never a full
+  `docs.google.com/spreadsheets/d/<id>#gid=` URL: those break every time the Sheet is replaced.
 - The **Learn Nursing 101** podcast episodes live only on `spotify-nur125/198/234/235/258/pharmacology.html`.
   She asked that they never share a page with her own recordings.
   Each episode also carries a same-topic YouTube video and a no-Spotify MP3 link (`tools/spotify-episodes.json`);

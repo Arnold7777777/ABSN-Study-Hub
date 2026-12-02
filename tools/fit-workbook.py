@@ -15,6 +15,11 @@ What it does, on every tab:
   * Rows: every row with text gets the height its tallest wrapped cell needs - word-wrapped the way
     Sheets does it at that column's pixel width - so nothing is cut off and nothing has dead space.
   * START HERE keeps its hand-set column widths (merged layout); its rows are still fitted.
+  * Every table row is coloured edge to edge (Caroline, 2 Dec: rows added below a table showed black,
+    unfilled cells in its last columns): a cell with no fill takes its row's fill, and each tab's banding
+    rule is stretched to cover column A to the last headed column, header+1 to the last entry.
+  * Every border is white (Caroline, 2 Dec: "make all borders white"): any border line in any colour turns
+    white, and every coloured cell outside the tables (title, nav rows) gets the thin white grid too.
   * Every table cell gets a thin white border (Caroline, 1 Dec: "all the table cells need to have white
     borders"): header row to last entry, column A to the last headed column; on START HERE, every
     coloured cell.
@@ -271,6 +276,55 @@ def white_borders(ws, hr, last):
     return n
 
 
+def fill_rows(ws, hr, last):
+    """No black holes: empty-fill cells take their row's colour; banding spans the whole table."""
+    from openpyxl.formatting.formatting import ConditionalFormattingList
+    heads = [c.column for c in ws[hr] if c.value is not None and str(c.value).strip()]
+    width = max(heads) if heads else 0
+    if not width or last <= hr:
+        return 0
+    n = 0
+    for r in range(hr + 1, last + 1):
+        row = [ws.cell(r, c) for c in range(1, width + 1)]
+        base = next((c.fill for c in row if c.fill is not None and c.fill.fill_type == 'solid'), None)
+        if base is None:
+            continue
+        for c in row:
+            if c.fill is None or c.fill.fill_type is None:
+                c.fill = copy.copy(base)
+                n += 1
+    old = ws.conditional_formatting
+    full = 'A%d:%s%d' % (hr + 1, L(width), last)
+    new = ConditionalFormattingList()
+    for cf in old:
+        tops = [rg.min_row for rg in cf.sqref.ranges]
+        rng = full if tops and min(tops) == hr + 1 and max(rg.max_col for rg in cf.sqref.ranges) <= width else str(cf.sqref)
+        for rule in cf.rules:
+            new.add(rng, rule)
+    ws.conditional_formatting = new
+    return n
+
+
+def all_white(ws):
+    """Every existing border line white; every coloured cell framed in white."""
+    n = 0
+    for row in ws.iter_rows():
+        for c in row:
+            b = c.border
+            sides = {}
+            for k in ('left', 'right', 'top', 'bottom'):
+                sd = getattr(b, k)
+                sides[k] = WHITE if (sd is not None and sd.style) else sd
+            coloured = c.fill is not None and c.fill.fill_type == 'solid'
+            if coloured:
+                sides = {k: WHITE for k in sides}
+            nb = Border(**sides)
+            if nb != b:
+                c.border = nb
+                n += 1
+    return n
+
+
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     report = '--report' in sys.argv
@@ -287,7 +341,12 @@ def main():
         n = fit_rows(ws, (hr + 1) if hr else 5, last)
         if hr:
             fit_rows(ws, hr, hr)
+        if hr and ws.title != 'START HERE':
+            f = fill_rows(ws, hr, last)
+            if report:
+                print('   holes filled:', f)
         b = white_borders(ws, hr if ws.title != 'START HERE' else None, last)
+        b += all_white(ws)
         if report:
             print('   rows refitted:', n, ' cells bordered:', b)
     wb.save(a[1])
