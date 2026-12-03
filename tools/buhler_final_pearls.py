@@ -65,7 +65,7 @@ def render_buhler_pearls(html):
                   f'<a href="{CANVAS}{key}/download?download_frd=1">Download {kind}</a></li>'
                   for label,key,kind in FILES)
     block=(f'{START}<section class="card buhler-pearls" id="buhler-final-pearls" aria-labelledby="buhler-final-title">'
-           '<h2 id="buhler-final-title">Professor Buhler’s final review pearls</h2>'
+           '<h2 id="buhler-final-title" class="buhler-pearls-heading"><span><span class="buhler-pearls-name">Buhler’s Pearls</span><span class="buhler-pearls-subtitle">Comprehensive final review</span></span><img src="../assets/study-reviews/buhlers-pearls.webp" width="680" height="340" alt="" decoding="async"></h2>'
            '<p>Open a topic from the semester review or find a handout used in class.</p><div id="buhler-final-recording"><h3>Watch Professor Buhler’s comprehensive final review</h3><p>Dec 2, 2026 · 44 min · Test-taking, contraception, pregnancy assessment, fetal monitoring, labor and nutrition.</p><p><a class="button" href="https://drive.google.com/file/d/19IaAzY1moQjPH9PHnpJXx40eU2umkgzg/view">Watch recording</a> <a class="button" href="https://drive.google.com/file/d/1pCRdSWQYc70URLBaBMrTRItaonFm95UD/view">Open timestamped transcript</a></p></div>'+topics+
            '<h3>Class practice</h3><ul><li>GTPAL, medication matching and fetal-position quizzes.</li>'
            '<li>Perinatal testing and previa-versus-abruption games.</li>'
@@ -74,7 +74,7 @@ def render_buhler_pearls(html):
     html=html.replace('</head>','<link rel="stylesheet" href="../assets/study-reviews/buhler-pearls.css"></head>',1)
     action='</div></header>'
     if action in html:
-        html=html.replace(action,'<a class="button" href="#buhler-final-pearls">Buhler’s final review pearls</a>'+action,1)
+        html=html.replace(action,'<a class="button" href="#buhler-final-pearls">Buhler’s Pearls · Final review</a>'+action,1)
     i=html.index('<!-- exam-mcr:end -->')+len('<!-- exam-mcr:end -->') if '<!-- exam-mcr:end -->' in html else html.index('</header>')+len('</header>')
     return html[:i]+block+html[i:]
 
@@ -86,6 +86,6 @@ if __name__=='__main__':
     marker=b'</header>'
     target=b'<!-- buhler-final-pearls-link -->'
     button=('<p><a style="display:inline-flex;align-items:center;min-height:44px" '
-            'href="study-reviews/nur234-final-simple.html#buhler-final-pearls">Buhler’s final review pearls and Canvas activities</a></p>').encode()
+            'href="study-reviews/nur234-final-simple.html#buhler-final-pearls">Buhler’s Pearls and Canvas activities</a></p>').encode()
     if target not in src:
         module.write_bytes(src.replace(marker,marker+target+button,1))
