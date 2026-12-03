@@ -145,6 +145,7 @@ CHOICES = [
     ('A nurse is collecting data from a newborn following birth. Which findings indicate acceptable adaptation', None),  # a vital sign: Caroline wants lab values only
     ('Which finding after an amniocentesis should the nurse report?', None),  # a vital sign: Caroline wants lab values only
     ('A client in labor is requesting an epidural. Which laboratory value is the priority to report', 'platelets 150,000 to 400,000/mm³; hemoglobin 11 g/dL or higher; WBC 5,000 to 15,000/mm³ in pregnancy (up to 25,000/mm³ in labor); blood glucose 70 to 110 mg/dL'),  # transcript questions, 1 Dec
+    ('A client in Addisonian crisis has potassium 6.4 mEq/L and blood glucose 52 mg/dL.', 'potassium 3.5 to 5.0 mEq/L. Fasting blood glucose 70 to 99 mg/dL'),
     ('A preterm newborn in the NICU receives gavage feedings and phototherapy. Which findings support', 'newborn urine specific gravity 1.001 to 1.020'),
 ]
 
@@ -154,6 +155,8 @@ def banks():
     for p in sorted(glob.glob(os.path.join(ROOT, 'nur234-m*.html'))):
         yield p, 'id="qbank" type="application/json">', False
     yield os.path.join(ROOT, 'super-mega-quiz.html'), 'id="qbank">', True
+    yield os.path.join(ROOT, 'nur258-quiz.html'), 'id="qbank">', False
+    yield os.path.join(ROOT, 'nur258-qbank.js'), 'window.NUR258_QBANK=', False
 
 
 def place(q, line, end=False, bare=False):
@@ -178,6 +181,7 @@ def place(q, line, end=False, bare=False):
 
 
 NUR198_KEYS = ('Which findings are consistent with fluid volume excess?',)
+NUR258_KEYS = ('A client in Addisonian crisis has potassium 6.4 mEq/L and blood glucose 52 mg/dL.',)
 ENTRIES = [(k, l, False) for k, l in NORMALS] + [(k, l, True) for k, l in CHOICES]
 
 
@@ -189,11 +193,14 @@ def run(check):
         s = io.open(path, encoding='utf-8').read()
         if tag not in s:
             continue
-        i = s.index(tag) + len(tag); j = s.index('</script>', i)
+        i = s.index(tag) + len(tag)
+        j = len(s.rstrip()) if path.endswith('.js') else s.index('</script>', i)
         bank = json.loads(s[i:j])
         items = [q for v in bank.values() for q in v] if isinstance(bank, dict) else bank
         if 'super-mega' in path:
-            items = [q for q in items if q.get('course') == 'NUR234' or q.get('q', '').startswith(NUR198_KEYS)]
+            items = [q for q in items if q.get('course') == 'NUR234' or q.get('q', '').startswith(NUR198_KEYS + NUR258_KEYS)]
+        elif os.path.basename(path).startswith('nur258-'):
+            items = [q for q in items if q.get('q', '').startswith(NUR258_KEYS)]
         n = 0
         if compact:
             for q in items:
