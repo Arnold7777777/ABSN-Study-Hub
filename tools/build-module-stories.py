@@ -14,6 +14,7 @@ from openpyxl import load_workbook
 from concise_guides import catalogue, e, storybook_art
 from module_recording_links import recording_groups
 from storybook_resources import course_book, shelf
+from storybook_checklist import mcr_checklist, study_checklist
 
 ROOT = Path(__file__).resolve().parents[1]
 VISUALS = run_path(str(ROOT / "tools/build-simple-exams.py"))
@@ -119,6 +120,8 @@ class LessonPictures:
 
 def visual_pair(topic, course, prefix, pictures):
     cue = topic_picture(topic)
+    if companion := topic.get("companion_visual"):
+        cue = figure(companion) + cue
     original = ""
     if topic.get("sn"):
         original = handout(course, topic["sn"], topic.get("sn_note", ""))
@@ -293,26 +296,30 @@ def missing_handouts(topics):
             + ''.join(f'<li>{e(title)}</li>' for title in missing) + '</ul></details>')
 
 
-def story(course, number, full, items, library, chapters, index, cover='', prior_final=False, module_recordings=False, resources='', reviews=()):
+def story(course, number, full, items, library, chapters, index, cover='', prior_final=False, module_recordings=False, resources='', reviews=(), checklist=''):
     title, opening = OPENINGS[course][number - 1]
     course_label = f"NUR {course} · " + ("Final review" if prior_final else f"Module {number}")
     role = "h1" if course in PRIOR else "h2"
     watch_heading = "h2" if role == "h1" else "h3"
-    recordings = action('#module-recordings', 'All module recordings') if module_recordings else ''
-    review_jump = action('#review-videos', 'Review videos') if reviews else ''
-    player = watch_box(items, library, watch_heading, featured_only=module_recordings)
-    if reviews:
-        player = watch_box(reviews, library, watch_heading, featured_only=True, title='Review videos', section_id='review-videos') + player
+    player = ''
+    recordings_target = '#module-recordings' if module_recordings else library
+    if not module_recordings and (items or reviews):
+        panels = watch_box(items, library, watch_heading, featured_only=not items)
+        if reviews:
+            panels = watch_box(reviews, library, watch_heading, featured_only=True, title='Review videos', section_id='review-videos') + panels
+        player = ('<section id="module-recordings" class="ms-recording-list" tabindex="-1" aria-label="Module recordings">'
+                  + action('#story-heading', 'Back to the storybook') + panels + '</section>')
+        recordings_target = '#module-recordings'
+    recordings = action(recordings_target, 'All module recordings')
     return (f'<section class="module-story sb-{course}" id="module-story" aria-labelledby="story-heading"><header class="sb-cover">'
             f'<p class="ms-label">{e(course_label)} · Illustrated study</p>'
             f'<{role} class="ms-title" id="story-heading">{e(title)}</{role}></header>'
             '<div class="ms-feature">' + cover + '<div>'
             f'<p>{e(opening)}</p><nav class="ms-links" aria-label="Module study navigation">{recordings}{action(full, ORIGINAL_TEXT)}'
             f'{action(index, "Choose another module")}'
-            + review_jump
             + (action('#study-previews', 'Preview study materials') if resources else '')
-            + f'</nav></div></div>{player}'
-            + resources + chapters + '</section>')
+            + '</nav></div></div>'
+            + checklist + resources + chapters + player + '</section>')
 
 
 def lecture_links(lectures, week):
@@ -460,6 +467,9 @@ def main():
         paths[course] = {m: next(ROOT.glob(f'nur258-module-{m:02}-*.html')).name if course == "258"
                          else f'nur{course}-m{m}.html' for m in range(1, 15)}
         topics = topic_map(course)
+        targets = {topic['id']: paths[course][number]
+                   for number, items in topics.items() for topic in items}
+        entries = catalogue(course)['topics']
         for number, file in paths[course].items():
             raw = read(file)
             doc = parse(raw)
@@ -491,7 +501,8 @@ def main():
             previews = shelf(course, number, file, '', cover + body, curated if course != '234' else [], doc)
             panel = story(course, number, '#module-full-notes', watch, library,
                           body, f'module-stories/nur{course}.html', cover,
-                          module_recordings=has_recordings, resources=previews)
+                          module_recordings=has_recordings, resources=previews,
+                          checklist=mcr_checklist(course, number, entries, file, targets))
             changed += install(ROOT / file, raw, panel, args.check, has_recordings)
     for course, (_, origin, _) in PRIOR.items():
         paths[course] = {}
@@ -521,7 +532,8 @@ def main():
             targets = [PRIOR_TOPICS[course][number-1]] if number < 14 else []
             previews = shelf(course, number, file, '../', cover + chapters, targets)
             body = story(course, number, complete, watch, library, chapters,
-                         f'nur{course}.html', cover, prior_final=final, resources=previews, reviews=reviews)
+                         f'nur{course}.html', cover, prior_final=final, resources=previews, reviews=reviews,
+                         checklist=study_checklist(course, [] if final else PRIOR_SCENES[course][number-1], final=final))
             changed += write(ROOT / 'module-stories' / file, shell(OPENINGS[course][number - 1][0], body), args.check)
     grid = []
     for course, name in COURSES.items():
