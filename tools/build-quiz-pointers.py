@@ -37,6 +37,8 @@ import collections, glob, hashlib, html, json, math, os, re, sys, unicodedata, u
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QS = os.path.join(ROOT, 'assets', 'quiz-study')
 DECISIONS = os.path.join(ROOT, 'tools', 'quiz-pointers.json')
+PRECISE = os.path.join(ROOT, 'tools', 'quiz-pointer-precise.json')   # the exact block on the page (refine-quiz-pointers.py)
+USE_PRECISE = True
 OUT = os.path.join(QS, 'guide-pointers.json')
 SITE = 'https://arnold7777777.github.io/ABSN-Study-Hub/'
 BATCH = 160
@@ -360,6 +362,10 @@ def build():
     dec = decisions()
     mods = module_map()
     out, kinds = {}, collections.Counter()
+    prec = {}
+    if USE_PRECISE and os.path.exists(PRECISE):
+        with open(PRECISE, encoding='utf-8') as f:
+            prec = json.load(f)
     # a hand-set card that lands on a gallery picture's own page reads "Picture", not "Guide"
     pic_targets = {p['href'] for p in load_pictures()}
     def hand_kind(href):
@@ -385,10 +391,17 @@ def build():
                 row.append(d[4])
         else:
             m = mods.get('%s:%s' % (q['course'], q['mod']))
-            if not m:
+            p = prec.get(qid)
+            if not m and p and p[3] == 'helper':
+                row = p[:3]                 # a helper found the spot for a question that had none
+            elif not m:
                 kinds['none'] += 1
                 continue
-            row = [m[0], m[1], 'module']
+            else:
+                row = [m[0], m[1], 'module']
+        p = prec.get(qid)
+        if p and (p[0].split('#')[0] == row[0].split('#')[0] or row[2] == 'module'):
+            row = p[:3] + row[3:]           # the exact block on that page (tools/refine-quiz-pointers.py)
         if any(n in row[0] for n in NEVER):
             kinds['none'] += 1
             continue
