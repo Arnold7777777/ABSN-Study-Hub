@@ -100,8 +100,11 @@ def track_markup(row):
     total = round(row.get('seconds',0))
     duration = f'<time>{total//60}:{total%60:02}</time>' if total else ''
     media = stream(row['id']) + (f'#t={row["start"]}' if row.get('start') else '')
+    subtitle_id = row.get('transcript_id')
+    caption = (f' <a href="{e(view(subtitle_id))}">Open timestamped transcript</a>'
+               if subtitle_id else '')
     return (f'<li class="track"><button type="button" data-media="{e(media)}" '
-            f'data-drive="{e(view(row["id"]))}">{e(row["title"])}{duration}</button></li>')
+            f'data-drive="{e(view(row["id"]))}">{e(row["title"])}{duration}</button>{caption}</li>')
 
 def split_playlists(exam, base):
     if not exam.get('splits'):
