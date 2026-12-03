@@ -35,7 +35,7 @@ PRECISE = os.path.join(ROOT, 'tools', 'quiz-pointer-precise.json')
 
 MASK = re.compile(r'<script\b.*?</script>|<style\b.*?</style>|<!--.*?-->|<template\b.*?</template>', re.S | re.I)
 IDTAG = re.compile(r'<(section|div|figure|article|h2|h3|h4|li|tr|p|table|details|aside)\b([^>]*\sid\s*=\s*"([^"]+)"[^>]*)>', re.I)
-SKIP_ID = re.compile(r'^(?:absn|sec-anchors|absnNav|top$|main$|site-extras$|sr-|ngx|qbank|quiz|vr-item|vr-source|mm-|deck|slot)', re.I)
+SKIP_ID = re.compile(r'^(?:absn|sec-anchors|absnNav|top$|main$|site-extras$|sr-|ngx|qbank|quiz|mm-|deck$|slot)', re.I)
 PIC = re.compile(r'<img\b[^>]*\ssrc="[^"]*(?:img/infographics/|simple-nursing/previews/|diagram-replacements/|'
                  r'visual-mnemonics/images/|pediatric-visuals/|img/previews/|modules-1-7/visuals/|course-materials/)', re.I)
 
