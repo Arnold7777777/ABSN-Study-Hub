@@ -527,6 +527,11 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   `NG-*.html` only when it is not a redirect stub. `--check`, `--remove`, `--list`. Run it after adding or
   renaming NG pages; never hand-edit the links or `#ngx-css`. Every number on the site has a page except
   NG-268, which NG-048 covers itself.
+- **No empty cards** (Caroline, 3 Dec: "delete empty cards and make sure they don't point to anything"). A card that
+  renders as a title with nothing under it is deleted, not left as a placeholder; 14 NG-page picture cards whose diagram
+  never arrived went that day. Before deleting one, check `tools/quiz-pointer-precise.json`, `tools/quiz-pointers.json` and
+  `guide-pointers.json` for its id and repoint (or `none`) any question aimed at it. A module-page `vcard` holding only an
+  `<h5>` is a label for the steps right under it (the four stages, cord prolapse, shock stages, decontamination): keep it.
 - **No "APE To Man"** (Caroline, 29 Oct: "exactly zero references", unless it is printed on a Simple Nursing
   handout). The heart-point mnemonic on this site is "All People Enjoy Time Magazine".
 - **Codex's 30 Oct layouts are hand-built; the old generators must leave them alone.** Module pages now

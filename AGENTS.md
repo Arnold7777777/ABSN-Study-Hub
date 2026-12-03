@@ -275,3 +275,8 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
 - **Quiz lab values show their normal range and every °C its °F** (Caroline, 3 Dec). Run
   `python3 tools/add-lab-normals-and-temps.py` after adding questions; it keeps each question's id by adding its new text
   to `assets/quiz-study/question-links.json`.
+- **No empty cards** (Caroline, 3 Dec: "delete empty cards and make sure they don't point to anything"). A card that
+  renders as a title with nothing under it is deleted, not left as a placeholder; 14 NG-page picture cards whose diagram
+  never arrived went that day. Before deleting one, check `tools/quiz-pointer-precise.json`, `tools/quiz-pointers.json` and
+  `guide-pointers.json` for its id and repoint (or `none`) any question aimed at it. A module-page `vcard` holding only an
+  `<h5>` is a label for the steps right under it (the four stages, cord prolapse, shock stages, decontamination): keep it.
