@@ -39,8 +39,31 @@ body.absn-background-art {
   }
 }
 
+/* A viewport-sized layer keeps the quiz art in place as questions scroll on touch browsers. */
+@media (max-width: 1100px) {
+  body.absn-background-art.absn-art-quiz {
+    isolation: isolate;
+    background-image: none !important;
+  }
+
+  body.absn-art-quiz::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(var(--art-scrim), .90), rgba(var(--art-scrim), .82) 62%, rgba(var(--art-scrim), .70)),
+      var(--art-image) 76% center / cover no-repeat;
+  }
+}
+
 @media print {
   body.absn-background-art {
     background-image: none !important;
+  }
+
+  body.absn-art-quiz::after {
+    content: none;
   }
 }
