@@ -532,6 +532,14 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   never arrived went that day. Before deleting one, check `tools/quiz-pointer-precise.json`, `tools/quiz-pointers.json` and
   `guide-pointers.json` for its id and repoint (or `none`) any question aimed at it. A module-page `vcard` holding only an
   `<h5>` is a label for the steps right under it (the four stages, cord prolapse, shock stages, decontamination): keep it.
+- **A memory tip keeps its own drawing** (Caroline, 3 Dec: "put the picture with the memory tip"). Codex's 24 Oct graphics
+  resend (a2382800) and the 23 Oct shock/neuro redesigns (eb2d2aa8) swapped 1,466 drawn diagrams for about one topic picture per
+  page, leaving 325 cards with a heading and a 🧠/⚠️ tip and no drawing (NG-071's "four tracings" had no tracings). Asked, she chose
+  "its own original": `python3 tools/restore-tip-drawings.py` puts back the exact SVG that sat above each tip, from before those
+  commits, inside `<div data-tip-drawing>` (`--check`, `--list`; ids de-duplicated, "APE To Man"/"All Pigs" become "All People
+  Enjoy Time Magazine"). The new topic pictures stay. A new picture never replaces a specific drawing again. absn-diagrams.js
+  gives each wide drawing its own swipe box so the smallest label is 12px; a page that does not load it (NG-158 did not) shows
+  2-4px labels, so load it on any page with an inline SVG.
 - **No "APE To Man"** (Caroline, 29 Oct: "exactly zero references", unless it is printed on a Simple Nursing
   handout). The heart-point mnemonic on this site is "All People Enjoy Time Magazine".
 - **Codex's 30 Oct layouts are hand-built; the old generators must leave them alone.** Module pages now

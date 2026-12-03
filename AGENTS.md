@@ -294,3 +294,11 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   places a card after a generated `<!-- pv-study -->` row, refuses redirect stubs and generated blocks). A source that disagrees
   with the key gets no card: the question goes to her. Inside a card, keep `span.vnum2`/`.mono` pills to the number only - they
   do not wrap, and a sentence in one pushed nur235-m8 sideways.
+- **A memory tip keeps its own drawing** (Caroline, 3 Dec: "put the picture with the memory tip"). Codex's 24 Oct graphics
+  resend (a2382800) and the 23 Oct shock/neuro redesigns (eb2d2aa8) swapped 1,466 drawn diagrams for about one topic picture per
+  page, leaving 325 cards with a heading and a 🧠/⚠️ tip and no drawing (NG-071's "four tracings" had no tracings). Asked, she chose
+  "its own original": `python3 tools/restore-tip-drawings.py` puts back the exact SVG that sat above each tip, from before those
+  commits, inside `<div data-tip-drawing>` (`--check`, `--list`; ids de-duplicated, "APE To Man"/"All Pigs" become "All People
+  Enjoy Time Magazine"). The new topic pictures stay. A new picture never replaces a specific drawing again. absn-diagrams.js
+  gives each wide drawing its own swipe box so the smallest label is 12px; a page that does not load it (NG-158 did not) shows
+  2-4px labels, so load it on any page with an inline SVG.
