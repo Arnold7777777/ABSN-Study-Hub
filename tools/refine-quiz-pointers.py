@@ -21,8 +21,9 @@ clearly ahead; the rest go to helpers.
     python3 tools/refine-quiz-pointers.py --stats             # how precise the pointers are now
 
 tools/quiz-pointer-precise.json: {qid: [href#id, name, "picture"|"section", "auto"|"helper"]}
-build-quiz-pointers.py applies an entry when it stays on the pointer's own page, or when the
-pointer was only the module page (or, for a helper pick, when the question had none).
+build-quiz-pointers.py applies a helper's pick always (helpers read the question and may move it to
+the page that really teaches it); an automatic pick only when it stays on the pointer's own page or
+replaces a module-page pointer. (Automatic picks were graded 50% right on 3 Dec, so none are kept.)
 """
 import collections, glob, html, importlib.util, json, math, os, random, re, sys
 
@@ -214,18 +215,16 @@ def auto():
     print('narrowed automatically: %(auto)d · left for helpers: %(ambiguous)d · page has no blocks: %(no blocks)d' % n)
 
 
-def review(out, size, audit):
+def review(out, size, audit, courses=None):
     os.makedirs(out, exist_ok=True)
     sc = Scorer()
     prec = load_precise()
     qs = B.load_questions()
     rows = []
     for qid, q, row, page, anchored in targets():
-        if qid in prec:
+        if qid in prec or (courses and q['course'] not in courses):
             continue
         res = ranked(sc, page, q)
-        if not res:
-            continue
         if anchored:
             if not audit:
                 continue
@@ -263,12 +262,17 @@ def ingest(src):
             if pick_ == 'none':
                 n['none'] += 1          # nothing on the page teaches it: leave the pointer as it is, list it
                 continue
-            b = next((b for b in blocks(r['page']) if b['id'] == pick_), None)
+            page, _, bid = pick_.rpartition('#') if '#' in pick_ else (r['page'], '', pick_)
+            page = page or r['page']
+            b = next((b for b in blocks(page) if b['id'] == bid), None)
             if not b:
-                n['bad id'] += 1
-                continue
-            prec[qid] = [r['page'] + '#' + b['id'], b['name'], 'picture' if b['pic'] else 'section', 'helper']
-            n['set'] += 1
+                ids = B.anchors(page) or set()
+                if bid not in ids:
+                    n['bad id'] += 1
+                    continue
+                b = {'id': bid, 'name': B.page_title(page), 'pic': False}
+            prec[qid] = [page + '#' + b['id'], b['name'], 'picture' if b['pic'] else 'section', 'helper']
+            n['other page' if page != r['page'] else 'set'] += 1
     save_precise(prec)
     print('ingested', dict(n))
 
@@ -287,7 +291,8 @@ def main():
         return auto()
     if a[:1] == ['--review']:
         size = int(a[a.index('--n') + 1]) if '--n' in a else 120
-        return review(a[1], size, '--audit' in a)
+        courses = a[a.index('--courses') + 1].split(',') if '--courses' in a else None
+        return review(a[1], size, '--audit' in a, courses)
     if a[:1] == ['--ingest']:
         return ingest(a[1])
     if '--stats' in a:

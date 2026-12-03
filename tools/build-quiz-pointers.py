@@ -400,7 +400,7 @@ def build():
             else:
                 row = [m[0], m[1], 'module']
         p = prec.get(qid)
-        if p and (p[0].split('#')[0] == row[0].split('#')[0] or row[2] == 'module'):
+        if p and (p[3] == 'helper' or p[0].split('#')[0] == row[0].split('#')[0] or row[2] == 'module'):
             row = p[:3] + row[3:]           # the exact block on that page (tools/refine-quiz-pointers.py)
         if any(n in row[0] for n in NEVER):
             kinds['none'] += 1
