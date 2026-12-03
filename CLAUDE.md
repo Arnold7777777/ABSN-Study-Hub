@@ -122,7 +122,7 @@ which is why the Zoom Backup rows survived while the buttons beside them did not
 ## The Lecture Library workbook: she edits it, so start from the live copy
 
 The "NUR Lecture Library" Google Sheet
-(`1p6_lfxp8Z5cuT3ixdVGq3Ewb_CicLAwnYKbECgkVGBU` since 2 Dec; older copies are retired; the site links `lecture-library-sheet.html`, which
+(`1iwONAmmVAFVhbrvQD7hrRkcyKtphlr5PLp9EBC5JRsw` since 2 Dec; older copies are retired; the site links `lecture-library-sheet.html`, which
 redirects to the current id) is hers,
 and she edits it by hand between sessions — adding chapter numbers, deleting notes
 and columns she doesn't want.
@@ -515,6 +515,9 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   NUR 234 Exam 4 has separate Buhler, Kaiser, LSC, Simple Nursing and Osmosis lists (`splits` in the JSON; Caroline, 1 Dec).
   Then run `build-recording-transcript-links.py` (no argument) too: the generator and `build-lecture-library.py` both drop the
   other session's "Recording transcripts" links, and that tool puts them back from `tools/recording-transcript-links.json`.
+  **It rewrites ~60 other pages too** (module pages, module-stories, dr-k-pearls, playlists) and strips later hand fixes
+  there (overflow-wrap styles, back-bar CSS) and reformats its JSON (3 Dec). After a lecture-library-only rebuild, keep
+  only `lecture-library.html` from it and `git checkout` the rest.
   `nur258-nur198-review-playlists.html` (Caroline, 1 Dec) holds NUR 258 final-only Simple Nursing and Osmosis lists, all Simple Nursing
   and all Osmosis for NUR 258 + 198, all Wagner (198), all Halecka (258) and all LSC (198 + 258); a track can start partway
   into a file with `"start"` (seconds, written as VLC `start-time`). NUR 258 Simple Nursing uses the cleaned normal-speed copies.

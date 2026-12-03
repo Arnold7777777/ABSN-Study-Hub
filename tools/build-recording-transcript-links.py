@@ -113,7 +113,7 @@ def entry_links(records):
             entry = MARKER + f'<p><a class="ms-action" href="{quote(url, safe="/#")}">Recording transcripts</a></p>'
             text = re.sub(r'</h1>', lambda match: match[0] + entry, text, count=1)
         if path in topic_pages:
-            items = ''.join(f'<li><a href="{e(r["srt"])}">{e(r["title"])}</a></li>' for r in topic_pages[path]
+            items = ''.join(f'<li><a style="display:inline-flex;align-items:center;min-height:44px" href="{e(r["srt"])}">{e(r["title"])}</a></li>' for r in topic_pages[path]
                             if f'class="ms-transcript" href="{e(r["srt"].split("?", 1)[0])}' not in text)
             block = ('<!-- linked-topic-transcripts:start --><details class="ms-toc"><summary>More recordings with transcripts</summary>'
                      f'<ul>{items}</ul></details><!-- linked-topic-transcripts:end -->') if items else ''
