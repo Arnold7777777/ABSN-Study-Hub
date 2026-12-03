@@ -224,7 +224,7 @@ def review(out, size, audit, courses=None):
     qs = B.load_questions()
     rows = []
     for qid, q, row, page, anchored in targets():
-        if qid in prec or (courses and q['course'] not in courses):
+        if qid in prec or (courses and (q['course'] or 'MEGA') not in courses):     # MEGA = no course (Mega Quiz only)
             continue
         res = ranked(sc, page, q)
         if anchored:
