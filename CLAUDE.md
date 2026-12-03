@@ -617,6 +617,16 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
      loading above it pushed it 700-900px down.
   Done for every course on 3 Dec (NUR 234/235/258, 198, 175, 125, Mega-Quiz-only, ETHX/LEAD/COMM): all 8,964 pointers land
   on an anchor, none on a page top or a module page. After adding questions, give them a precise pointer the same way.
+- **A quiz question no guide teaches gets its teaching written, not a dead link** (Caroline, 3 Dec: "look at the textbooks and
+  the google" / "look for a scholarly source on google"). On 3 Dec helpers wrote 371 cards for the 552 questions
+  `refine-quiz-pointers.py --gaps` listed, each on the guide page for its topic, copying the markup of the card before it, with a
+  `<small>Source: …</small>` line: her textbooks first, then scholarly sources only (StatPearls / NCBI Bookshelf, PubMed / PMC, CDC,
+  AAP, ACOG, NIH, FDA labels), never Healthline, WebMD, Nurseslabs or Wikipedia. Brunner and Kozier in her Drive are scanned (no
+  text); Drive returns ATI Med-Surg only to about the neuro unit. Inserted cards carry `data-gap-card="<the id they follow>"`.
+  Brief: `tools/gap-teaching-brief.md`; insert and point: `python3 tools/insert-gap-cards.py answer-*.json` (re-runnable; it
+  places a card after a generated `<!-- pv-study -->` row, refuses redirect stubs and generated blocks). A source that disagrees
+  with the key gets no card: the question goes to her. Inside a card, keep `span.vnum2`/`.mono` pills to the number only - they
+  do not wrap, and a sentence in one pushed nur235-m8 sideways.
 - **Every quiz question links to its review material** (Caroline, 4 Nov: "This doesn't have a thing to click
   to find the review material"). `absn-lesson-links.js` adds the link under "Why" in this order: the question's
   own `card`, the `LESSON` topic map, a hub search for the topic, then the **module it is filed under**

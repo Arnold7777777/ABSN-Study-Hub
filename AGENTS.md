@@ -284,3 +284,13 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   never arrived went that day. Before deleting one, check `tools/quiz-pointer-precise.json`, `tools/quiz-pointers.json` and
   `guide-pointers.json` for its id and repoint (or `none`) any question aimed at it. A module-page `vcard` holding only an
   `<h5>` is a label for the steps right under it (the four stages, cord prolapse, shock stages, decontamination): keep it.
+- **A quiz question no guide teaches gets its teaching written, not a dead link** (Caroline, 3 Dec: "look at the textbooks and
+  the google" / "look for a scholarly source on google"). On 3 Dec helpers wrote 371 cards for the 552 questions
+  `refine-quiz-pointers.py --gaps` listed, each on the guide page for its topic, copying the markup of the card before it, with a
+  `<small>Source: …</small>` line: her textbooks first, then scholarly sources only (StatPearls / NCBI Bookshelf, PubMed / PMC, CDC,
+  AAP, ACOG, NIH, FDA labels), never Healthline, WebMD, Nurseslabs or Wikipedia. Brunner and Kozier in her Drive are scanned (no
+  text); Drive returns ATI Med-Surg only to about the neuro unit. Inserted cards carry `data-gap-card="<the id they follow>"`.
+  Brief: `tools/gap-teaching-brief.md`; insert and point: `python3 tools/insert-gap-cards.py answer-*.json` (re-runnable; it
+  places a card after a generated `<!-- pv-study -->` row, refuses redirect stubs and generated blocks). A source that disagrees
+  with the key gets no card: the question goes to her. Inside a card, keep `span.vnum2`/`.mono` pills to the number only - they
+  do not wrap, and a sentence in one pushed nur235-m8 sideways.
