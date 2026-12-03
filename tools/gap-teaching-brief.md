@@ -33,6 +33,19 @@ Your batch file is a JSON list of rows, each with these fields:
    - Lead with the rule in `<b>…</b>`. Keep numbers and doses in the page's existing style; many use `<span class="mono">`.
    - No inline font sizes. Text must stay ≥12px, so use the page's classes. No fixed widths. Nothing that could scroll sideways.
    - End with a source line inside the card: `<p><small>Source: …</small></p>`.
+   - **Add a drawn infographic when a picture teaches the fact better than words** (Caroline, 3 Dec: "You can make an
+     infographic if needed. Just make any graphics as detailed as possible"): anatomy and landmarks, a sequence or
+     priority order, a comparison (this vs that), a timeline, a lab or vital-sign scale, a waveform, a dosing schedule.
+     Draw it as an inline `<svg>` right under the heading, in the style of the site's existing drawings (look at a
+     restored one: `grep -n 'data-tip-drawing' cardio/NG-071_mi-myocardial-infarction.html`). Make it **as detailed as
+     possible** - every label, value, arrow and step the teaching needs, not a decorative icon:
+       - `viewBox` about 600-1000 wide, `role="img"` and an `aria-label` that says everything the picture says;
+       - dark jewel-tone panels (`rgba(...)` fills with a bright stroke), light text (`#fff`, `#ffd76a`, `#bcd0ff`,
+         `#7df0c6`, `#ff9db4`); every label at `font-size` 14 or more in viewBox units, weight 700-900 for labels;
+       - no two labels overlapping, nothing outside the viewBox, ids inside the SVG prefixed with the card id;
+       - no `<image>` or external files, no scripts, no `style="font-size…"` (use the SVG `font-size` attribute).
+     The page's absn-diagrams.js gives a wide drawing its own swipe box so the smallest label stays readable on a phone.
+     The facts in the drawing follow the same sources and rules as the text, and the card still states the rule in words.
 5. **Sources, in this order:**
    1. **Her textbooks:**
       - ATI Adult Medical-Surgical Nursing. Partial text is at a text export of the ATI Adult Med-Surg eBook (Drive `1GtuTMq-UabTHQRgFaAxAtCNxqDlBlq0A` via read_file_content; Drive returns only Unit 1 to about the neuro chapters): Unit 1 through about the neuro chapters. grep it.

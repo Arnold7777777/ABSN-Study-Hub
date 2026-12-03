@@ -635,6 +635,9 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   places a card after a generated `<!-- pv-study -->` row, refuses redirect stubs and generated blocks). A source that disagrees
   with the key gets no card: the question goes to her. Inside a card, keep `span.vnum2`/`.mono` pills to the number only - they
   do not wrap, and a sentence in one pushed nur235-m8 sideways.
+  A card may carry a drawn infographic (Caroline, 3 Dec: "You can make an infographic if needed. Just make any graphics as
+  detailed as possible"): an inline SVG under its heading, every label and value the teaching needs, labels >= 14 in viewBox
+  units, no overlaps, on a page that loads absn-diagrams.js. Rules in `tools/gap-teaching-brief.md`.
 - **Every quiz question links to its review material** (Caroline, 4 Nov: "This doesn't have a thing to click
   to find the review material"). `absn-lesson-links.js` adds the link under "Why" in this order: the question's
   own `card`, the `LESSON` topic map, a hub search for the topic, then the **module it is filed under**
