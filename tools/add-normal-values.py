@@ -145,6 +145,7 @@ CHOICES = [
     ('A nurse is collecting data from a newborn following birth. Which findings indicate acceptable adaptation', None),  # a vital sign: Caroline wants lab values only
     ('Which finding after an amniocentesis should the nurse report?', None),  # a vital sign: Caroline wants lab values only
     ('A client in labor is requesting an epidural. Which laboratory value is the priority to report', 'platelets 150,000 to 400,000/mm³; hemoglobin 11 g/dL or higher; WBC 5,000 to 15,000/mm³ in pregnancy (up to 25,000/mm³ in labor); blood glucose 70 to 110 mg/dL'),  # transcript questions, 1 Dec
+    ('A client with long-term heavy alcohol use has a hemoglobin of 9.8 g/dL', 'adult hemoglobin 12 to 16 g/dL (women) or 14 to 18 g/dL (men). MCV 80 to 100 fL'),
     ('A client in Addisonian crisis has potassium 6.4 mEq/L and blood glucose 52 mg/dL.', 'potassium 3.5 to 5.0 mEq/L. Fasting blood glucose 70 to 99 mg/dL'),
     ('A preterm newborn in the NICU receives gavage feedings and phototherapy. Which findings support', 'newborn urine specific gravity 1.001 to 1.020'),
 ]
@@ -181,7 +182,7 @@ def place(q, line, end=False, bare=False):
 
 
 NUR198_KEYS = ('Which findings are consistent with fluid volume excess?',)
-NUR258_KEYS = ('A client in Addisonian crisis has potassium 6.4 mEq/L and blood glucose 52 mg/dL.',)
+NUR258_KEYS = ('A client in Addisonian crisis has potassium 6.4 mEq/L and blood glucose 52 mg/dL.', 'A client with long-term heavy alcohol use has a hemoglobin of 9.8 g/dL')
 ENTRIES = [(k, l, False) for k, l in NORMALS] + [(k, l, True) for k, l in CHOICES]
 
 
