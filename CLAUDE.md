@@ -122,7 +122,7 @@ which is why the Zoom Backup rows survived while the buttons beside them did not
 ## The Lecture Library workbook: she edits it, so start from the live copy
 
 The "NUR Lecture Library" Google Sheet
-(`1iwONAmmVAFVhbrvQD7hrRkcyKtphlr5PLp9EBC5JRsw` since 2 Dec; older copies are retired; the site links `lecture-library-sheet.html`, which
+(`1IYLOk3n90wNq_SiBJqS0Dr4S5H3mOdK8RRhoci9EGhk` since 2 Dec; older copies are retired; the site links `lecture-library-sheet.html`, which
 redirects to the current id) is hers,
 and she edits it by hand between sessions — adding chapter numbers, deleting notes
 and columns she doesn't want.
@@ -329,7 +329,7 @@ python3 -m http.server 8899          # then drive it with Playwright
 ```
 
 Playwright: `import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'`
-with `executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'`.
+with `executablePath: '/opt/pw-browsers/chromium'` (the versioned folder name changes between sessions).
 
 This Chromium has **no proprietary codecs** — H.264/AAC video cannot play or even
 load metadata here. Don't diagnose an mp4 as broken on that basis; check the
@@ -610,8 +610,8 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
      50% right on 3 Dec, so `--auto` is not used; helpers read every question.
   3. `absn-fold.js`, `absn-hidebar.js` and `absn-top.js` settle on the `#target` again after load, because pictures
      loading above it pushed it 700-900px down.
-  Done for NUR 234/235/258 on 3 Dec. NUR 198/175/125 and the Mega-Quiz-only questions still open page tops; run the
-  same review for them when she asks. After adding questions, give them a precise pointer the same way.
+  Done for every course on 3 Dec (NUR 234/235/258, 198, 175, 125, Mega-Quiz-only, ETHX/LEAD/COMM): all 8,964 pointers land
+  on an anchor, none on a page top or a module page. After adding questions, give them a precise pointer the same way.
 - **Every quiz question links to its review material** (Caroline, 4 Nov: "This doesn't have a thing to click
   to find the review material"). `absn-lesson-links.js` adds the link under "Why" in this order: the question's
   own `card`, the `LESSON` topic map, a hub search for the topic, then the **module it is filed under**

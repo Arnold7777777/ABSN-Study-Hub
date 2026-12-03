@@ -166,7 +166,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   "NUR Lecture Library" workbook and nothing else.
 - **Workbook table rows are uniform: every data row the height of three wrapped lines** (Caroline, 2 Dec: "It's a table
   and should be square. Wrap text"). `python3 tools/fit-workbook.py IN OUT` does it; never set per-row heights by hand.
-- **The live "NUR Lecture Library" Google Sheet is `1iwONAmmVAFVhbrvQD7hrRkcyKtphlr5PLp9EBC5JRsw`** since 2 Dec. `lecture-library-sheet.html`
+- **The live "NUR Lecture Library" Google Sheet is `1IYLOk3n90wNq_SiBJqS0Dr4S5H3mOdK8RRhoci9EGhk`** since 2 Dec. `lecture-library-sheet.html`
   always redirects to the current one; the site links that page, never a Sheet id. The old Sheet
   (`1baCPjAJu0ZQlZdnApl1AdxmHoKJaaS2qr8lRAyZmScA`) is retired: do not edit it or add rows to it.
 - **We update the spreadsheet, she never imports** (Caroline, 2 Dec: "I would prefer it if you would always update the
