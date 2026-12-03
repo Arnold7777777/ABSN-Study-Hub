@@ -76,7 +76,7 @@ def spotify_block(collection, exam, playlist):
     """Learn Nursing 101 episodes for this exam: one tap each opens the Spotify app; the same episodes, as their
     own MP3s from the public feed, make a VLC audio playlist (Caroline, 1 Dec: "on Spotify where applicable")."""
     course = collection.get('spotify_class')
-    if not course:
+    if not course or exam.get('spotify') is False:
         return ''
     eps = episodes_for(course, exam['modules'])
     if not eps:
