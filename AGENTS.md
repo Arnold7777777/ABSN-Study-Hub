@@ -169,11 +169,12 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
 - **The live "NUR Lecture Library" Google Sheet is `1IYLOk3n90wNq_SiBJqS0Dr4S5H3mOdK8RRhoci9EGhk`** since 2 Dec. `lecture-library-sheet.html`
   always redirects to the current one; the site links that page, never a Sheet id. The old Sheet
   (`1baCPjAJu0ZQlZdnApl1AdxmHoKJaaS2qr8lRAyZmScA`) is retired: do not edit it or add rows to it.
-- **We update the spreadsheet, she never imports** (Caroline, 2 Dec: "I would prefer it if you would always update the
-  spreadsheet because I don't like doing that"). A build: export the current Sheet to .xlsx, make the change on her copy,
-  run `tools/label-file-or-link.py` then `tools/fit-workbook.py` (last), upload the result as a new converted Google
-  Sheet in the same folder, then point `lecture-library-sheet.html` at the new id and trash the previous Sheet. Never
-  leave her an .xlsx to import. Rebuild `lecture-library.html` from the same .xlsx.
+- **Keep the published spreadsheet link.** For future updates, prepare a complete updated workbook as a separate file
+  in Google Drive. Export the current workbook to .xlsx and make the updates on the copy. Run
+  `tools/label-file-or-link.py` and then `tools/fit-workbook.py`. Open the live workbook linked by
+  `lecture-library-sheet.html` and use File → Import → Replace spreadsheet with the verified workbook. Check that
+  the original link still opens the updated tabs and that the existing sharing remains in effect. Rebuild
+  `lecture-library.html` from the verified workbook.
 - **The workbook must look finished on a phone in dark mode** (Caroline, 2 Dec, a screenshot of black empty cells: "Doesn't
   look good ... and any other ones that look like that"). Every table row is filled edge to edge (A to the last headed
   column), each tab's banding rule covers its whole table, every border is white, text on a fill is white, and there are
@@ -224,6 +225,9 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
 - One row per recording per course in the workbook (same Drive id or byte size = same recording); exam preps live on the Exam
   Reviews tab only; a two-module recording is one row "Modules N–M" and one card on lectures.html under the first module. The same
   video under two courses stays in both (Caroline, 26 Nov). No empty coloured rows; banding covers every column.
+- File Learning Success Center recordings under the course’s Exam Reviews tab and enter `LSC` as the lecturer.
+  For other recordings, use a named instructor’s tab when the recording identifies the instructor. File recordings
+  whose instructor remains unidentified under the course’s Review videos tab.
 - Run `python3 tools/fit-workbook.py IN OUT` last on every workbook build: it sizes columns and rows to their text
   (Caroline, 26 Nov). No half-empty rows: a row with only a note, or only Exam and Module, is a leftover to delete.
 - Run `python3 tools/label-file-or-link.py IN OUT` before fit-workbook on every workbook build: links read "📁 Recorded file" / "📁 Recorded audio" (her Drive copies) or "🔗 YouTube link", "🔗 Spotify link" etc. (Caroline, 1 Dec). fit-workbook also gives every table cell a thin white border.
