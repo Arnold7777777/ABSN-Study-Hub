@@ -10,7 +10,8 @@ This adds a stable id to every <div class="card ...">, <figure> and <h2>/<h3>/<h
 none, on the hand-written guide pages only:
   NG-*.html in the topic folders, non-stub root NG-*.html, pediatric-visuals/, visual-mnemonics/
 It never touches an element that already has an id, anything inside <script>/<style>/comments,
-module or course pages, or generated pages. The id is a slug of the block's heading (else its
+course pages or generated pages. On the module pages (nur234-m*, nur235-m*, nur258-module-*) it anchors
+only the hand-written study boxes (div.mcard: High-yield, exam-prep recording, ATI ...), never a slot. The id is a slug of the block's heading (else its
 first bold phrase, else its first words; figures: fig-<image stem>), unique on the page, so a
 re-run changes nothing. It also adds <style id="sec-anchors">[id]{scroll-margin-top:80px}</style>
 so the target is not hidden under the sticky bar.
@@ -28,6 +29,8 @@ STYLE = '<style id="sec-anchors">[id]{scroll-margin-top:80px}</style>'
 MASK = re.compile(r'<script\b.*?</script>|<style\b.*?</style>|<!--.*?-->|<template\b.*?</template>', re.S | re.I)
 OPEN = re.compile(r'<(div|figure|h2|h3|h4)\b([^>]*)>', re.I)
 HAS_ID = re.compile(r'\sid\s*=\s*["\']', re.I)
+NOTES = re.compile(r'\sdata-slot="(?:notes|course)"', re.I)   # no tool matches these two slot openers
+MCARD = re.compile(r'\sclass\s*=\s*"(?:[^"]*\s)?mcard(?:\s[^"]*)?"', re.I)
 CARD = re.compile(r'\sclass\s*=\s*"(?:[^"]*\s)?card(?:\s[^"]*)?"', re.I)
 
 
@@ -42,7 +45,14 @@ def pages():
         out.append(p)
     out += glob.glob(os.path.join(ROOT, 'pediatric-visuals', '*.html'))
     out += glob.glob(os.path.join(ROOT, 'visual-mnemonics', '*.html'))
-    return sorted(out)
+    return sorted(out) + module_pages()
+
+
+def module_pages():
+    # module pages: only their hand-written study boxes (div.mcard: High-yield, From the exam-prep
+    # recording, ATI ...). Their generated slots and wired blocks are left exactly as the tools wrote them.
+    return sorted(glob.glob(os.path.join(ROOT, 'nur234-m[0-9]*.html')) + glob.glob(os.path.join(ROOT, 'nur235-m[0-9]*.html'))
+                  + glob.glob(os.path.join(ROOT, 'nur258-module-[0-9]*.html')))
 
 
 def plain(t):
@@ -117,14 +127,20 @@ def wire(path, write):
         taken.add(new)
         edits.append((m.start() + 1 + len(m.group(1)), ' id="%s"' % new))
 
-    for m in opens:                       # pass 1: cards and figures
+    modpage = path in MODS
+    for m in opens:                       # pass 1: cards and figures (module pages: study boxes only)
         tag, attrs = m.group(1).lower(), m.group(2)
+        if modpage:
+            if tag != 'div' or HAS_ID.search(attrs) or not (MCARD.search(attrs) or NOTES.search(attrs)):
+                continue
+            give(m)
+            continue
         if HAS_ID.search(attrs) or tag in ('h2', 'h3', 'h4') or (tag == 'div' and not CARD.search(attrs)):
             continue
         give(m)
         anchored.append(m.end())
     anchored.sort()
-    for m in opens:                       # pass 2: headings not already covered by the block around them
+    for m in ([] if modpage else opens):  # pass 2: headings not already covered by the block around them
         tag, attrs = m.group(1).lower(), m.group(2)
         if tag not in ('h2', 'h3', 'h4') or HAS_ID.search(attrs):
             continue
@@ -143,6 +159,9 @@ def wire(path, write):
             s = s.replace('</head>', STYLE + '\n</head>', 1)
         open(path, 'w', encoding='utf-8').write(s)
     return len(edits), need_style
+
+
+MODS = set(module_pages())
 
 
 def main():
