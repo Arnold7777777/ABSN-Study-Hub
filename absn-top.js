@@ -49,3 +49,23 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', topArrow);
   else topArrow();
 })();
+
+/* Quiz "Where this is taught" links land on an #id on a guide page. Pictures and other helpers that load
+   after the first jump push the target down, so settle on it again once the page has loaded - unless she
+   has already started scrolling herself (3 Dec). A target inside a closed <details> is opened first. */
+(function(){
+  if (window.__absnHashSettle) return; window.__absnHashSettle = true;
+  var moved = false;
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(ev){
+    window.addEventListener(ev, function(){ moved = true; }, { once: true, passive: true });
+  });
+  function settle(){
+    if (moved || !location.hash) return;
+    var t = null;
+    try { t = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+    if (!t) return;
+    for (var e = t; e; e = e.parentElement) if (e.tagName === 'DETAILS' && !e.open) e.open = true;
+    t.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  window.addEventListener('load', function(){ settle(); setTimeout(settle, 700); setTimeout(settle, 1600); });
+})();

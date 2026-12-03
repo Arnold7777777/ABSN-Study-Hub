@@ -146,6 +146,20 @@
   });
   window.addEventListener('hashchange', byHash);
   byHash(); sync(); count();
+  /* a quiz "Where this is taught" link lands on an #id; pictures and other helpers that load after the
+     first jump push it down the page, so settle on it again once the page has loaded - unless she has
+     already started scrolling herself (3 Dec). */
+  var moved = false;
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(ev){
+    window.addEventListener(ev, function(){ moved = true; }, {once: true, passive: true});
+  });
+  function settle(){
+    if(moved || !location.hash) return;
+    var t = null;
+    try{ t = document.getElementById(decodeURIComponent(location.hash.slice(1))); }catch(e){}
+    if(t && body.contains(t)) t.scrollIntoView({block: 'start', behavior: 'instant'});
+  }
+  window.addEventListener('load', function(){ settle(); setTimeout(settle, 700); setTimeout(settle, 1600); });
 
   /* print cannot open a closed <details>, so open them for the print and put them back */
   var before = null;
