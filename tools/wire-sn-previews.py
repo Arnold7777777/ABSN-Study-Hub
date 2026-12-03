@@ -32,7 +32,7 @@ DRIVE = 'https://drive.google.com/file/d/%s/'
 EYE = '<span aria-hidden="true">&#128065;&#65039;</span>'
 
 SNSRC = re.compile(r'(<p class="snsrc"><a class="snsrcl" href="https://drive\.google\.com/file/d/'
-                   r'([\w-]+)/view"[^>]*>.*?</a></p>)(<figure class="sn-inline".*?</figure>)?', re.S)
+                   r'([\w-]+)/view"[^>]*>.*?</a></p>)(<figure\b(?=[^>]*\bclass="sn-inline")[^>]*>.*?</figure>)?', re.S)   # attribute order free: the figure may carry an id (3 Dec)
 PDFH = re.compile(r'<a class="igcard pdfh(?: hasprev)?" href="https://drive\.google\.com/file/d/([\w-]+)/view"[^>]*>.*?</a>', re.S)
 
 OLD_SNSRC = re.compile(r'<div class="vact snprev"><details class="vprev">.*?</details></div>', re.S)
