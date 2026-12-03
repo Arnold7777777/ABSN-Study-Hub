@@ -11,7 +11,8 @@ none, on the hand-written guide pages only:
   NG-*.html in the topic folders, non-stub root NG-*.html, pediatric-visuals/, visual-mnemonics/
 It never touches an element that already has an id, anything inside <script>/<style>/comments,
 course pages or generated pages. On the module pages (nur234-m*, nur235-m*, nur258-module-*) it anchors
-only the hand-written study boxes (div.mcard: High-yield, exam-prep recording, ATI ...), never a slot. The id is a slug of the block's heading (else its
+only the hand-written study boxes (div.mcard: High-yield, exam-prep recording, ATI ...; div.vcard teaching
+boxes), never a slot. The id is a slug of the block's heading (else its
 first bold phrase, else its first words; figures: fig-<image stem>), unique on the page, so a
 re-run changes nothing. It also adds <style id="sec-anchors">[id]{scroll-margin-top:80px}</style>
 so the target is not hidden under the sticky bar.
@@ -30,7 +31,7 @@ MASK = re.compile(r'<script\b.*?</script>|<style\b.*?</style>|<!--.*?-->|<templa
 OPEN = re.compile(r'<(div|figure|h2|h3|h4)\b([^>]*)>', re.I)
 HAS_ID = re.compile(r'\sid\s*=\s*["\']', re.I)
 NOTES = re.compile(r'\sdata-slot="(?:notes|course)"', re.I)   # no tool matches these two slot openers
-MCARD = re.compile(r'\sclass\s*=\s*"(?:[^"]*\s)?mcard(?:\s[^"]*)?"', re.I)
+MCARD = re.compile(r'\sclass\s*=\s*"(?:[^"]*\s)?[mv]card(?:\s[^"]*)?"', re.I)   # mcard study boxes, vcard teaching boxes
 CARD = re.compile(r'\sclass\s*=\s*"(?:[^"]*\s)?card(?:\s[^"]*)?"', re.I)
 
 
