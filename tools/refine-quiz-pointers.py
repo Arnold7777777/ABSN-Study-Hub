@@ -17,6 +17,9 @@ clearly ahead; the rest go to helpers.
           write review-NN.json batches (question + top blocks) for helpers; --audit adds
           already-anchored pointers whose block scores near zero, and the 'none' questions
           that now have a strong candidate
+    python3 tools/refine-quiz-pointers.py --review DIR --unreviewed [--n 180]
+          every question no helper has checked yet, pointer or not (rows with no pointer carry
+          site-wide candidates and need a path#id answer); current courses first
     python3 tools/refine-quiz-pointers.py --ingest DIR        # fold DIR/answer-NN.json into the same file
     python3 tools/refine-quiz-pointers.py --stats             # how precise the pointers are now
     python3 tools/refine-quiz-pointers.py --gaps              # questions no guide teaches (tab-separated)
@@ -248,6 +251,60 @@ def review(out, size, audit, courses=None):
     print('%d questions in %d batches -> %s' % (len(rows), (len(rows) + size - 1) // size, out))
 
 
+COURSE_ORDER = ['NUR258', 'NUR234', 'NUR235', 'NUR198', 'MEGA', 'NUR125', 'NUR175', 'ETHX', 'LEAD', 'COMM']
+
+
+def review_unreviewed(out, size):
+    """Every question no helper has checked (its id is not in quiz-pointer-precise.json).
+
+    Caroline, 3 Dec, with four screenshots: "These questions need to point to a specific teaching. Precise."
+    The first review only took pointers that had no #anchor yet, so 2,917 index picks and 684 hand-set cards
+    that already ended in #... (often a whole module section) were never read by anyone, and 1,869 questions
+    with no pointer at all were never in it. A row with a pointer carries its page's top blocks as before;
+    a row with none carries 'page': null and 'candidates' - the best headed sections and pictures anywhere
+    in the guides (the same shortlist build-quiz-pointers.py --candidates uses), each as path#id."""
+    os.makedirs(out, exist_ok=True)
+    sc = Scorer()
+    prec = load_precise()
+    qs = B.load_questions()
+    cur = current()
+    secs, pics = B.load_sections(), B.load_pictures()
+    sx, px = B.Index(secs), B.Index(pics)
+    rows = []
+    for qid, q in qs.items():
+        if qid in prec:
+            continue
+        course = q['course'] or 'MEGA'
+        row = {'id': qid, 'course': (q['course'] + (' M' + q['mod'] if q['mod'] else '')).strip() or 'Mega Quiz only',
+               'q': q['stem'][:420], 'answer': ' / '.join(q['answers'])[:260], 'why': q['why'][:300],
+               '_order': (COURSE_ORDER.index(course) if course in COURSE_ORDER else 99)}
+        if qid in cur:
+            page = cur[qid][0].split('#')[0]
+            res = ranked(sc, page, q)
+            row.update(now=cur[qid][0], page=page,
+                       blocks=['%s | %s%s | %s' % (b['id'], '[PICTURE] ' if b['pic'] else '', b['name'][:80],
+                                                   b['text'][:220]) for v, b in res[:7]])
+        else:
+            strong = B.toks(q['stem'] + ' ' + ' '.join(q['answers']))
+            weak, topic = B.toks(q['why']), B.toks(q['label'])
+            cand = ['%s | [PICTURE] %s | %s' % (pics[i]['href'], pics[i]['name'][:80], pics[i]['where'][:60])
+                    for i in px.top(strong, weak, 4, topic)]
+            cand += ['%s | %s | %s' % (secs[i]['href'], secs[i]['name'][:80], secs[i]['where'][:60])
+                     for i in sx.top(strong, weak, 8, topic) if '#' in secs[i]['href']]
+            row.update(now=None, page=None, topic=q['label'], candidates=cand)
+        rows.append(row)
+    random.Random(3).shuffle(rows)
+    rows.sort(key=lambda r: (r['_order'], r['page'] or '~'))
+    for r in rows:
+        del r['_order']
+    for i in range(0, len(rows), size):
+        with open(os.path.join(out, 'review-%02d.json' % (i // size)), 'w', encoding='utf-8') as f:
+            json.dump(rows[i:i + size], f, ensure_ascii=False, indent=0)
+    print('%d unreviewed questions (%d with a pointer, %d with none) in %d batches -> %s' %
+          (len(rows), sum(1 for r in rows if r['page']), sum(1 for r in rows if not r['page']),
+           (len(rows) + size - 1) // size, out))
+
+
 def ingest(src):
     prec = load_precise()
     n = collections.Counter()
@@ -269,6 +326,9 @@ def ingest(src):
                 continue
             page, _, bid = pick_.rpartition('#') if '#' in pick_ else (r['page'], '', pick_)
             page = page or r['page']
+            if not page or not bid:
+                n['bad id'] += 1        # a question with no page of its own needs a full path#id
+                continue
             b = next((b for b in blocks(page) if b['id'] == bid), None)
             if not b:
                 ids = B.anchors(page) or set()
@@ -306,6 +366,8 @@ def main():
     if a[:1] == ['--review']:
         size = int(a[a.index('--n') + 1]) if '--n' in a else 120
         courses = a[a.index('--courses') + 1].split(',') if '--courses' in a else None
+        if '--unreviewed' in a:
+            return review_unreviewed(a[1], size)
         return review(a[1], size, '--audit' in a, courses)
     if a[:1] == ['--ingest']:
         return ingest(a[1])
