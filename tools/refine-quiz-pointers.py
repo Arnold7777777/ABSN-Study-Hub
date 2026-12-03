@@ -19,8 +19,10 @@ clearly ahead; the rest go to helpers.
           that now have a strong candidate
     python3 tools/refine-quiz-pointers.py --ingest DIR        # fold DIR/answer-NN.json into the same file
     python3 tools/refine-quiz-pointers.py --stats             # how precise the pointers are now
+    python3 tools/refine-quiz-pointers.py --gaps              # questions no guide teaches (tab-separated)
 
-tools/quiz-pointer-precise.json: {qid: [href#id, name, "picture"|"section", "auto"|"helper"]}
+tools/quiz-pointer-precise.json: {qid: [href#id, name, "picture"|"section", "auto"|"helper"]}, or
+["", "", "", "none"] when a helper found that no guide teaches the item (the question then shows no pointer).
 build-quiz-pointers.py applies a helper's pick always (helpers read the question and may move it to
 the page that really teaches it); an automatic pick only when it stays on the pointer's own page or
 replaces a module-page pointer. (Automatic picks were graded 50% right on 3 Dec, so none are kept.)
@@ -195,7 +197,7 @@ def targets():
 
 def auto():
     sc = Scorer()
-    prec = {k: v for k, v in load_precise().items() if v[3] == 'helper'}
+    prec = {k: v for k, v in load_precise().items() if v[3] in ('helper', 'none')}
     n = collections.Counter()
     for qid, q, row, page, anchored in targets():
         if anchored or qid in prec:
@@ -260,7 +262,10 @@ def ingest(src):
                 n['keep'] += 1
                 continue
             if pick_ == 'none':
-                n['none'] += 1          # nothing on the page teaches it: leave the pointer as it is, list it
+                # nothing in the guides teaches it: no pointer at all (her 24 Nov rule - no close match, no
+                # pointer), and the question goes on the teaching-gap list (--gaps)
+                prec[qid] = ['', '', '', 'none']
+                n['none'] += 1
                 continue
             page, _, bid = pick_.rpartition('#') if '#' in pick_ else (r['page'], '', pick_)
             page = page or r['page']
@@ -275,6 +280,15 @@ def ingest(src):
             n['other page' if page != r['page'] else 'set'] += 1
     save_precise(prec)
     print('ingested', dict(n))
+
+
+def gaps():
+    qs = B.load_questions()
+    for qid, v in sorted(load_precise().items()):
+        if v[3] == 'none' and qid in qs:
+            q = qs[qid]
+            print('%s\t%s\t%s\t%s' % (q['course'] + (' M' + q['mod'] if q['mod'] else ''), q['stem'][:160],
+                                      ' / '.join(q['answers'])[:120], qid))
 
 
 def stats():
@@ -297,6 +311,8 @@ def main():
         return ingest(a[1])
     if '--stats' in a:
         return stats()
+    if '--gaps' in a:
+        return gaps()
     print(__doc__)
 
 

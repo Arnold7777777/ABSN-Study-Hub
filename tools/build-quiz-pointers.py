@@ -374,6 +374,9 @@ def build():
             return 'picture'
         return 'section'
     for qid, q in sorted(qs.items()):
+        if prec.get(qid, [0, 0, 0, ''])[3] == 'none':
+            kinds['none'] += 1          # a helper found that no guide teaches it: no pointer (refine-quiz-pointers.py --gaps)
+            continue
         d = dec.get(qid)
         if q['card'] and not bad_targets({qid: [*q['card'], 'section', q['related']]}):
             href, name = q['card']

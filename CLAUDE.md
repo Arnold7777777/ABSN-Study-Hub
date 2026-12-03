@@ -595,6 +595,20 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   `tools/quiz-pointers.json` (`[kind, href, name, where]` or `null`) and re-compile. `--candidates DIR
   --only-missing` shortlists questions that have no decision yet. `absn-lesson-links.js` is no longer loaded by
   any page; the tool only borrows its `MODULE` map. The quiz-topics pages are still there, just unlinked.
+- **"Where this is taught" lands on the exact block, not the top of a page** (Caroline, 3 Dec: "make sure the questions
+  precisely point to the specific teaching"). Three layers:
+  1. `python3 tools/wire-section-anchors.py` gives every card, figure and h2-h4 on the hand-written guide pages (NG
+     pages, pediatric-visuals, visual-mnemonics) a stable slug id. On module pages it anchors only the study boxes
+     (`div.mcard`, the notes/course slots), never a wired slot. `--check`, `--list`. Run it after adding a guide page.
+  2. `tools/quiz-pointer-precise.json` narrows each pointer to its block. `python3 tools/refine-quiz-pointers.py
+     --review DIR --courses NUR234,...` writes batches for helpers (question, answer, the page's blocks); `--ingest DIR`
+     folds their answers (`id`, `path#id` on another page, or `none`) back. A `none` removes the pointer, per the
+     24 Nov rule, and `--gaps` lists those questions as teaching gaps. Automatic picks by word overlap were graded only
+     50% right on 3 Dec, so `--auto` is not used; helpers read every question.
+  3. `absn-fold.js`, `absn-hidebar.js` and `absn-top.js` settle on the `#target` again after load, because pictures
+     loading above it pushed it 700-900px down.
+  Done for NUR 234/235/258 on 3 Dec. NUR 198/175/125 and the Mega-Quiz-only questions still open page tops; run the
+  same review for them when she asks. After adding questions, give them a precise pointer the same way.
 - **Every quiz question links to its review material** (Caroline, 4 Nov: "This doesn't have a thing to click
   to find the review material"). `absn-lesson-links.js` adds the link under "Why" in this order: the question's
   own `card`, the `LESSON` topic map, a hub search for the topic, then the **module it is filed under**

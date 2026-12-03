@@ -82,6 +82,10 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   regenerate `question-links.json` with new ids without re-running the tool (pointers are keyed by those ids).
   To change one pointer, edit its entry in `tools/quiz-pointers.json` and re-compile. A loose match is worse
   than none: when nothing established is truly about the item, leave it `null`.
+- **Pointers land on the exact block** (Caroline, 3 Dec). Guide pages carry stable ids from
+  `tools/wire-section-anchors.py` (run it after adding a guide page; never rename an existing id - quiz pointers use
+  them). `tools/quiz-pointer-precise.json` maps each question to `page#id`; edit it or use
+  `tools/refine-quiz-pointers.py`, then `build-quiz-pointers.py --compile`. A question no guide teaches gets no pointer.
 - **Every page gets the up arrow** (Caroline, 11 Nov: "make all the stuff have up arrows"). The purple
   back-to-top button at the lower right comes from `absn-hidebar.js`, or from `absn-top.js` on a page that
   doesn't load hidebar. About 230 pages from your recent folders had neither: `study-reviews/`,
