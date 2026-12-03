@@ -652,6 +652,13 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   `nur258-module.js`'s `questionHtml()` escape every tag outside b/i/em/strong/u/mark/sup/sub/small/br/`span class`.
   Both now drop a stray `<p>`, but keep question text plain anyway (course quizzes put it inside `<p class="qtext">`).
   `python3 tools/check-quiz-markup.py --check` after adding questions.
+- **Every lab value in a quiz shows its normal range, and every °C its °F** (Caroline, 3 Dec: "make sure the quizzes show the
+  normal values for things and show what the fahrenheit conversion is"). `python3 tools/add-lab-normals-and-temps.py`
+  (`--check`) writes a "Normal:" line for each lab it knows (ranges from her own pages: Na 135–145, K 3.5–5.0, glucose 70–110,
+  BUN 10–20, creatinine 0.6–1.2 ...), with pregnancy, newborn and child ranges or none where an adult range would mislead,
+  never for vital signs and never on a question that asks what normal is; and adds "(100.4°F)" after every Celsius temperature
+  in every quiz copy and feedback row. Changing question text would detach its pointer and wrong-choice explanations, so the tool
+  adds the new text to `question-links.json` as another key for the same id. Run it after adding questions.
 - **Every bedside test or assessment gets a card on `bedside-tests.html`** (Caroline, 2 Dec: "make it a rule that if a bedside
   test is not on the bedside tests page, it gets added to it"). When a question, guide or new page mentions a test, sign or
   bedside assessment (a maneuver, a scale, a screening test such as the 1-hour and 3-hour glucose tests) that has no

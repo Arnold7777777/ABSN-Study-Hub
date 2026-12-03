@@ -271,3 +271,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   bedside assessment (a maneuver, a scale, a screening test such as the 1-hour and 3-hour glucose tests) that has no
   `article.tst` there, add one in the same format (what it tests, how to do it, what a positive looks like, the bit that
   catches people, a link to the full page), give it an `id`, and run `refresh-site-counts.py` and `build-search-index.py`.
+
+- **Quiz lab values show their normal range and every °C its °F** (Caroline, 3 Dec). Run
+  `python3 tools/add-lab-normals-and-temps.py` after adding questions; it keeps each question's id by adding its new text
+  to `assets/quiz-study/question-links.json`.
