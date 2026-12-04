@@ -102,7 +102,7 @@ def module_tile(row):
     )
 
 
-def course_panel(code, title, landing, resources, quiz, outline):
+def course_panel(code, title, landing, quiz, outline):
     exams = []
     for index, (number, description, modules) in enumerate(outline):
         name = "Final" if number == "F" else f"Exam {number}"
@@ -120,8 +120,6 @@ def course_panel(code, title, landing, resources, quiz, outline):
         f'<h2 id="nur{code}-heading">NUR {code} · {escape(title)}</h2>'
         f'<nav class="adult-actions" aria-label="NUR {code} resources">'
         f'<a href="{landing}">Class main page</a>'
-        f'<a href="{resources}">Simplified guides &amp; PowerPoints</a>'
-        f'<a href="module-stories/nur{code}.html">Illustrated storybook</a>'
         f'<a href="{quiz}">NUR {code} Mega Quiz</a></nav>'
         + "\n".join(exams) + "</section>"
     )
@@ -129,9 +127,9 @@ def course_panel(code, title, landing, resources, quiz, outline):
 
 def render():
     panels = (
-        course_panel("198", "Adult Health I", NUR198, NUR198 + "#course-study-resources",
+        course_panel("198", "Adult Health I", NUR198,
                      "../NUR-198-Study-Guide/NUR198%20Mega%20Quiz.html", nur198_outline()),
-        course_panel("258", "Adult Health II", "nur258.html", "nur258.html#all-course-resources",
+        course_panel("258", "Adult Health II", "nur258.html",
                      "nur258-quiz.html", nur258_outline()),
     )
     return f"""<!DOCTYPE html>
