@@ -1,3 +1,14 @@
+/* The shared study-content stylesheet also covers legacy layouts. */
+(function(){
+  var source=document.currentScript;
+  if(!source||document.querySelector('link[data-absn-reading]'))return;
+  var sheet=document.createElement('link');
+  sheet.rel='stylesheet';
+  sheet.href=new URL('assets/study-reviews/reading-rhythm.css',source.src).href;
+  sheet.setAttribute('data-absn-reading','');
+  document.head.appendChild(sheet);
+})();
+
 /* Shared search uses this script's URL so nested study pages resolve the hub correctly. */
 (function(){
   var current=document.currentScript;

@@ -23,6 +23,16 @@ Caroline is 50, has ADHD and a vision impairment, and reads on a phone with ever
 - The site is **dark and jewel-toned**. A light "paper" page needs `assets/jewel/jewel.css` linked last
   and `<body class="absn-jewel">`.
 
+## Study Hub readability
+
+Apply this to every Study Hub page, quiz, guide, storybook, and generated study resource.
+
+- Start with the finding, decision, or action the reader needs. Use the fewest words that preserve the clinical point and its rationale.
+- Give related ideas their own short heading and space between blocks. Use bullets for parallel facts, numbers for sequences, and lettered answer choices where the quiz calls for them.
+- Indent supporting points under their parent. Line up wrapped text with the item text and keep nesting shallow at phone widths.
+- Use a clear type hierarchy and selective bold for clinical cues, first actions, and key distinctions. Keep body text consistent and readable.
+- Check at 320 and 390 pixels. Keep examples, references, and longer explanations easy to open from the summary.
+
 ## Her content rules (the answer key)
 
 - **Her textbooks are the answer key.** For NUR 234 that's Pillitteri and the ATI Maternal Newborn book;

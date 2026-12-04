@@ -34,6 +34,8 @@ with everything magnified. That is not a footnote — it decides most calls:
 - **Don't let the page jump while she reads.** Anything lazy-loaded needs its box
   reserved up front — `aspect-ratio` from the file's own dimensions.
 
+Use the Study Hub readability rules in `AGENTS.md` for all pages and generators.
+
 ## The search box has its own index — rebuild it
 
 `index.html`'s "Search everything" box loads two files: this repo's
