@@ -27,7 +27,7 @@ assets/quiz-study/ or study-reviews/quiz-topics/ is ever a target.
   python3 tools/build-quiz-pointers.py --ingest DIR
         fold DIR/result-NN.json (helper decisions) into tools/quiz-pointers.json
   python3 tools/build-quiz-pointers.py --compile
-        write assets/quiz-study/guide-pointers.json
+        write guide-pointers.json and refresh the supplemental reading paths
   python3 tools/build-quiz-pointers.py --check [--verbose]
         exit 1 if guide-pointers.json is stale; pointers whose page or #anchor is
         missing are left out and counted (--verbose lists them)
@@ -459,10 +459,15 @@ def main():
             print('LEFT OUT', qid, href, why)
     text = json.dumps(out, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
     if a[:1] == ['--check']:
+        from quiz_reading_paths import update
+
         stale = not os.path.exists(OUT) or open(OUT, encoding='utf-8').read() != text
         print('%d pointers %s · %d left out (target not found) · %s' % (len(out), dict(kinds), len(bad), 'STALE' if stale else 'current'))
-        sys.exit(1 if stale else 0)
+        paths_current = update(check=True)
+        sys.exit(1 if stale or not paths_current else 0)
     if a[:1] == ['--compile']:
+        from quiz_reading_paths import update
+
         if ADDED:      # tell links.js about questions newer than Codex's catalog
             cat = json.loads(read('assets/quiz-study/question-links.json'))
             n = 0
@@ -478,6 +483,7 @@ def main():
         with open(OUT, 'w', encoding='utf-8') as f:
             f.write(text)
         print('wrote %d pointers %s · dropped %d with a missing target' % (len(out), dict(kinds), len(bad)))
+        update()
         return
     print(__doc__)
 

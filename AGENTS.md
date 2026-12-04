@@ -88,6 +88,11 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   `tools/wire-section-anchors.py` (run it after adding a guide page; never rename an existing id - quiz pointers use
   them). `tools/quiz-pointer-precise.json` maps each question to `page#id`; edit it or use
   `tools/refine-quiz-pointers.py`, then `build-quiz-pointers.py --compile`. A question no guide teaches gets no pointer.
+- **Storybook and Deep Dive links** reuse the quiz's existing guide target and reveal the title after checking an answer.
+  A story chapter's “Read the full explanation” link connects it automatically when it points to the same anchor.
+  Deep Dive pages are recognized from the homepage tiles and their catalogs. Add other exact matches once by
+  section in `tools/quiz-reading-paths.json`. Run `python tools/quiz_reading_paths.py --write` to refresh these links
+  alone. The regular quiz-pointer compile also refreshes them.
 - **Every page gets the up arrow** (Caroline, 11 Nov: "make all the stuff have up arrows"). The purple
   back-to-top button at the lower right comes from `absn-hidebar.js`, or from `absn-top.js` on a page that
   doesn't load hidebar. About 230 pages from your recent folders had neither: `study-reviews/`,

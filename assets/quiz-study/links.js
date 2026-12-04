@@ -33,7 +33,7 @@
       seen.add(key);return true;
     });
   }
-  let catalog,pointers={},scheduled=false;
+  let catalog,pointers={},readingPaths={},deepDivePages=new Set(),scheduled=false;
   const active=new WeakMap();
   function use(card,q){if(card){active.set(card,q);schedule();}}
   window.quizStudy={unique,use};
@@ -153,13 +153,23 @@
     const make=(href,label,cls)=>{const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=href;a.textContent=label;if(cls)a.className=cls;bar.appendChild(a);return a;};
     if(exactReview)make(new URL(row[0],base),'📖 Review this question’s reasoning','guide-pointer');
     if(pointer){
-      const lead={picture:'\uD83D\uDDBC\uFE0F Picture: ',section:'\uD83D\uDCD6 Guide: ',module:'\uD83D\uDCDA Module guide: '}[pointer[2]]||'\uD83D\uDCD6 Guide: ';
+      const [page,anchor]=pointer[0].split('#');
+      const kind=anchor?.startsWith('story-')?'storybook':deepDivePages.has(page)?'deep-dive':pointer[2];
+      const labels={picture:'🖼️ Picture',section:'📖 Guide',module:'📚 Module guide',storybook:'📚 Storybook', 'deep-dive':'📘 Deep dive'};
+      const lead=(labels[kind]||labels.section)+': ';
       const overview=pointer[2]==='module';
       const label=overview?(answered?lead+pointer[1]:'📚 Module overview'):(answered?lead+pointer[1]:'📍 Where this is taught');
       const a=make(new URL(pointer[0],base),label,'guide-pointer');
       if(overview)a.setAttribute('aria-label','Open module overview: '+pointer[1]);
-      if(answered)for(const [href,label] of pointer[3]||[]){
-        make(new URL(href,base),'\uD83D\uDDBC\uFE0F '+label,'guide-pointer');
+      if(answered){
+        const seen=new Set([a.href]);
+        const related=[...(pointer[3]||[]),...(readingPaths[pointer[0]]||[])];
+        for(const [href,name,kind] of related){
+          const target=new URL(href,base);
+          if(seen.has(target.href))continue;
+          seen.add(target.href);
+          make(target,(labels[kind]?labels[kind]+': ':'🖼️ ')+name,'guide-pointer');
+        }
       }
     }
     if(row[2])make(row[2][0],answered?'Watch \u00B7 '+row[2][1]:'\u25B6 Watch a recording on this','watch');
@@ -194,7 +204,14 @@
       if(changes.some(c=>!c.target.closest?.('.quiz-study-links')&&(!c.addedNodes.length||[...c.addedNodes].some(n=>!n.classList?.contains('quiz-study-links')))))schedule();
     }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class']});
     const get=name=>fetch(new URL('assets/quiz-study/'+name,base)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
-    Promise.all([get('question-links.json'),get('guide-pointers.json').catch(()=>({}))]).then(([d,p])=>{catalog=d;pointers=p||{};schedule();}).catch(()=>{});
+    Promise.all([get('question-links.json'),get('guide-pointers.json').catch(()=>({})),get('reading-paths.json').catch(()=>({}))])
+      .then(([d,p,paths])=>{
+        catalog=d;
+        pointers=p||{};
+        readingPaths=paths?.related||{};
+        deepDivePages=new Set(paths?.deepDives||[]);
+        schedule();
+      }).catch(()=>{});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
