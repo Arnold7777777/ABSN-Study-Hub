@@ -31,6 +31,7 @@ Apply this to every Study Hub page, quiz, guide, storybook, and generated study 
 - Give related ideas their own short heading and space between blocks. Use bullets for parallel facts, numbers for sequences, and lettered answer choices where the quiz calls for them.
 - Indent supporting points under their parent. Line up wrapped text with the item text and keep nesting shallow at phone widths.
 - Use a clear type hierarchy and selective bold for clinical cues, first actions, and key distinctions. Keep body text consistent and readable.
+- On every nursing class and module guide, use **See this → Think this** for high-yield assessment cues. Name the observable finding, the likely pattern or concern, and the first nursing action when it matters. Keep each cue to one short bullet. Present a cue as a reason to assess or act, with the level of certainty the evidence supports.
 - Check at 320 and 390 pixels. Keep examples, references, and longer explanations easy to open from the summary.
 
 ## Her content rules (the answer key)
