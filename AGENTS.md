@@ -316,3 +316,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   2-4px labels, so load it on any page with an inline SVG.
 
 - **No duplicate or near-duplicate questions in a bank** (Caroline, 4 Dec). `python3 tools/dedupe-questions.py --report [--min 0.70]` lists pairs; removals go in `tools/dedupe-decisions.json` (Mega Quiz by `qid`, two copies can share a stem) and `--apply`. Keep the copy that is in its course quiz, else the one with `src` and the fuller rationale. Same question under two courses, or on two NUR 258 module pages, stays. On 4 Dec 17 Mega Quiz copies and one NUR 235 copy went. When a key or teaching is in doubt and her textbooks are silent, look it up on the web, scholarly sources only (4 Dec: the IBS low-FODMAP key, tourniquet placement).
+
+## Adult Med Surg hub
+
+Regenerate the class, exam, and module outline with `python3 tools/build-adult-med-surg.py` after updating the NUR 198 course maps or NUR 258 exam sections. The combined quiz uses the existing Super Mega Quiz course filters.
