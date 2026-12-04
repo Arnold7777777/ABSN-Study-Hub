@@ -1,7 +1,7 @@
 # Study Hub quiz rules: questions and answers
 
 Caroline asked on 4 Dec for one rule sheet that both Claude and Codex follow when they add or change quiz questions.
-A copy lives in her Google Drive ("Study Hub quiz rules - questions and answers", https://docs.google.com/document/d/106mkOYPfg19p_pLOtGGzDu5gMVo1HYRxQgRP4AeV1kc/edit). This file in the repo is the working copy.
+A copy lives in her Google Drive ("Study Hub quiz rules - questions and answers", https://docs.google.com/document/d/1WzsctcCRZgp_zQPzKp1VDIwXWX8jqkKJqeTZM-f-S0o/edit). This file in the repo is the working copy.
 If the two disagree, this file wins; update both.
 
 ## 1. The answer key follows her textbooks
@@ -46,7 +46,7 @@ If the two disagree, this file wins; update both.
   - Insert it with `tools/insert-gap-cards.py`.
   - Sources, in order:
     1. Her textbooks.
-    2. Scholarly sources only: StatPearls/NCBI, PubMed/PMC, CDC, AAP, ACOG, AHA, NIH, FDA labels.
+    2. **When in doubt, look it up on the web** (Caroline, 4 Dec: "do the google" / "when in doubt"), scholarly sources only: StatPearls/NCBI, PubMed/PMC, CDC, AAP, ACOG, AHA, NIH, FDA labels.
     3. Never Wikipedia, Healthline, WebMD, Nurseslabs or Quizlet.
   - A drawn infographic is welcome. Make it as detailed as possible, with labels at least 14 in viewBox units, on a page that loads `absn-diagrams.js`.
 - A bedside test or assessment named in a question needs an `article.tst` card on `bedside-tests.html`.
@@ -69,7 +69,10 @@ If the two disagree, this file wins; update both.
   - the Mega Quiz (`super-mega-quiz.html`).
   - Change one copy, change them all.
 - **`src`:** each question carries a `src` naming where it came from, such as a lecture, slide deck or her Quizlet set.
-- **Duplicates:** one question, one copy per bank. Check for duplicates before adding.
+- **Duplicates:** one question, one copy per bank. Caroline, 4 Dec: "Deduplicate and also near duplicates."
+  - Before adding, and after every batch, run `python3 tools/dedupe-questions.py --report` (add `--min 0.70` for near duplicates).
+  - A near duplicate tests the same fact with the same key in other words. Keep the copy that is also in its course quiz, else the one with a `src` and the fuller rationale; record the removal in `tools/dedupe-decisions.json` (Mega Quiz by `qid`) and run `--apply`.
+  - Not duplicates: the same question under two courses, the same item on two NUR 258 module pages, and look-alike stems with different right answers (four-client priority items, case questions asking about each disease in turn).
 - **Finally:**
   - Run `python3 tools/refresh-site-counts.py` and `python3 tools/build-search-index.py`.
   - Merge to `main` and push. GitHub Pages serves `main`.

@@ -1,6 +1,6 @@
 # ABSN Study Hub
 
-**Quiz questions and answers: read `QUIZ-RULES.md` first** (Caroline, 4 Dec: one rule sheet for Claude and Codex; a copy is in her Google Drive as "Study Hub quiz rules - questions and answers", doc id 106mkOYPfg19p_pLOtGGzDu5gMVo1HYRxQgRP4AeV1kc). Every wrong choice explained, every question pointing at the exact teaching block, keys follow her textbooks, disputed keys go to her.
+**Quiz questions and answers: read `QUIZ-RULES.md` first** (Caroline, 4 Dec: one rule sheet for Claude and Codex; a copy is in her Google Drive as "Study Hub quiz rules - questions and answers", doc id 1WzsctcCRZgp_zQPzKp1VDIwXWX8jqkKJqeTZM-f-S0o). Every wrong choice explained, every question pointing at the exact teaching block, keys follow her textbooks, disputed keys go to her.
 
 Caroline's study site for her ABSN program at Joyce University. Static HTML on
 GitHub Pages, no build step. ~583 pages.
@@ -697,6 +697,7 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   bedside assessment (a maneuver, a scale, a screening test such as the 1-hour and 3-hour glucose tests) that has no
   `article.tst` there, add one in the same format (what it tests, how to do it, what a positive looks like, the bit that
   catches people, a link to the full page), give it an `id`, and run `refresh-site-counts.py` and `build-search-index.py`.
+- **No duplicate or near-duplicate questions in a bank** (Caroline, 4 Dec). `python3 tools/dedupe-questions.py --report [--min 0.70]` lists pairs; removals go in `tools/dedupe-decisions.json` (Mega Quiz by `qid`, two copies can share a stem) and `--apply`. Keep the copy that is in its course quiz, else the one with `src` and the fuller rationale. Same question under two courses, or on two NUR 258 module pages, stays. On 4 Dec 17 Mega Quiz copies and one NUR 235 copy went. When a key or teaching is in doubt and her textbooks are silent, look it up on the web, scholarly sources only (4 Dec: the IBS low-FODMAP key, tourniquet placement).
 - **The right answer must not always be "A"** (2 Dec). Helpers writing questions from transcripts put the key first about
   two times in three, and the quizzes show choices in stored order. `python3 tools/shuffle-choices.py MERGED.json...` reorders
   each new question's choices (seeded by its qid) in every copy and in its feedback row; run it after every merge.

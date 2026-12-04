@@ -1,6 +1,6 @@
 # Notes for Codex (and any other agent) working on the ABSN Study Hub
 
-**Quiz questions and answers: read `QUIZ-RULES.md` first** (Caroline, 4 Dec: one rule sheet for Claude and Codex; a copy is in her Google Drive as "Study Hub quiz rules - questions and answers", doc id 106mkOYPfg19p_pLOtGGzDu5gMVo1HYRxQgRP4AeV1kc). Every wrong choice explained, every question pointing at the exact teaching block, keys follow her textbooks, disputed keys go to her.
+**Quiz questions and answers: read `QUIZ-RULES.md` first** (Caroline, 4 Dec: one rule sheet for Claude and Codex; a copy is in her Google Drive as "Study Hub quiz rules - questions and answers", doc id 1WzsctcCRZgp_zQPzKp1VDIwXWX8jqkKJqeTZM-f-S0o). Every wrong choice explained, every question pointing at the exact teaching block, keys follow her textbooks, disputed keys go to her.
 
 Caroline's study site for her ABSN program. Static HTML on GitHub Pages, served from `main`.
 Claude keeps the full working notes in `CLAUDE.md`. This file is the short list of rules both
@@ -309,3 +309,5 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   Enjoy Time Magazine"). The new topic pictures stay. A new picture never replaces a specific drawing again. absn-diagrams.js
   gives each wide drawing its own swipe box so the smallest label is 12px; a page that does not load it (NG-158 did not) shows
   2-4px labels, so load it on any page with an inline SVG.
+
+- **No duplicate or near-duplicate questions in a bank** (Caroline, 4 Dec). `python3 tools/dedupe-questions.py --report [--min 0.70]` lists pairs; removals go in `tools/dedupe-decisions.json` (Mega Quiz by `qid`, two copies can share a stem) and `--apply`. Keep the copy that is in its course quiz, else the one with `src` and the fuller rationale. Same question under two courses, or on two NUR 258 module pages, stays. On 4 Dec 17 Mega Quiz copies and one NUR 235 copy went. When a key or teaching is in doubt and her textbooks are silent, look it up on the web, scholarly sources only (4 Dec: the IBS low-FODMAP key, tourniquet placement).
