@@ -1,0 +1,57 @@
+/* Shared reading rhythm for study content. Navigation and interactive lists use their own layouts. */
+:root {
+  --reading-measure: 72ch;
+  --reading-spacing: .65rem;
+  --reading-indent: clamp(1.15rem, 3.8vw, 1.75rem);
+}
+
+:where(main, .wrap, .nursing-deep-dive, .slide-notes, .review-body, .dxsec, .ms-topic-body, .rat, .tsec)
+  p:not(:where(nav *, footer *, .actions *, .tile *, .scorebar *)) {
+  max-inline-size: var(--reading-measure);
+  overflow-wrap: anywhere;
+}
+
+:is(.slide-notes, .review-body, .dxsec, .ms-topic-body, .quiz-choice-review, .reading-source-library) > p + p {
+  margin-block-start: var(--reading-spacing);
+}
+
+:where(main, .wrap, .nursing-deep-dive, .rat, .slide-notes, .reading-source-library)
+  :is(ul, ol):not([class], [role], nav *, details > summary *, .actions *) {
+  padding-inline-start: var(--reading-indent);
+}
+
+:where(main, .wrap, .nursing-deep-dive, .rat, .slide-notes, .reading-source-library)
+  :is(ul, ol):not([class], [role], nav *, .actions *) > li + li {
+  margin-block-start: .45em;
+}
+
+:where(main, .wrap, .nursing-deep-dive, .rat, .slide-notes, .reading-source-library)
+  li > :is(ul, ol):not([class], [role], nav *, .actions *) {
+  margin-block: .35em .55em;
+}
+
+:where(main, .wrap, .nursing-deep-dive, .slide-notes, .reading-source-library)
+  :is(ul, ol):not([class], [role], nav *, .actions *) > li {
+  padding-inline-start: .15em;
+  overflow-wrap: anywhere;
+}
+
+:is(.review-body, .dxsec, .ms-topic-body, .tsec, .nursing-deep-dive)
+  :is(h3, h4) {
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+:is(.review-body, .dxsec, .ms-topic-body, .reading-source-library) > :is(h3, h4) + :is(p, ul, ol) {
+  margin-block-start: .45em;
+}
+
+.reading-source-library { margin-block: 1.6rem; }
+.reading-source-library summary { min-height: 44px; align-content: center; cursor: pointer; }
+.reading-source-library dd { margin-inline-start: var(--reading-indent); overflow-wrap: anywhere; }
+.reading-source-library dt { font-weight: 700; margin-block-start: .55rem; }
+.reading-source-links a { display:inline-flex; align-items:center; min-height:44px; }
+
+@media (max-width: 420px) {
+  :root { --reading-spacing: .55rem; }
+}

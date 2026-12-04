@@ -23,6 +23,17 @@ Caroline is 50, has ADHD and a vision impairment, and reads on a phone with ever
 - The site is **dark and jewel-toned**. A light "paper" page needs `assets/jewel/jewel.css` linked last
   and `<body class="absn-jewel">`.
 
+## Study Hub readability
+
+Apply this to every Study Hub page, quiz, guide, storybook, and generated study resource.
+
+- Start with the finding, decision, or action the reader needs. Use the fewest words that preserve the clinical point and its rationale.
+- Give related ideas their own short heading and space between blocks. Use bullets for parallel facts, numbers for sequences, and lettered answer choices where the quiz calls for them.
+- Indent supporting points under their parent. Line up wrapped text with the item text and keep nesting shallow at phone widths.
+- Use a clear type hierarchy and selective bold for clinical cues, first actions, and key distinctions. Keep body text consistent and readable.
+- On every nursing class and module guide, use **See this → Think this** for high-yield assessment cues. Name the observable finding, the likely pattern or concern, and the first nursing action when it matters. Keep each cue to one short bullet. Present a cue as a reason to assess or act, with the level of certainty the evidence supports.
+- Check at 320 and 390 pixels. Keep examples, references, and longer explanations easy to open from the summary.
+
 ## Her content rules (the answer key)
 
 - **Her textbooks are the answer key.** For NUR 234 that's Pillitteri and the ATI Maternal Newborn book;
@@ -88,6 +99,11 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   `tools/wire-section-anchors.py` (run it after adding a guide page; never rename an existing id - quiz pointers use
   them). `tools/quiz-pointer-precise.json` maps each question to `page#id`; edit it or use
   `tools/refine-quiz-pointers.py`, then `build-quiz-pointers.py --compile`. A question no guide teaches gets no pointer.
+- **Storybook and Deep Dive links** reuse the quiz's existing guide target and reveal the title after checking an answer.
+  A story chapter's “Read the full explanation” link connects it automatically when it points to the same anchor.
+  Deep Dive pages are recognized from the homepage tiles and their catalogs. Add other exact matches once by
+  section in `tools/quiz-reading-paths.json`. Run `python tools/quiz_reading_paths.py --write` to refresh these links
+  alone. The regular quiz-pointer compile also refreshes them.
 - **Every page gets the up arrow** (Caroline, 11 Nov: "make all the stuff have up arrows"). The purple
   back-to-top button at the lower right comes from `absn-hidebar.js`, or from `absn-top.js` on a page that
   doesn't load hidebar. About 230 pages from your recent folders had neither: `study-reviews/`,
@@ -311,3 +327,11 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   2-4px labels, so load it on any page with an inline SVG.
 
 - **No duplicate or near-duplicate questions in a bank** (Caroline, 4 Dec). `python3 tools/dedupe-questions.py --report [--min 0.70]` lists pairs; removals go in `tools/dedupe-decisions.json` (Mega Quiz by `qid`, two copies can share a stem) and `--apply`. Keep the copy that is in its course quiz, else the one with `src` and the fuller rationale. Same question under two courses, or on two NUR 258 module pages, stays. On 4 Dec 17 Mega Quiz copies and one NUR 235 copy went. When a key or teaching is in doubt and her textbooks are silent, look it up on the web, scholarly sources only (4 Dec: the IBS low-FODMAP key, tourniquet placement).
+
+## Adult Med Surg hub
+
+Regenerate the class, exam, and module outline with `python3 tools/build-adult-med-surg.py` after updating the NUR 198 course maps or NUR 258 exam sections. The combined quiz uses the existing Super Mega Quiz course filters.
+
+## Matching question teaching
+
+Add case explanations and direct teaching links in `assets/quiz-study/matching-lessons.json`. Use the canonical question ID and exact correct option text so both quiz versions use the same teaching when option order changes.

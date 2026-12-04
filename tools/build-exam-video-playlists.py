@@ -192,8 +192,97 @@ def render(collection):
 {chr(10).join(sections)}
 </main></body></html>'''
 
+PROVIDER_COURSES = {
+    "175": "Mental Health Nursing",
+    "198": "Adult Health I",
+    "234": "Maternal and Newborn Nursing",
+    "235": "Nursing Care of the Child",
+    "258": "Adult Health II",
+}
+
+PROVIDER_TOPIC_SUMMARIES = {
+    ("175", "exam1"): "Mental health foundations, psychopharmacology, and therapeutic communication",
+    ("175", "final"): "Cumulative mental health review, including cognitive disorders and psychopharmacology",
+    ("198", "exam1"): "Older adult care, fluid and electrolytes, perioperative care, pain, and skin integrity",
+    ("198", "final"): "Cumulative Adult Health I review, including musculoskeletal disorders and trauma",
+    ("258", "final"): "Cumulative Adult Health II review, including shock and multiple organ dysfunction",
+}
+
+
+def render_provider_index(collections):
+    by_key = {collection["key"]: collection for collection in collections}
+    sections = []
+    for course, course_title in PROVIDER_COURSES.items():
+        code = f"nur{course}"
+        providers = {}
+        for slug, label in (("osmosis", "Osmosis"), ("simple-nursing", "Simple Nursing")):
+            collection = next(
+                item for key, item in by_key.items() if key.startswith(f"{code}-{slug}-")
+            )
+            providers[label] = (
+                collection["key"],
+                {exam["key"]: exam for exam in collection["exams"]},
+            )
+        exams = []
+        for exam in by_key[f"{code}-instructor-lsc-exam-playlists"]["exams"]:
+            key = exam["key"]
+            if not re.fullmatch(r"exam\d+|final", key):
+                continue
+            topic = PROVIDER_TOPIC_SUMMARIES.get((course, key), exam["topics"])
+            links = []
+            for label, (playlist, entries) in providers.items():
+                if key in entries:
+                    count = len(entries[key]["tracks"])
+                    links.append(f'<a href="{e(playlist)}.html#{e(key)}">{e(label)} ({count})</a>')
+            if course == "235" and key == "exam3":
+                links.append(
+                    '<a href="https://www.youtube.com/watch?v=sqk9ZuYLEDE">'
+                    'Simple Nursing · Cardiac defects on YouTube</a>'
+                )
+            recordings = (
+                f'<div class="playlist-actions">{"".join(links)}</div>'
+                if links else '<p class="provider-empty">No recorded playlists for this exam.</p>'
+            )
+            exams.append(
+                f'<li id="{code}-{e(key)}"><h3>{e(exam["label"])}</h3>\n'
+                f'  <p class="provider-topic">{e(topic)}</p>\n'
+                f'  {recordings}</li>'
+            )
+        sections.append(
+            f'<section class="exam-list" id="{code}" aria-labelledby="{code}-heading">\n'
+            f'  <h2 id="{code}-heading">NUR {course} · {e(course_title)}</h2>\n'
+            f'  <ul class="provider-exams">\n    '
+            + "\n    ".join(exams) + "\n  </ul>\n</section>"
+        )
+    picker = "".join(f'<a href="#nur{code}">NUR {code}</a>' for code in PROVIDER_COURSES)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Osmosis and Simple Nursing exam playlists</title>
+  <link rel="stylesheet" href="assets/exam4-playlists/player.css">
+  <link rel="stylesheet" href="{CSS}">
+</head>
+<body class="exam4-playlist-page exam-video">
+<main>
+  <header>
+    <p><a href="index.html">Study Hub</a> · <a href="lecture-library.html">Lecture Library</a></p>
+    <h1>Osmosis and Simple Nursing exam playlists</h1>
+    <p>See what each exam covers and open its playlists. Numbers show how many videos are in each list.</p>
+    <nav class="exam-picker" aria-label="Choose a course">{picker}</nav>
+  </header>
+  {chr(10).join(sections)}
+</main>
+</body>
+</html>"""
+
+
 def main():
     collections=json.loads(MANIFEST.read_text(encoding='utf-8'))
+    if sys.argv[1:] == ["--provider-index-only"]:
+        write(ROOT / "exam-provider-playlists.html", render_provider_index(collections))
+        return
     for col in collections:
         for exam in col['exams']:
             if not exam['tracks']:
@@ -202,6 +291,7 @@ def main():
             if len(set(identities)) != len(identities):
                 raise ValueError(f'Duplicate video: {col["key"]} / {exam["key"]}')
         write(ROOT/f'{col["key"]}.html',render(col))
+    write(ROOT / "exam-provider-playlists.html", render_provider_index(collections))
 
 if __name__ == '__main__':
     main()

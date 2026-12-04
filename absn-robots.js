@@ -271,7 +271,7 @@
       ' box-shadow:0 4px 14px rgba(0,0,0,.5)}' +
       '#absnMotionBtn:hover{filter:brightness(1.14)}' +
       '#absnMotionBtn:focus-visible{outline:3px solid #ffd76a;outline-offset:3px}' +
-      '#absnMotionWrap{position:fixed;left:10px;bottom:58px;z-index:99992}' +
+      '#absnMotionWrap{position:static;display:flex;flex-wrap:wrap;margin:8px 0 12px}' +
       '@media print{.absn-robot,#absnMotionWrap{display:none}}';
     document.head.appendChild(s);
   }
@@ -396,13 +396,17 @@
       motionApply(v); paint();
     });
     paint();
-    /* in the drawer if there is one, so it sits with the other page controls */
-    var drawer = document.getElementById('absnDrawer');
-    if (drawer) { drawer.appendChild(b); return; }
     var wrap = document.createElement('div');
     wrap.id = 'absnMotionWrap';
     wrap.appendChild(b);
-    document.body.appendChild(wrap);
+    /* Use the quiz menu when it exists. Keep every fallback in the page flow. */
+    var quizMenuClose = document.querySelector('#side .sclose');
+    if (quizMenuClose) { quizMenuClose.after(wrap); return; }
+    var drawer = document.getElementById('absnDrawer') || document.getElementById('fdrawer');
+    if (drawer) { drawer.appendChild(wrap); return; }
+    var top = document.querySelector('header h1, .wrap > h1, #hero h1, h1');
+    if (top) { top.after(wrap); return; }
+    document.body.prepend(wrap);
   }
 
   function go() {

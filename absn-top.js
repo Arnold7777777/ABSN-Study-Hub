@@ -1,3 +1,14 @@
+/* The shared study-content stylesheet also covers legacy layouts. */
+(function(){
+  var source=document.currentScript;
+  if(!source||document.querySelector('link[data-absn-reading]'))return;
+  var sheet=document.createElement('link');
+  sheet.rel='stylesheet';
+  sheet.href=new URL('assets/study-reviews/reading-rhythm.css',source.src).href;
+  sheet.setAttribute('data-absn-reading','');
+  document.head.appendChild(sheet);
+})();
+
 /* absn-top.js - the back-to-top arrow on its own, for the few pages that
    do not load absn-hidebar.js (Codex's jewel pages, the games, Recognize Cues).
    A copy of topArrow() from absn-hidebar.js; whichever runs first wins,

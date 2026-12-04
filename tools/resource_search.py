@@ -50,9 +50,9 @@ def build_resources(repo,base):
     # Index the caption and the image's own description, so an unrelated
     # term elsewhere in the same module cannot promote the figure.
     indexed_images={e.get('i') for e in entries if e.get('i')}
-    for page in sorted(root.glob('nur*.html')) + sorted(root.glob('study-reviews/*-simple.html')):
+    for page in sorted(root.glob('emergency-nursing.html')) + sorted(root.glob('nur*.html')) + sorted(root.glob('study-reviews/*-simple.html')):
         rel=page.relative_to(root).as_posix()
-        if not re.match(r'nur\d+(?:-m\d+|-module-\d+)',rel) and not rel.startswith('study-reviews/'):
+        if rel != 'emergency-nursing.html' and not re.match(r'nur\d+(?:-m\d+|-module-\d+)',rel) and not rel.startswith('study-reviews/'):
             continue
         doc=html.fromstring(page.read_text(encoding='utf-8'))
         for figure in doc.xpath('//figure[figcaption and .//img[@src]]'):

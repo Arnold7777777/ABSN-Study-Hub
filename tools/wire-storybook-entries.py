@@ -28,8 +28,7 @@ def main():
     parser.add_argument('--nur175',type=Path)
     parser.add_argument('--nur198',type=Path)
     args=parser.parse_args()
-    count=update(ROOT/'index.html','module-stories/index.html','module-stories/index.html',
-                 'Open the illustrated storybooks',args.check)
+    count=0
     for code in ('234','235','258'):
         count+=update(ROOT/f'nur{code}.html',f'module-stories/index.html#course-{code}',
                       f'module-stories/nur{code}.html','Open the course storybook',args.check)

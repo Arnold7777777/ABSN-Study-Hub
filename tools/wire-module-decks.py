@@ -262,12 +262,12 @@ def main():
         tag = h[h.rfind('<', 0, lo):h.find('>', lo) + 1]
         if tag.startswith('<a class="modcard"'):
             # index-of-cards hub: a link beside the lecture-recordings link
-            link = ('<a class="modlec" href="%s#deck">&#128202; %s</a>'
-                    % (page, d['short']))
-            # compare decoded text: the 31 Oct re-save turned &#128202; into a literal 📊,
-            # and an exact match then added every course-page link a second time
-            if html.unescape(link) in html.unescape(block):
+            target = f"{page}#deck"
+            # Labels and link attributes can vary, but one link per destination is enough.
+            destinations = re.findall(r'<a\b[^>]*\shref="([^"]+)"', block)
+            if target in map(html.unescape, destinations):
                 continue
+            link = '<a class="modlec" href="%s">&#128202; %s</a>' % (target, d['short'])
             m = re.search(r'<a class="modlec"[^>]*>.*?</a>', block, re.S)
             if not m:
                 sys.exit('%s: no %s lecture link to sit beside' % (hub, d['module']))
