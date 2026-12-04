@@ -320,3 +320,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
 ## Adult Med Surg hub
 
 Regenerate the class, exam, and module outline with `python3 tools/build-adult-med-surg.py` after updating the NUR 198 course maps or NUR 258 exam sections. The combined quiz uses the existing Super Mega Quiz course filters.
+
+## Matching question teaching
+
+Add case explanations and direct teaching links in `assets/quiz-study/matching-lessons.json`. Use the canonical question ID and exact correct option text so both quiz versions use the same teaching when option order changes.

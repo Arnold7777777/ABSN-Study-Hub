@@ -170,14 +170,15 @@ main{max-width:760px;margin:0 auto;padding:16px 15px 120px}
 .cloze select.wrong{border-color:var(--red);background:rgba(255,143,163,.26)}
 
 /* matching */
-.match{display:grid;gap:10px;margin:0 0 10px}
-.mrow{display:grid;gap:9px;grid-template-columns:1fr;align-items:center}
-@media(min-width:560px){ .mrow{grid-template-columns:1fr auto} }
-.mleftbox{background:rgba(255,255,255,.08);border:1px solid var(--line);
- border-radius:12px;padding:11px 13px;font-size:.98rem;line-height:1.45}
-.mrow select{font-weight:800;font-size:1rem;font-family:inherit;padding:10px 12px;border-radius:11px;
- border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;
- min-width:170px;max-width:100%}
+.match{display:grid;gap:14px;margin:0 0 10px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;
+ padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.08)}
+.mleftbox{font-size:.98rem;line-height:1.45;overflow-wrap:anywhere}
+.mrow select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-weight:800;
+ font-size:1rem;font-family:inherit;padding:10px 12px;border-radius:11px;
+ border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;text-overflow:ellipsis}
+.match-note{margin:.35rem 0 .8rem;color:var(--soft)}
+.match-picked{margin:0;color:var(--soft);font-size:.92rem;overflow-wrap:anywhere}
 .mrow select.right{border-color:var(--green);background:rgba(94,234,168,.26)}
 .mrow select.wrong{border-color:var(--red);background:rgba(255,143,163,.26)}
 
@@ -266,7 +267,7 @@ nav.absn-back a:hover{filter:brightness(1.2)}
 nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 @media print{nav.absn-back{display:none}}
 </style>
-<script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js"></script></head><body>
+<script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js?v=matching-review"></script></head><body>
 <nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="index.html" target="_blank" rel="noopener">&#127968; Study Hub</a><a class="par" href="nur235.html" target="_blank" rel="noopener">&#128216; NUR 235 · Nursing Care of the Child</a></nav>
 <div id="navBtns"><a class="nbBack" title="Back to NUR 235" href="nur235.html" target="_blank" rel="noopener">&larr;<span class="nbLabel">Back to NUR 235</span></a><a class="nbHub" title="ABSN Study Hub" href="index.html" target="_blank" rel="noopener">&#127968;<span class="nbLabel">ABSN Study Hub</span></a></div>
 
@@ -460,17 +461,29 @@ window.NGN = (function(){
   /* ---- matching -------------------------------------------------------- */
   function matching(card, q, locked, finish){
     var rows = q.pairs.map(function(p,i){
-      return '<div class="mrow"><div class="mleftbox">'+esc(p.left)+'</div>'+
-        '<select data-i="'+i+'"><option value="">&mdash; choose &mdash;</option>'+
+      return '<div class="mrow"><label class="mleftbox" for="match-select-'+i+'">'+esc(p.left)+'</label>'+
+        '<select id="match-select-'+i+'" data-i="'+i+'"><option value="">&mdash; choose &mdash;</option>'+
         q.right.map(function(r,j){return '<option value="'+j+'">'+esc(r)+'</option>';}).join('')+
-        '</select></div>';
+        '</select><p class="match-picked" hidden></p></div>';
     }).join('');
-    card.innerHTML = stem(q) + '<div class="match">'+rows+'</div>' +
+    var instructions=q.right.length===q.pairs.length+1 && new Set(q.pairs.map(function(pair){return pair.answer;})).size===q.pairs.length
+      ? 'Use the clues in each prompt to choose its best match. One option is extra.'
+      : 'Read each case or clue, then choose the best match.';
+    card.innerHTML = stem(q) + '<p class="match-note">'+instructions+'</p><div class="match">'+rows+'</div>' +
       '<div><button type="button" class="check" id="chk">Check</button>' +
       '<span class="verdict" id="vd"></span></div>' +
       '<div class="rat" id="rat"><b>Why:</b> '+(q.why||'')+'</div>';
     var sels=[].slice.call(card.querySelectorAll('.match select'));
-    if(locked) sels.forEach(function(s,i){ s.value=locked.picked[i]; s.disabled=true; });
+    function showPick(s){
+      var preview=s.nextElementSibling;
+      preview.hidden=s.value==='';
+      preview.textContent=s.value===''?'':q.right[+s.value];
+    }
+    sels.forEach(function(s,i){
+      if(locked){ s.value=locked.picked[i]; s.disabled=true; }
+      else s.addEventListener('change',function(){ showPick(s); });
+      showPick(s);
+    });
     function grade(){
       var ok=true;
       sels.forEach(function(s,i){

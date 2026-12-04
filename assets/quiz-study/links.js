@@ -33,7 +33,7 @@
       seen.add(key);return true;
     });
   }
-  let catalog,pointers={},readingPaths={},deepDivePages=new Set(),scheduled=false;
+  let catalog,pointers={},readingPaths={},matchingLessons={},deepDivePages=new Set(),scheduled=false;
   const active=new WeakMap();
   function use(card,q){if(card){active.set(card,q);schedule();}}
   window.quizStudy={unique,use};
@@ -54,10 +54,65 @@
       return {el,text:copy.textContent.trim().replace(/^[A-H][.)]\s+/i,'')};
     });
   }
+
+  function matchingReview(id,q,rationale){
+    const lesson=matchingLessons[id];
+    if(!lesson||!q.pairs?.length)return false;
+    const cases=q.pairs.map(pair=>{
+      const answer=q.right[pair.answer];
+      return {answer,lesson:lesson.cases[answer]};
+    });
+    if(cases.some(item=>!item.lesson))return false;
+    const panel=document.createElement('section');
+    panel.className='quiz-choice-review matching-review';
+    panel.dataset.id=id;
+    const heading=document.createElement('h3');
+    heading.textContent='Why each plan fits';
+    panel.append(heading);
+    const list=document.createElement('ol');
+    panel.append(list);
+    function addCase(parent,{name,why,href},answer){
+      const title=document.createElement('strong');
+      title.className='choice-heading';
+      title.textContent=name;
+      parent.append(title);
+      if(answer){
+        const plan=document.createElement('p');
+        plan.textContent='Best match · '+answer;
+        parent.append(plan);
+      }
+      const reason=document.createElement('p');
+      reason.textContent=why;
+      const link=document.createElement('a');
+      link.href=new URL(href,base);
+      link.target='_blank';
+      link.rel='noopener';
+      link.textContent='Open '+name+' teaching';
+      parent.append(reason,link);
+    }
+    for(const item of cases){
+      const li=document.createElement('li');
+      addCase(li,item.lesson,item.answer);
+      list.append(li);
+    }
+    if(lesson.extra){
+      const extra=document.createElement('div');
+      extra.className='matching-extra';
+      const label=document.createElement('h4');
+      label.textContent='The extra plan';
+      extra.append(label);
+      addCase(extra,lesson.extra);
+      panel.append(extra);
+    }
+    rationale.replaceChildren(panel);
+    return true;
+  }
+
   function choiceFeedback(id,area,rationale){
     if(!rationale||!rationale.textContent.trim()||rationale.closest('[hidden]')||!rationale.getClientRects().length)return;
     if(rationale.querySelector('.quiz-choice-review')?.dataset.id===id)return;
     const q=active.get(area);
+    if(q?.type==='matching'&&matchingReview(id,q,rationale))return;
     if(q && ['bowtie','matching','dropdown','highlight'].includes(q.type)){
       const rows=[];
       if(q.type==='bowtie' && q.answer)for(const [key,list,label] of [['cond',q.cond,'Condition'],['action',q.actions,'Nursing actions'],['param',q.params,'Parameters to monitor']]){
@@ -204,10 +259,11 @@
       if(changes.some(c=>!c.target.closest?.('.quiz-study-links')&&(!c.addedNodes.length||[...c.addedNodes].some(n=>!n.classList?.contains('quiz-study-links')))))schedule();
     }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class']});
     const get=name=>fetch(new URL('assets/quiz-study/'+name,base)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
-    Promise.all([get('question-links.json'),get('guide-pointers.json').catch(()=>({})),get('reading-paths.json').catch(()=>({}))])
-      .then(([d,p,paths])=>{
+    Promise.all([get('question-links.json'),get('guide-pointers.json').catch(()=>({})),get('reading-paths.json').catch(()=>({})),get('matching-lessons.json').catch(()=>({}))])
+      .then(([d,p,paths,lessons])=>{
         catalog=d;
         pointers=p||{};
+        matchingLessons=lessons||{};
         readingPaths=paths?.related||{};
         deepDivePages=new Set(paths?.deepDives||[]);
         schedule();
