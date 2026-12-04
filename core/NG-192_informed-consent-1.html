@@ -10,7 +10,7 @@
   --ink:#fff; --line:rgba(255,255,255,.30);
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;overflow-x:hidden}
+html,body{margin:0;padding:0}
 body{
   color:#fff; min-height:100vh; padding:0 14px 60px;
   font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
@@ -60,7 +60,7 @@ h1 .drop{color:var(--citrine);text-shadow:0 4px 22px rgba(0,0,0,.9)}
 .lede b{color:var(--topaz)}
 
 /* ---------- recall strip ---------- */
-.recall{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin:16px 0 26px}
+.recall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px;margin:16px 0 26px}
 .rc{border-radius:14px;padding:11px 13px;font-size:.95rem;line-height:1.4;font-weight:700;
   border:1px solid var(--line);
   box-shadow:0 8px 26px rgba(0,0,0,.38)}
@@ -72,7 +72,7 @@ h1 .drop{color:var(--citrine);text-shadow:0 4px 22px rgba(0,0,0,.9)}
 
 /* ---------- sections ---------- */
 section{margin:0 0 34px}
-.sec-h{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+.sec-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 4px}
 .sec-h .icon{font-size:1.7rem;filter:drop-shadow(0 3px 8px rgba(0,0,0,.7))}
 .sec-h h2{font-size:clamp(1.5rem,4.5vw,2rem);margin:0;font-weight:900;letter-spacing:.05em;
   text-shadow:0 3px 16px rgba(0,0,0,.9)}
@@ -145,8 +145,27 @@ tr:last-child td{border-bottom:none}
 .fstep.hot{background:rgba(192,34,85,.88);color:#fff}
 .farrow{text-align:center;font-size:1.05rem;line-height:1;color:currentColor;opacity:.85}
 
-/* two-panel svg holder */
-.duo{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+/* Reflowing consent decision tree and role comparison */
+.consent-path{display:grid;gap:.8rem;list-style:none;margin:.85rem 0 0;padding:0;counter-reset:consent-step}
+.consent-path>li{counter-increment:consent-step;min-width:0;background:#151d3d;
+  border:1px solid #7889b5;border-radius:13px;padding:clamp(.75rem,2vw,1rem)}
+.consent-path h4{display:flex;align-items:baseline;gap:.65rem;margin:0 0 .65rem;font-size:1rem;line-height:1.4}
+.consent-path h4::before{content:counter(consent-step);flex:none;color:#171030;background:#d9d1ff;
+  border-radius:.45rem;padding:.05rem .45rem;font-weight:900}
+.consent-branches,.consent-roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));
+  gap:.6rem;margin:0}
+.consent-branches>div,.consent-roles>div{min-width:0;border-radius:9px;padding:.65rem .8rem;background:#222b50}
+.consent-branches dt,.consent-roles dt{font-weight:900;color:#b7f1dc}
+.consent-branches dd,.consent-roles dd{margin:.18rem 0 0;overflow-wrap:anywhere}
+.consent-branches .consent-next dt{color:#e2dcff}
+.consent-branches .consent-emergency{background:#ffc94d;color:#2a1d06}
+.consent-branches .consent-emergency dt{color:inherit}
+.consent-roles>div{background:#30162a}
+.consent-roles dt{color:#ffdd93}
+.consent-phone{line-height:1.6}
+.consent-phone h4{margin:0 0 .35rem;font-size:1rem;color:#ffd471}
+.consent-phone p{margin:0}
+@media(max-width:740px){.wrap>nav{position:static}}
 
 /* avoid tiles */
 .no-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:9px;margin:10px 0 0}
@@ -216,8 +235,6 @@ figure.m78-fig figcaption a{color:#79ddd6!important;display:inline-block;padding
 </style>
 <style id="absnBackCss">
 nav.absn-back{display:flex;flex-wrap:wrap;gap:8px;margin:10px auto;padding:0 12px;max-width:1180px;box-sizing:border-box;position:relative;top:auto;z-index:5;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-body:has(#absnNav) nav.absn-back.top{padding-right:112px}
-@media (min-width:621px){body:has(#absnNav) nav.absn-back.top{padding-right:330px}}
 nav.absn-back a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;box-sizing:border-box;max-width:100%;border-radius:12px;background:rgba(18,12,44,.88);border:1px solid rgba(255,255,255,.3);color:#fff;text-decoration:none;font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;font-weight:800;font-size:16px;line-height:1.25;overflow-wrap:anywhere;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 nav.absn-back a.par{background:rgba(11,92,80,.92)}
 nav.absn-back a:hover{filter:brightness(1.2)}
@@ -225,30 +242,10 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 @media print{nav.absn-back{display:none}}
 </style>
 <link rel="stylesheet" href="../absn-sn-inline.css?v=20261030-3">
-<style id="sec-anchors">[id]{scroll-margin-top:80px}</style>
+<style id="sec-anchors">[id]{scroll-margin-top:80px}@media(max-width:740px){[id]{scroll-margin-top:16px}}</style>
 </head>
 <body>
-<!-- absn-floating-nav -->
-<style>
-#absnNav{position:fixed;top:9px;right:9px;z-index:99990;display:flex;gap:6px;
- font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif}
-#absnNav a{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#fff;
- font-weight:800;font-size:.84rem;line-height:1;padding:9px 13px;min-height:44px;box-sizing:border-box;border-radius:999px;
- border:1px solid rgba(255,255,255,.32);box-shadow:0 4px 14px rgba(0,0,0,.42);
- white-space:nowrap}
-#absnNav a.hub{background:linear-gradient(135deg,#0b6656,#0f7d6b)}
-#absnNav a.ig{background:linear-gradient(135deg,#52277d,#7c3aed)}
-#absnNav a:hover{filter:brightness(1.15)}
-#absnNav a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
-@media (max-width:620px){#absnNav .lb{display:none}#absnNav a{padding:9px 11px;min-width:44px}}
-@media print{#absnNav{display:none!important}}
-</style>
-<div id="absnNav">
-  <a class="hub" href="../index.html">🏠<span class="lb"> Study Hub</span></a>
-  <a class="ig" href="../infographics.html">🖼️<span class="lb"> Visual library</span></a>
-</div>
-<nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="../index.html">&#127968; Study Hub</a><a class="par" href="../../NUR-125-Fundamentals/index.html">&#128216; NUR 125 · Fundamentals study guide</a><a class="par" href="index.html">&#128216; Nursing Core — all pages</a></nav>
-<!-- /absn-floating-nav -->
+<nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="../index.html">&#127968; Study Hub</a><a class="par" href="../../NUR-125-Fundamentals/index.html">&#128216; NUR 125 · Fundamentals study guide</a><a class="par" href="index.html">&#128216; Nursing Core — all pages</a><a class="par" href="../infographics.html">🖼️ Visual library</a></nav>
 
 <div class="wrap">
 
@@ -347,40 +344,33 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
     </div>
 
     <div id="decision-tree-client-can-t-sign" class="card sapphire span2">
-      <h3>🌳 Decision tree: client can't sign — now what?</h3>
-      <div data-tip-drawing>
-      <svg viewBox="0 0 900 300" role="img" aria-label="Decision tree: is the client able to consent; if not, is a legal representative available; if not, is it a true emergency, leading to implied or telephone consent">
-        <defs><marker id="arCT" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 L11 6 L1 11 z" fill="#bcd0ff"/></marker></defs>
-        <rect x="10" y="10" width="880" height="280" rx="16" fill="rgba(13,8,26,.4)" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
-
-        <rect x="340" y="26" width="220" height="56" rx="12" fill="#2f6bff"/>
-        <text x="450" y="59" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">Client able to consent?</text>
-
-        <path d="M450 82 L450 106" stroke="#bcd0ff" stroke-width="4" marker-end="url(#arCT)"/>
-        <text x="465" y="98" font-size="12" font-weight="900" fill="#ff9db4">NO</text>
-        <text x="240" y="98" font-size="12" font-weight="900" fill="#7df0c6">YES → sign directly ✅</text>
-
-        <rect x="340" y="110" width="220" height="56" rx="12" fill="#9d5cff"/>
-        <text x="450" y="133" font-size="13" font-weight="900" fill="#fff" text-anchor="middle">Legal rep / proxy</text>
-        <text x="450" y="150" font-size="13" font-weight="900" fill="#fff" text-anchor="middle">available now?</text>
-
-        <path d="M450 166 L450 190" stroke="#bcd0ff" stroke-width="4" marker-end="url(#arCT)"/>
-        <text x="465" y="182" font-size="12" font-weight="900" fill="#ff9db4">NO</text>
-        <text x="700" y="145" font-size="12.5" font-weight="900" fill="#7df0c6" text-anchor="middle">YES → proxy signs,</text>
-        <text x="700" y="163" font-size="12.5" font-weight="900" fill="#7df0c6" text-anchor="middle">or telephone consent +</text>
-        <text x="700" y="181" font-size="12.5" font-weight="900" fill="#7df0c6" text-anchor="middle">2 witnesses ☎️</text>
-
-        <rect x="340" y="194" width="220" height="56" rx="12" fill="#ff3b6b"/>
-        <text x="450" y="217" font-size="13" font-weight="900" fill="#fff" text-anchor="middle">Life-threatening</text>
-        <text x="450" y="234" font-size="13" font-weight="900" fill="#fff" text-anchor="middle">true emergency?</text>
-
-        <path d="M450 250 L450 268" stroke="#bcd0ff" stroke-width="4" marker-end="url(#arCT)"/>
-        <rect x="330" y="268" width="240" height="26" rx="8" fill="#ffc233"/>
-        <text x="450" y="286" font-size="12.5" font-weight="900" fill="#231a02" text-anchor="middle">YES → implied/emergency consent (varies by facility)</text>
-      </svg>
-      </div>
-      
-      <div class="mn">🧠 <b>Telephone consent</b> for an emergent surgery must be witnessed by <b>2 authorized individuals</b> (commonly two staff on separate extensions/lines) — a single witness is not enough.</div>
+      <h3>Consent decision tree</h3>
+      <ol class="consent-path" role="list">
+        <li>
+          <h4>Can the client give informed consent?</h4>
+          <dl class="consent-branches">
+            <div><dt>Yes</dt><dd>The client gives consent and signs.</dd></div>
+            <div class="consent-next"><dt>No</dt><dd>Go to step 2.</dd></div>
+          </dl>
+        </li>
+        <li>
+          <h4>Is an authorized representative available?</h4>
+          <dl class="consent-branches">
+            <div><dt>Yes</dt><dd>The representative can sign or give telephone consent under facility policy.</dd></div>
+            <div class="consent-next"><dt>No</dt><dd>Go to step 3.</dd></div>
+          </dl>
+        </li>
+        <li>
+          <h4>Is this a life-threatening emergency?</h4>
+          <dl class="consent-branches">
+            <div class="consent-emergency"><dt>Yes</dt><dd>Follow the facility’s emergency consent policy. Implied consent may apply.</dd></div>
+          </dl>
+        </li>
+      </ol>
+      <aside class="mn consent-phone" aria-labelledby="telephone-consent-heading">
+        <h4 id="telephone-consent-heading">Telephone consent</h4>
+        <p>For this exam scenario, <b>two authorized witnesses</b> hear the consent. In practice, follow the facility’s witness and documentation policy.</p>
+      </aside>
     </div>
   </div>
 </section>
@@ -392,10 +382,11 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 
   <div class="grid">
     <div id="the-provider-obtains-consent-the-nurse" class="card ruby span2">
-      <h3>🚫 <mark>The provider obtains consent — the nurse is NOT the one explaining risks/benefits</mark></h3>
-      <div class="duo">
-        </div>
-      <div class="mn">🧠 <b>"Provider persuades, nurse notices."</b> If a question asks who should explain surgical risks, the answer is almost never "the nurse" — it's the surgeon/provider performing the procedure.</div>
+      <h3>Who does what in informed consent?</h3>
+      <dl class="consent-roles">
+        <div><dt>Provider obtains consent</dt><dd>Explains the procedure, risks, benefits, and alternatives. Answers the client’s questions about the procedure.</dd></div>
+        <div><dt>Nurse verifies and witnesses</dt><dd>Checks understanding and witnesses the signature. If the client has unanswered questions, pause and notify the provider.</dd></div>
+      </dl>
     </div>
 
     <div id="client-can-withdraw-consent-at-any" class="card citrinec">
