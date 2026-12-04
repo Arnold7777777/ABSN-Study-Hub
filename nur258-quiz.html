@@ -102,6 +102,8 @@ main{max-width:760px;margin:0 auto;padding:16px 15px 120px}
 .nav button:hover{background:rgba(255,255,255,.26)}
 .nav button:disabled{opacity:.4;cursor:default}
 .done{text-align:center;padding:22px 10px}
+.done .startbtn{min-height:44px;margin-top:8px}
+.done .startbtn:focus-visible{outline:3px solid #ffd76a;outline-offset:3px}
 .done h2{margin:0 0 8px;font-size:1.4rem;color:var(--accent)}
 .done p{margin:0 0 6px;font-size:1.05rem}
 
@@ -818,8 +820,12 @@ window.NGN = (function(){
       var s=score();
       card.innerHTML='<div class="done"><h2>&#127881; End of the set</h2>'+
         '<p>You answered <b>'+s.ok+'</b> of <b>'+s.done+'</b> correctly.</p>'+
-        '<p style="color:var(--soft);font-size:.98rem">Shuffle and go again &mdash; the '+
-        'order is what you memorize otherwise.</p></div>';
+        '<button type="button" class="startbtn" id="shuffle-again">&#127922; Shuffle and go again</button></div>';
+      card.querySelector('#shuffle-again').addEventListener('click',function(){
+        build(true);
+        card.focus({preventScroll:true});
+        toQ();
+      });
       document.getElementById('prev').disabled=false;
       document.getElementById('next').disabled=true;
       bar.innerHTML='<span>Finished</span><span><b>'+s.ok+'</b> / '+s.done+'</span>';
