@@ -623,8 +623,10 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
      50% right on 3 Dec, so `--auto` is not used; helpers read every question.
   3. `absn-fold.js`, `absn-hidebar.js` and `absn-top.js` settle on the `#target` again after load, because pictures
      loading above it pushed it 700-900px down.
-  Done for every course on 3 Dec (NUR 234/235/258, 198, 175, 125, Mega-Quiz-only, ETHX/LEAD/COMM): all 8,964 pointers land
-  on an anchor, none on a page top or a module page. After adding questions, give them a precise pointer the same way.
+  That first pass only reviewed questions that already had a link, and 5,470 were never checked (her screenshots, 3 Dec).
+  A link counts as checked only when its id is in `tools/quiz-pointer-precise.json`. `refine-quiz-pointers.py --review DIR
+  --unreviewed` batches every question that is not there (with candidates for questions with no link); all 11,385 were then
+  reviewed by helpers. After adding questions, run `--review --unreviewed` and give them a precise pointer the same way.
 - **A quiz question no guide teaches gets its teaching written, not a dead link** (Caroline, 3 Dec: "look at the textbooks and
   the google" / "look for a scholarly source on google"). On 3 Dec helpers wrote 371 cards for the 552 questions
   `refine-quiz-pointers.py --gaps` listed, each on the guide page for its topic, copying the markup of the card before it, with a
@@ -703,7 +705,9 @@ or sampled here. The only route for those is `TRANSCRIBE_LIST.txt` below.
   4,212 missing NUR 234/235/258 explanations; `python3 tools/choice-explain-batches.py --report` counts what is still empty
   (NUR 198, 175, 125 and unmatched questions, about 7,800 slots), `tools/choice-explain-batches.py OUTDIR --courses=...` batches
   them and `tools/apply-choice-explanations.py OUT.json...` merges written texts (never overwrites one). A new question needs
-  one or two plain sentences per wrong choice. Two keys were wrong and fixed that day: the AKI plan-of-care select-all
+  one or two plain sentences per wrong choice. 3 Dec ("Incorrect answers need explained"): about 500 single-answer and select-all
+  questions had no feedback row, so no panel at all; `python3 tools/add-feedback-rows.py` adds a row for any that lack one
+  (`--check` to verify). After adding questions run it, then `choice-explain-batches.py --report`, and have every empty slot written. Two keys were wrong and fixed that day: the AKI plan-of-care select-all
   (I&O and daily weights is correct) and "4 cm dilated" (latent phase: her slides start active at about 6 cm).
 - **A question that gives a lab value shows its normal range** (Caroline, 21 Oct: "I would like the
   normal values in", then the same day: "I don't need or want the normal vital sign values, just the normal lab
