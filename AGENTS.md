@@ -1,5 +1,7 @@
 # Notes for Codex (and any other agent) working on the ABSN Study Hub
 
+**Quiz questions and answers: read `QUIZ-RULES.md` first** (Caroline, 4 Dec: one rule sheet for Claude and Codex; a copy is in her Google Drive as "Study Hub quiz rules - questions and answers", doc id 106mkOYPfg19p_pLOtGGzDu5gMVo1HYRxQgRP4AeV1kc). Every wrong choice explained, every question pointing at the exact teaching block, keys follow her textbooks, disputed keys go to her.
+
 Caroline's study site for her ABSN program. Static HTML on GitHub Pages, served from `main`.
 Claude keeps the full working notes in `CLAUDE.md`. This file is the short list of rules both
 of us follow. Caroline asked for it on 31 Oct 2026, after a large edit dropped parts of the site
