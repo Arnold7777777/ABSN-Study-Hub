@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from xml.etree import ElementTree
 
+from high_yield_guides import update as add_high_yield_guide
 from lxml import html
 from PIL import Image
 
@@ -169,7 +170,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    content = render()
+    content = add_high_yield_guide(render(), "adult")
     if args.check:
         current = OUTPUT.exists() and OUTPUT.read_text(encoding="utf-8") == content
         print(f"Adult Med Surg outline: {'current' if current else 'STALE'}")
