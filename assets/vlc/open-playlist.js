@@ -28,7 +28,7 @@
     launch.className = 'study-hub-vlc-launch';
     launch.href = `absn-study-vlc://play/${file}`;
     launch.textContent = 'Open in VLC';
-    launch.title = 'Open the synced playlist in VLC on this Windows computer';
+    launch.title = 'Open the synced playlist at normal speed with speech leveling on this Windows computer';
     download.before(launch);
   }
 })();

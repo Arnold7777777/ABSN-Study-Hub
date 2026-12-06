@@ -7,12 +7,15 @@ from pathlib import Path
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
+from vlc_recording_edits import adjusted_row, load
+
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'tools' / 'exam-video-playlists.json'
 EPISODES = ROOT / 'tools' / 'spotify-episodes.json'
 SITE = 'https://arnold7777777.github.io/ABSN-Study-Hub/'
 CSS = 'assets/exam-video-playlists/player.css'
 JS = 'assets/exam-video-playlists/player.js'
+VLC_EDITS = load()
 
 def write(path, data):
     with path.open('w',encoding='utf-8',newline='\n') as out:
@@ -33,6 +36,8 @@ def files(title, rows, base, online):
           '<playlist version="1" xmlns="http://xspf.org/ns/0/">',
           f'  <title>{escape(title)}</title>', '  <trackList>']
     for row in rows:
+        if online:
+            row = adjusted_row(row, VLC_EDITS)
         duration = round(row.get('seconds', 0))
         rate = row.get('rate', 1.0)
         path = row.get('url') or (stream(row['id']) if online else f'Media/{row["media"]}')
@@ -97,11 +102,14 @@ def spotify_block(collection, exam, playlist):
             f'<ol class="spotify-list">{items}</ol></details>')
 
 def track_markup(row):
+    original = row
+    row = adjusted_row(row, VLC_EDITS)
     total = round(row.get('seconds',0))
     duration = f'<time>{total//60}:{total%60:02}</time>' if total else ''
     media = stream(row['id']) + (f'#t={row["start"]}' if row.get('start') else '')
     subtitle_id = row.get('transcript_id')
-    caption = (f' <a href="{e(view(subtitle_id))}">Open timestamped transcript</a>'
+    transcript_label = 'Transcript on the original timeline' if row is not original else 'Open timestamped transcript'
+    caption = (f' <a href="{e(view(subtitle_id))}">{transcript_label}</a>'
                if subtitle_id else '')
     return (f'<li class="track"><button type="button" data-media="{e(media)}" '
             f'data-drive="{e(view(row["id"]))}">{e(row["title"])}{duration}</button>{caption}</li>')
@@ -114,12 +122,11 @@ def split_playlists(exam, base):
     for split in exam['splits']:
         name = split['label']
         slug = f'{base}-{split["key"]}'
-        adjusted = set(split.get('half_speed', []))
-        rows = [{**tracks[track_id], 'title': title, 'rate': 0.5 if track_id in adjusted else 1.0}
+        rows = [{**tracks[track_id], 'title': title}
                 for track_id, title in split.get('tracks', {}).items()]
         rows.extend({'id': track_id, 'title': title} for track_id, title in split.get('review_tracks', {}).items())
         files(f'NUR 234 · Exam 4 · {name}', rows, ROOT / slug, online=True)
-        items = ''.join(f'<li><a href="{e(view(row["id"]))}">{e(row["title"])}</a></li>' for row in rows)
+        items = ''.join(f'<li><a href="{e(view(adjusted_row(row, VLC_EDITS)["id"]))}">{e(row["title"])}</a></li>' for row in rows)
         note = f'<p>{e(split["note"])}</p>' if split.get('note') else ''
         blocks.append(f'<section class="speaker-playlist" id="exam4-{e(split["key"])}">'
                       f'<h4>{e(name)} · {len(rows)} recordings</h4>'
@@ -190,7 +197,7 @@ def render(collection):
 <p>The playlists start at 1×. If your VLC app remembers another speed, set Playback speed to 1.00×.</p>
 {offline}</details>
 {chr(10).join(sections)}
-</main></body></html>'''
+</main><script src="assets/vlc/open-playlist.js"></script></body></html>'''
 
 PROVIDER_COURSES = {
     "175": "Mental Health Nursing",
