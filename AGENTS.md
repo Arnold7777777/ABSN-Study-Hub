@@ -331,7 +331,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
 
 ## High-yield course filters
 
-- Keep the General, Pharmacology, and Nutrition cards in `tools/high-yield-guides.txt`. Regenerate and check the four main pages with `python3 tools/high_yield_guides.py` and `python3 tools/high_yield_guides.py --check`. Reuse the final guides’ topic pictures and handouts.
+- Keep the General, Pharmacology, and Nutrition cards in `tools/high-yield-guides.txt`. Regenerate and check the four main pages with `python3 tools/high_yield_guides.py` and `python3 tools/high_yield_guides.py --check`. Reuse the final guides’ topic pictures and handouts. Use ` ~ ` between distinct cue or action sub-bullets.
 
 ## Adult Med Surg hub
 

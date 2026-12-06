@@ -117,6 +117,11 @@ def pictures(reference, category, topic_code, topic):
     return f'<details class="hy-visual"><summary>{label}</summary><div class="hy-figures">{figures}</div>{missing}</details>'
 
 
+def study_points(label, text):
+    bullets = "".join(f"<li>{escape(point)}</li>" for point in text.split(" ~ "))
+    return f"<li><strong>{label}</strong><ul>{bullets}</ul></li>"
+
+
 def card(fields, category):
     title, cue, action, reference = fields
     code, topic = topics()[reference[1:]] if reference.startswith("@") else (None, None)
@@ -126,8 +131,8 @@ def card(fields, category):
         raise ValueError(f"Missing review page for {title}: {target}")
     return (
         f'<article class="hy-card"><h4>{escape(title)}</h4><ul>'
-        f'<li><strong>See this → think this</strong> {escape(cue)}</li>'
-        f'<li><strong>Nursing action</strong> {escape(action)}</li></ul>'
+        f'{study_points("See this → think this", cue)}'
+        f'{study_points("Nursing action", action)}</ul>'
         f'{pictures(reference, category, code, topic)}'
         f'<p class="hy-review">{link(target, "Review the teaching")}</p></article>'
     )
