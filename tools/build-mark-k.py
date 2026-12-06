@@ -13,6 +13,8 @@ from mark_k_art import LECTURE_ICONS, TILE_COLORS, ornament_markup
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "mark-k"
 STYLES = "assets/study-reviews/mark-k.css"
+PILOT_ASSET = ROOT / "tools/mark-k-full-drive.txt"
+
 NCLEX = "https://www.ncsbn.org/publications/2026-nclex-rn-test-plan"
 THEMES = {
     "sapphire": "#88c6ff", "ruby": "#ff9aac", "emerald": "#8fe8be", "amethyst": "#dabcff",
@@ -183,8 +185,10 @@ def handout(n):
 def lesson(code, note, audio):
     number = int(code)
     overview = player(code)
+    full_video = full_player(code)
+    full_button = anchor("#full-video", "▶ Watch full lecture", "mk-button mk-watch") if full_video else ""
     watch = anchor("#watch", "▶ Watch overview", "mk-button mk-watch") if overview else ""
-    actions = watch + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
+    actions = full_button + watch + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
     intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions, emblem(code, seed="hero"))
 
     groups = []
@@ -198,12 +202,36 @@ def lesson(code, note, audio):
         steps.append(anchor(f"lecture-{number-1:02}.html", f"← Lecture {number-1}", "mk-button"))
     if number < 12:
         steps.append(anchor(f"lecture-{number+1:02}.html", f"Lecture {number+1} →", "mk-button"))
-    body = (intro + overview + visual(code, note) + '<section class="mk-panel"><h2>See this → Think this</h2>'
+    body = (intro + full_video + overview + visual(code, note) + '<section class="mk-panel"><h2>See this → Think this</h2>'
             + "".join(groups) + '</section>'
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'
             + handout(number) + f'<details class="mk-reading"><summary>Teaching and references</summary><ul>{refs}</ul></details>'
             + f'<nav class="mk-actions mk-footer" aria-label="Adjacent lectures">{"".join(steps)}</nav>')
     return frame(note["title"], note["theme"], body)
+
+
+def full_player(code):
+    if code != "01" or not PILOT_ASSET.is_file():
+        return ""
+    drive_id = PILOT_ASSET.read_text(encoding="utf8").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", drive_id):
+        raise ValueError("Invalid full lecture Drive ID")
+    direct = f"https://drive.usercontent.google.com/download?id={drive_id}&export=download&confirm=t"
+    fallback = f"https://drive.google.com/file/d/{drive_id}/view"
+    chapters = []
+    for line in (ROOT / "tools/mark-k-full-01.txt").read_text(encoding="utf8").splitlines():
+        start, title, *_ = line.split(" | ")
+        minutes, seconds = divmod(int(start), 60)
+        chapters.append(f'<li><button type="button" data-start="{int(start)}">'
+                        f'<span>{minutes}:{seconds:02}</span> {escape(title)}</button></li>')
+    return ('<section class="mk-panel mk-view" id="full-video"><h2>Full lecture video</h2>'
+            '<p>1 hr 32 min · Jump to the clinical review at 30:56.</p>'
+            f'<video controls playsinline preload="none" poster="media/lecture-01-full.webp" '
+            f'src="{escape(direct, quote=True)}" aria-label="Full Mark K lecture 1"></video>'
+            f'<p>{anchor(fallback, "Open in Google Drive", "mk-button")}</p>'
+            '<details class="mk-reading"><summary>Jump to a chapter</summary>'
+            f'<ol class="mk-chapters">{"".join(chapters)}</ol></details>'
+            '<script src="../assets/study-reviews/mark-k-chapters.js" defer></script></section>')
 
 
 def player(code):
@@ -231,6 +259,8 @@ def index(notes):
                 f'<a class="mk-tile-watch" href="{target}#watch" aria-label="Watch lecture {int(code)} overview" data-player>'
                 '▶ Watch overview</a>' if (DEST / f"media/lecture-{code}.mp4").is_file() else ""
             )
+            if code == "01" and PILOT_ASSET.is_file():
+                watch += anchor(f"{target}#full-video", "▶ Full lecture video", "mk-tile-watch mk-full")
             links.append(f'<li data-theme="{note["theme"]}"><a class="mk-tile-notes" href="{target}">'
                          f'{emblem(code, size=54, seed="index")}<span class="mk-number">Lecture {int(code)}</span>'
                          f'<strong>{escape(note["title"])}</strong></a>{watch}</li>')
