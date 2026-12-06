@@ -24,6 +24,7 @@ ICONS = {
     "sugar": '<path d="m48 16 27 16v29L48 78 21 61V32Z"/><path d="M21 32l27 16 27-16M48 48v30" fill="none"/>',
     "cell": '<circle cx="48" cy="48" r="32"/><path d="M29 45c-4-11 12-18 18-8 4-14 24-8 22 4 11 6 2 24-10 20-9 12-26 3-22-7Z"/><path d="M23 55h3m44 8h3m-48-30h3" fill="none"/>',
     "uterus": '<path d="M31 37Q18 19 10 33m55 4Q78 19 86 33M30 34q18-10 36 0v16q-2 16-14 21v10h-8V71Q32 66 30 50Z"/><circle cx="10" cy="33" r="5"/><circle cx="86" cy="33" r="5"/>',
+    "placenta": '<path d="M13 46C9 15 42 11 64 19c20 7 25 24 14 39-10 14-36 14-52 5-7-4-11-10-13-17Z"/><path d="M53 41c0 17 12 19 9 31-2 7-11 7-17 13M53 41 28 31m25 10-19 15m19-15 18-14m-18 14 20 13" fill="none"/>',
     "newborn": '<circle cx="48" cy="27" r="13"/><path d="M20 47 48 37l28 10-6 27q-22 19-44 0Z"/><path d="m23 50 43 27m9-26L34 82" fill="none"/>',
     "clock": '<circle cx="48" cy="48" r="31"/><path d="M48 26v22l16 11M48 18v5m0 50v5M17 48h5m52 0h5" fill="none"/>',
     "monitor": '<rect x="12" y="18" width="72" height="61" rx="10"/><path d="M20 56q12-2 17-14t17 0q5 12 22 14M20 63h56" fill="none"/>',
@@ -33,7 +34,7 @@ LECTURE_ICONS = {
     "01": ("drop","lungs","vial"), "02": ("lungs","pulse","brain"), "03": ("shock","heart","chart"),
     "04": ("cane","crutch","walker"), "05": ("sugar","ketone","fluid"), "06": ("shield","syringe","kidney"),
     "07": ("thermometer","thyroid","fluid"), "08": ("pulse","sugar","cell"), "09": ("thermometer","brain","cell"),
-    "10": ("uterus","newborn","vial","clock"), "11": ("monitor","pulse","heart"), "12": ("shock","handoff","chart"),
+    "10": ("uterus","newborn","placenta","clock"), "11": ("monitor","pulse","heart"), "12": ("shock","handoff","chart"),
 }
 
 
