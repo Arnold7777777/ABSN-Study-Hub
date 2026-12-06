@@ -179,6 +179,9 @@ def update(page, code):
     shortcut = '<a class="hy-jump" href="#need-to-know">Need to Know guides ↓</a>'
     if shortcut not in page:
         page = page.replace("</h1>", "</h1>" + shortcut, 1)
+    mark_k = '<a class="hy-jump hy-jump-secondary" href="mark-k/index.html">Mark K</a>'
+    if mark_k not in page:
+        page = page.replace(shortcut, shortcut + mark_k, 1)
     if ASSETS not in page:
         page = page.replace("</head>", "\n" + ASSETS + "</head>", 1)
     return page
