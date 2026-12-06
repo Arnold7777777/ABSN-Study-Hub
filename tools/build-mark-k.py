@@ -5,7 +5,6 @@ from pathlib import Path
 import sys
 import subprocess
 import argparse
-import json
 import re
 
 from high_yield_guides import final_guide, topics
@@ -169,7 +168,7 @@ def handout(n):
     return f'<details class="mk-reading"><summary>Simple Nursing handout</summary>{use}</details>'
 
 
-def lesson(code, note, audio, media):
+def lesson(code, note, audio):
     number = int(code)
     actions = anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Original lecture audio", "mk-button")
     intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions)
@@ -184,7 +183,7 @@ def lesson(code, note, audio, media):
         steps.append(anchor(f"lecture-{number-1:02}.html", f"← Lecture {number-1}", "mk-button"))
     if number < 12:
         steps.append(anchor(f"lecture-{number+1:02}.html", f"Lecture {number+1} →", "mk-button"))
-    overview = player(media)
+    overview = player(code)
     body = (intro + overview + visual(code, note) + '<section class="mk-panel"><h2>See this → Think this</h2>'
             + "".join(groups) + '</section>'
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'
@@ -193,13 +192,17 @@ def lesson(code, note, audio, media):
     return frame(note["title"], note["theme"], body)
 
 
-def player(media):
-    if not media:
+def player(code):
+    url = f"media/lecture-{code}.mp4"
+    poster = f"media/lecture-{code}.webp"
+    if not (DEST / url).is_file():
         return ""
-    url = escape(media["video"], quote=True)
-    return ('<section class="mk-panel mk-view" id="watch"><h2>Animated audio overview</h2>'
-            f'<video controls playsinline preload="metadata" src="{url}" aria-label="Animated lecture overview"></video>'
-            f'<p>{anchor(media["video"], "Open the video directly", "mk-button")}</p></section>')
+    if not (DEST / poster).is_file():
+        raise FileNotFoundError(DEST / poster)
+    return ('<section class="mk-panel mk-view" id="watch"><h2>Animated overview</h2>'
+            '<p>Two timed highlights with cleaned lecture audio.</p>'
+            f'<video controls playsinline preload="none" poster="{poster}" src="{url}" aria-label="Animated lecture overview"></video>'
+            f'<p>{anchor(url, "Open the video directly", "mk-button")}</p></section>')
 
 
 def index(notes):
@@ -216,7 +219,7 @@ def index(notes):
     # nav.absn-back bar that wire-back-links.py adds carries the Study Hub button on every page.
     actions = anchor("../nclex-prep.html#audio", "All original recordings", "mk-button")
     return frame("Lecture study guides", "sapphire",
-                 header("NCLEX review · 12 lectures", "Mark K", "Choose a lecture for quick notes, a visual cue and the original recording.", actions) + "".join(blocks))
+                 header("NCLEX review · 12 lectures", "Mark K", "Choose a lecture for quick notes, a visual cue and a short video overview.", actions) + "".join(blocks))
 
 
 def main():
@@ -225,11 +228,9 @@ def main():
     args = parser.parse_args()
     notes = load_notes()
     audio = audio_links()
-    media_file = ROOT / "tools/mark-k-media.json"
-    media = json.loads(media_file.read_text(encoding="utf-8")) if media_file.is_file() else {}
     output = {DEST / "index.html": index(notes)}
     for code, note in notes.items():
-        output[DEST / f"lecture-{code}.html"] = lesson(code, note, audio[code], media.get(code))
+        output[DEST / f"lecture-{code}.html"] = lesson(code, note, audio[code])
         output[DEST / "visuals" / f"lecture-{code}.svg"] = svg_art(note)
     stale = []
     for path, value in output.items():
