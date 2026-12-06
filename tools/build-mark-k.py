@@ -2,12 +2,13 @@
 
 from html import escape
 from pathlib import Path
-import sys
-import subprocess
 import argparse
+import subprocess
+import sys
 import re
 
 from high_yield_guides import final_guide, topics
+from mark_k_art import LECTURE_ICONS, TILE_COLORS, ornament_markup
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "mark-k"
@@ -18,7 +19,6 @@ THEMES = {
     "teal": "#82e9e3", "garnet": "#ffa987", "topaz": "#ffd58a", "violet": "#c7acff",
     "raspberry": "#ffa6d4", "aquamarine": "#8be8da", "tanzanite": "#acbdff", "peridot": "#cee896",
 }
-ICONS = ("◈", "✦", "◆", "◇")
 MATCHES = {
     3: "235-m9-tetralogy-of-fallot",
     5: "258-m06-dka-and-hhs",
@@ -103,8 +103,8 @@ def frame(title, theme, content):
 """
 
 
-def header(kicker, title, lead, actions):
-    return (f'<header class="mk-hero"><p class="mk-kicker">{escape(kicker)}</p>'
+def header(kicker, title, lead, actions, artwork=""):
+    return (f'<header class="mk-hero">{artwork}<p class="mk-kicker">{escape(kicker)}</p>'
             f'<h1>{escape(title)}</h1><p class="mk-lead">{escape(lead)}</p>'
             f'<nav class="mk-actions" aria-label="Page navigation">{actions}</nav></header>')
 
@@ -112,35 +112,47 @@ def header(kicker, title, lead, actions):
 def cue_pairs(note):
     title, *items = note["visual"]
     pairs = [item.split(" · ", 1) for item in items]
-    if not 3 <= len(pairs) <= len(ICONS) or any(len(pair) != 2 for pair in pairs):
+    if not 3 <= len(pairs) <= len(TILE_COLORS) or any(len(pair) != 2 for pair in pairs):
         raise ValueError(note["title"])
     return title, pairs
 
 
-def svg_art(note):
+def svg_art(code, note):
     title, pairs = cue_pairs(note)
     color = THEMES[note["theme"]]
-    height = 102 + 100 * len(pairs)
+    height = 112 + 112 * len(pairs)
     groups = []
     for i, (label, meaning) in enumerate(pairs):
-        y = 86 + i * 100
+        y = 98 + i * 112
+        tile = TILE_COLORS[i]
+        icon = ornament_markup(44, y+9, f"chart-{i}", LECTURE_ICONS[code][i], tile, 78)
         groups.append(
-            f'<rect x="35" y="{y}" width="810" height="83" rx="15" fill="#17263a" stroke="{color}" stroke-opacity=".48"/>'
-            f'<circle cx="83" cy="{y+41}" r="26" fill="{color}" fill-opacity=".19"/>'
-            f'<text x="83" y="{y+49}" text-anchor="middle" fill="{color}" font-size="25">{ICONS[i]}</text>'
-            f'<text x="124" y="{y+33}" fill="{color}" font-size="24" font-weight="700">{escape(label)}</text>'
-            f'<text x="124" y="{y+63}" fill="#fff6e9" font-size="21">{escape(meaning)}</text>'
+            f'<rect x="28" y="{y}" width="824" height="98" rx="15" fill="#15263a" stroke="{tile}" stroke-opacity=".7"/>'
+            f'<path d="M31 {y+15}v68" stroke="{tile}" stroke-width="4"/>{icon}'
+            f'<text x="139" y="{y+40}" fill="{tile}" font-size="25" font-weight="700">{escape(label)}</text>'
+            f'<text x="139" y="{y+73}" fill="#fff6e9" font-size="22">{escape(meaning)}</text>'
         )
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="880" height="{height}" viewBox="0 0 880 {height}" role="img" aria-labelledby="title">'
-            f'<title id="title">{escape(title)}</title><rect width="880" height="{height}" rx="23" fill="#10192b"/>'
-            f'<path d="M35 23H845" stroke="{color}" stroke-width="3"/>'
-            f'<g font-family="Segoe UI,Arial,sans-serif"><text x="35" y="61" fill="#fff6e9" font-family="Georgia,serif" font-size="31">{escape(title)}</text>'
-            + "".join(groups) + '</g></svg>\n')
+    border = '<defs><pattern id="mosaic" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M0 21 21 0 42 21 21 42Z" fill="#26364d" stroke="#c79e5d" stroke-opacity=".42"/><circle cx="21" cy="21" r="5" fill="#a56192" opacity=".8"/></pattern></defs>'
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="880" height="{height}" viewBox="0 0 880 {height}" role="img" aria-labelledby="title">'
+        f'<title id="title">{escape(title)}</title>{border}<rect width="880" height="{height}" rx="23" fill="#0a1525"/>'
+        f'<rect x="9" y="9" width="862" height="{height-18}" rx="17" fill="url(#mosaic)" stroke="#ceac64"/>'
+        f'<rect x="25" y="20" width="830" height="67" rx="16" fill="#101b30" stroke="{color}"/>'
+        f'<g font-family="Segoe UI,Arial,sans-serif"><text x="45" y="64" fill="#fff2d5" font-family="Georgia,serif" font-size="32">{escape(title)}</text>'
+        + "".join(groups) + '</g></svg>\n'
+    )
+
+
+def emblem(code, index=0, size=96, seed="emblem"):
+    accent = TILE_COLORS[index]
+    icon = LECTURE_ICONS[code][index]
+    art = ornament_markup(0, 0, f"{seed}-{code}-{index}", icon, accent)
+    return f'<svg class="mk-emblem" viewBox="0 0 96 96" width="{size}" height="{size}" aria-hidden="true" focusable="false">{art}</svg>'
 
 
 def visual(code, note):
     name, pairs = cue_pairs(note)
-    tiles = "".join(f'<li><span class="mk-glyph" aria-hidden="true">{ICONS[i]}</span>'
+    tiles = "".join(f'<li>{emblem(code, i, 66, "cue")}'
                     f'<strong>{escape(label)}</strong><span>{escape(meaning)}</span></li>'
                     for i, (label, meaning) in enumerate(pairs))
     return (f'<figure class="mk-visual" id="visual"><figcaption><h2>{escape(name)}</h2></figcaption>'
@@ -170,8 +182,11 @@ def handout(n):
 
 def lesson(code, note, audio):
     number = int(code)
-    actions = anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Original lecture audio", "mk-button")
-    intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions)
+    overview = player(code)
+    watch = anchor("#watch", "▶ Watch overview", "mk-button mk-watch") if overview else ""
+    actions = watch + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
+    intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions, emblem(code, seed="hero"))
+
     groups = []
     for heading, points in note["groups"]:
         bullets = "".join(f"<li>{escape(point)}</li>" for point in points)
@@ -183,7 +198,6 @@ def lesson(code, note, audio):
         steps.append(anchor(f"lecture-{number-1:02}.html", f"← Lecture {number-1}", "mk-button"))
     if number < 12:
         steps.append(anchor(f"lecture-{number+1:02}.html", f"Lecture {number+1} →", "mk-button"))
-    overview = player(code)
     body = (intro + overview + visual(code, note) + '<section class="mk-panel"><h2>See this → Think this</h2>'
             + "".join(groups) + '</section>'
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'
@@ -212,14 +226,18 @@ def index(notes):
         links = []
         for code in numbers:
             note = notes[code]
-            links.append(f'<li data-theme="{note["theme"]}"><a href="lecture-{code}.html"><span>Lecture {int(code)}</span>'
-                         f'<strong>{escape(note["title"])}</strong><span class="mk-arrow" aria-hidden="true">↗</span></a></li>')
+            target = f"lecture-{code}.html"
+            watch = (
+                f'<a class="mk-tile-watch" href="{target}#watch" aria-label="Watch lecture {int(code)} overview" data-player>'
+                '▶ Watch overview</a>' if (DEST / f"media/lecture-{code}.mp4").is_file() else ""
+            )
+            links.append(f'<li data-theme="{note["theme"]}"><a class="mk-tile-notes" href="{target}">'
+                         f'{emblem(code, size=54, seed="index")}<span class="mk-number">Lecture {int(code)}</span>'
+                         f'<strong>{escape(note["title"])}</strong></a>{watch}</li>')
         blocks.append(f'<section class="mk-panel"><h2>{name}</h2><ul class="mk-lectures">{"".join(links)}</ul></section>')
-    # No home-made "Study Hub" button (Caroline, 6 Dec: "this one is confusing"): the standard
-    # nav.absn-back bar that wire-back-links.py adds carries the Study Hub button on every page.
-    actions = anchor("../nclex-prep.html#audio", "All original recordings", "mk-button")
+    actions = anchor("#lectures", "▶ Find a video", "mk-button mk-watch") + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
     return frame("Lecture study guides", "sapphire",
-                 header("NCLEX review · 12 lectures", "Mark K", "Choose a lecture for quick notes, a visual cue and a short video overview.", actions) + "".join(blocks))
+                 header("NCLEX review · 12 lectures", "Mark K", "Watch a short overview or open the notes for any lecture.", actions) + '<div id="lectures">' + "".join(blocks) + "</div>")
 
 
 def main():
@@ -231,7 +249,7 @@ def main():
     output = {DEST / "index.html": index(notes)}
     for code, note in notes.items():
         output[DEST / f"lecture-{code}.html"] = lesson(code, note, audio[code])
-        output[DEST / "visuals" / f"lecture-{code}.svg"] = svg_art(note)
+        output[DEST / "visuals" / f"lecture-{code}.svg"] = svg_art(code, note)
     stale = []
     for path, value in output.items():
         if path.is_file() and site_chrome_free(path.read_text(encoding="utf-8")) == value:
