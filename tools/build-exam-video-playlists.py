@@ -217,6 +217,7 @@ PROVIDER_TOPIC_SUMMARIES = {
 
 
 def render_provider_index(collections):
+    nclex = json.loads((ROOT / "tools/osmosis-nclex-playlists.json").read_text(encoding="utf-8"))
     by_key = {collection["key"]: collection for collection in collections}
     sections = []
     for course, course_title in PROVIDER_COURSES.items():
@@ -241,6 +242,8 @@ def render_provider_index(collections):
                 if key in entries:
                     count = len(entries[key]["tracks"])
                     links.append(f'<a href="{e(playlist)}.html#{e(key)}">{e(label)} ({count})</a>')
+            if key in nclex.get(code, {}).get("exams", {}):
+                links.append(f'<a href="osmosis-nclex-playlists.html#{code}-{key}">Osmosis NCLEX short list</a>')
             if course == "235" and key == "exam3":
                 links.append(
                     '<a href="https://www.youtube.com/watch?v=sqk9ZuYLEDE">'
@@ -277,6 +280,7 @@ def render_provider_index(collections):
     <p><a href="index.html">Study Hub</a> · <a href="lecture-library.html">Lecture Library</a></p>
     <h1>Osmosis and Simple Nursing exam playlists</h1>
     <p>See what each exam covers and open its playlists. Numbers show how many videos are in each list.</p>
+    <p><a href="osmosis-nclex-playlists.html">High-yield Osmosis NCLEX playlists</a></p>
     <nav class="exam-picker" aria-label="Choose a course">{picker}</nav>
   </header>
   {chr(10).join(sections)}
