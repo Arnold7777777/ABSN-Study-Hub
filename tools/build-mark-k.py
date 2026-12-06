@@ -2,6 +2,8 @@
 
 from html import escape
 from pathlib import Path
+import sys
+import subprocess
 import argparse
 import json
 import re
@@ -69,6 +71,18 @@ def audio_links():
     if set(links) != {f"{number:02}" for number in range(1, 13)}:
         raise ValueError("Cannot resolve all 12 existing audio links.")
     return links
+
+
+CHROME = [re.compile(r'\n?<nav\b[^>]*\bclass="absn-back (?:top|bottom)"[^>]*>.*?</nav>', re.S),
+          re.compile(r'<style\b[^>]*\bid="absnBackCss"[^>]*>.*?</style>\n?', re.S),
+          re.compile(r'\n?<script\b[^>]*\bsrc="(?:\.\./)?absn-(?:top|hidebar)\.js"[^>]*></script>', re.S)]
+
+
+def site_chrome_free(text):
+    """The page as this tool wrote it, before wire-back-links.py / wire-top-arrow.py added their parts."""
+    for rx in CHROME:
+        text = rx.sub("", text)
+    return text
 
 
 def anchor(url, label, cls=""):
@@ -198,7 +212,9 @@ def index(notes):
             links.append(f'<li data-theme="{note["theme"]}"><a href="lecture-{code}.html"><span>Lecture {int(code)}</span>'
                          f'<strong>{escape(note["title"])}</strong><span class="mk-arrow" aria-hidden="true">↗</span></a></li>')
         blocks.append(f'<section class="mk-panel"><h2>{name}</h2><ul class="mk-lectures">{"".join(links)}</ul></section>')
-    actions = anchor("../index.html", "Study Hub", "mk-button") + anchor("../nclex-prep.html#audio", "All original recordings", "mk-button")
+    # No home-made "Study Hub" button (Caroline, 6 Dec: "this one is confusing"): the standard
+    # nav.absn-back bar that wire-back-links.py adds carries the Study Hub button on every page.
+    actions = anchor("../nclex-prep.html#audio", "All original recordings", "mk-button")
     return frame("Lecture study guides", "sapphire",
                  header("NCLEX review · 12 lectures", "Mark K", "Choose a lecture for quick notes, a visual cue and the original recording.", actions) + "".join(blocks))
 
@@ -217,12 +233,18 @@ def main():
         output[DEST / "visuals" / f"lecture-{code}.svg"] = svg_art(note)
     stale = []
     for path, value in output.items():
-        if path.is_file() and path.read_text(encoding="utf-8") == value:
+        if path.is_file() and site_chrome_free(path.read_text(encoding="utf-8")) == value:
             continue
         stale.append(path.name)
         if not args.check:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(value, encoding="utf-8", newline="\n")
+    if stale and not args.check:
+        # Every page carries the standard Study Hub bar and the up arrow (Caroline, 6 Dec). The
+        # site's own tools add them; --check above compares with them stripped back out.
+        for tool in ("tools/wire-back-links.py", "tools/wire-top-arrow.py"):
+            subprocess.run([sys.executable, str(ROOT / tool), "--only", "mark-k/"], cwd=ROOT, check=True,
+                           stdout=subprocess.DEVNULL)
     print(f"{len(output)} Mark K artifacts · {len(stale)} {'stale' if args.check else 'updated'}.")
     return int(args.check and bool(stale))
 

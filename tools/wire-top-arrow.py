@@ -56,7 +56,8 @@ def main():
         path = os.path.join(ROOT, rel)
         with open(path, encoding='utf-8', errors='surrogateescape') as f:
             s = f.read()
-        if needs(rel, s):
+        only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''
+        if needs(rel, s) and rel.startswith(only):     # --only DIR/ limits it to one folder
             todo.append((rel, path, s))
     if mode in ('--check', '--list'):
         for rel, _, _ in todo:

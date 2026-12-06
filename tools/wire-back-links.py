@@ -38,6 +38,9 @@ NEW_TAB_PAGES = set(json.load(open(os.path.join(ROOT, 'tools', 'new-tab-backlink
 os.chdir(ROOT)
 CHECK = '--check' in sys.argv
 LIST = '--list' in sys.argv
+# --only DIR/ : still read the whole site to pick each page's parent, but write only pages under DIR/
+# (build-mark-k.py uses it so a rebuild of its pages never reshuffles other pages' bars).
+ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else ''
 
 SKIP_DIRS = ('tools/', '.infographic-backups/', 'node_modules/', 'slides/', 'files/')
 MODULE = [  # (page pattern, its course page)
@@ -326,6 +329,8 @@ def main():
             if end < 0:
                 end = len(s)
             s = s[:end].rstrip('\n') + bot + '\n' + s[end:]
+        if ONLY and not f.startswith(ONLY):
+            continue
         if s != old:
             stale += 1
             if not CHECK:

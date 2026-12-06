@@ -313,6 +313,13 @@ lectures). Don't search for them again. `lectures.html` and the Module 11 and 12
   `lecture-library.html`, `index.html` and `files/NUR-Lecture-Library.xlsx` from it and `git checkout` the rest.
 - **Every playlist page has the Study Hub bar and the up arrow** (Caroline, 6 Dec). The playlist generators drop both: run
   `wire-back-links.py` and `wire-top-arrow.py` after them.
+- **Every page Codex builds gets the standard Study Hub bar and the up arrow - never a home-made "Study Hub" button**
+  (Caroline, 6 Dec, about `mark-k/index.html`: "fix this so it has the up arrow ... make the study hub button in the usual
+  style since this one is confusing"). The usual style is the `nav.absn-back` bar (🏠 Study Hub plus the parent guide, top and
+  bottom of the page) from `tools/wire-back-links.py`, and the purple ⬆ button from `absn-top.js` via `tools/wire-top-arrow.py`.
+  A generator that writes pages must not draw its own Study Hub link; it runs those two tools on its own folder after writing
+  (`--only <folder>/`, so other pages' bars are not reshuffled) and strips their parts back out before its `--check` compares,
+  as `tools/build-mark-k.py` does. Check a new page at 390px for both before publishing.
 
 ## Image tooling: install it, don't assume it is missing
 
