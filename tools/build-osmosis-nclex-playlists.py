@@ -46,7 +46,7 @@ def pick(source, entries, reference=None):
 
 def m3u(title, tracks):
     return "#EXTM3U\n" + f"#PLAYLIST:{title}\n" + "".join(
-        f"#EXTINF:{seconds},{name}\n{options}{url}\n"
+        f"#EXTINF:{seconds},{display_title(name)}\n{options}{url}\n"
         for seconds, name, options, url in tracks
     )
 
@@ -58,7 +58,7 @@ def xspf(title, tracks):
     for seconds, name, options, url in tracks:
         track = ET.SubElement(listing, "track")
         ET.SubElement(track, "location").text = url
-        ET.SubElement(track, "title").text = name
+        ET.SubElement(track, "title").text = display_title(name)
         if seconds > 0:
             ET.SubElement(track, "duration").text = str(seconds * 1000)
         if options:
