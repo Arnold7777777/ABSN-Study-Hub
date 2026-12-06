@@ -13,7 +13,24 @@ from mark_k_art import LECTURE_ICONS, TILE_COLORS, ornament_markup
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "mark-k"
 STYLES = "assets/study-reviews/mark-k.css"
-PILOT_ASSET = ROOT / "tools/mark-k-full-drive.txt"
+def load_full_videos():
+    videos = {}
+    for line in (ROOT / "tools/mark-k-full-drive.txt").read_text(encoding="utf8").splitlines():
+        code, duration, drive_id = line.split(" | ")
+        if code in videos or not re.fullmatch(r"[A-Za-z0-9_-]+", drive_id):
+            raise ValueError(f"Invalid full lecture {code}")
+        videos[code] = (float(duration), drive_id)
+    return videos
+
+
+FULL_LENGTH = load_full_videos()
+
+
+def duration_label(seconds):
+    hours, remainder = divmod(int(seconds), 3600)
+    minutes = remainder // 60
+    return f"{hours} hr {minutes} min" if hours else f"{minutes} min"
+
 
 NCLEX = "https://www.ncsbn.org/publications/2026-nclex-rn-test-plan"
 THEMES = {
@@ -211,27 +228,43 @@ def lesson(code, note, audio):
 
 
 def full_player(code):
-    if code != "01" or not PILOT_ASSET.is_file():
+    if code not in FULL_LENGTH:
         return ""
-    drive_id = PILOT_ASSET.read_text(encoding="utf8").strip()
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", drive_id):
-        raise ValueError("Invalid full lecture Drive ID")
+    duration, drive_id = FULL_LENGTH[code]
+    poster = f"media/lecture-{code}-full.webp"
+    if not (DEST / poster).is_file():
+        raise FileNotFoundError(DEST / poster)
     direct = f"https://drive.usercontent.google.com/download?id={drive_id}&export=download&confirm=t"
     fallback = f"https://drive.google.com/file/d/{drive_id}/view"
     chapters = []
-    for line in (ROOT / "tools/mark-k-full-01.txt").read_text(encoding="utf8").splitlines():
+    for line in (ROOT / f"tools/mark-k-full-{code}.txt").read_text(encoding="utf8").splitlines():
         start, title, *_ = line.split(" | ")
         minutes, seconds = divmod(int(start), 60)
-        chapters.append(f'<li><button type="button" data-start="{int(start)}">'
+        chapters.append(f'<li><button type="button" data-start="{int(start)}" disabled>'
                         f'<span>{minutes}:{seconds:02}</span> {escape(title)}</button></li>')
+    policy_links = (
+        '<p>Current guidance · ' + anchor("https://ncsbn.org/delegation", "Delegation") + ' · '
+        + anchor("https://www.nclex.com/faqs.page", "NCLEX format and scoring") + '</p>'
+        if code == "12" else ""
+    )
+    if code == "09":
+        policy_links = '<p>' + anchor("https://www.fda.gov/drugs/drug-safety-communications/fda-removes-risk-evaluation-and-mitigation-strategy-rems-program-antipsychotic-drug-clozapine", "FDA · Current clozapine monitoring guidance") + '</p>'
+    if code == "05":
+        policy_links = '<p>' + anchor("https://diabetesjournals.org/care/article/47/8/1257/156750/Hyperglycemic-Crises-in-Adults-With-Diabetes-A", "ADA · DKA and HHS consensus report") + '</p>'
     return ('<section class="mk-panel mk-view" id="full-video"><h2>Full lecture video</h2>'
-            '<p>1 hr 32 min · Jump to the clinical review at 30:56.</p>'
-            f'<video controls playsinline preload="none" poster="media/lecture-01-full.webp" '
-            f'src="{escape(direct, quote=True)}" aria-label="Full Mark K lecture 1"></video>'
-            f'<p>{anchor(fallback, "Open in Google Drive", "mk-button")}</p>'
-            '<details class="mk-reading"><summary>Jump to a chapter</summary>'
+            f'<p>{duration_label(duration)} · Full recording with timed slides.</p>'
+            '<div class="mk-actions">'
+            + anchor(fallback, "▶ Watch in Google Drive", "mk-button mk-watch")
+            + anchor(direct, "↓ Download MP4", "mk-button") + '</div>'
+            '<details class="mk-reading mk-offline"><summary>Play a downloaded video with chapter jumps</summary>'
+            '<p>Choose this lecture’s MP4 from your device.</p>'
+            '<label class="mk-video-file">Choose video <input type="file" accept="video/mp4,.mp4"></label>'
+            f'<video controls playsinline preload="metadata" hidden poster="{poster}" '
+            f'aria-label="Full Mark K lecture {int(code)}"></video>'
             f'<ol class="mk-chapters">{"".join(chapters)}</ol></details>'
+            + policy_links +
             '<script src="../assets/study-reviews/mark-k-chapters.js" defer></script></section>')
+
 
 
 def player(code):
@@ -259,15 +292,24 @@ def index(notes):
                 f'<a class="mk-tile-watch" href="{target}#watch" aria-label="Watch lecture {int(code)} overview" data-player>'
                 '▶ Watch overview</a>' if (DEST / f"media/lecture-{code}.mp4").is_file() else ""
             )
-            if code == "01" and PILOT_ASSET.is_file():
+            if code in FULL_LENGTH:
                 watch += anchor(f"{target}#full-video", "▶ Full lecture video", "mk-tile-watch mk-full")
             links.append(f'<li data-theme="{note["theme"]}"><a class="mk-tile-notes" href="{target}">'
                          f'{emblem(code, size=54, seed="index")}<span class="mk-number">Lecture {int(code)}</span>'
                          f'<strong>{escape(note["title"])}</strong></a>{watch}</li>')
         blocks.append(f'<section class="mk-panel"><h2>{name}</h2><ul class="mk-lectures">{"".join(links)}</ul></section>')
-    actions = anchor("#lectures", "▶ Find a video", "mk-button mk-watch") + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
+    full_links = []
+    for code, (duration, _) in sorted(FULL_LENGTH.items()):
+        label = f'{int(code)}. {notes[code]["title"]} · {duration_label(duration)}'
+        full_links.append(f'<li>{anchor(f"lecture-{code}.html#full-video", label, "mk-button")}</li>')
+    library = (
+        '<section class="mk-panel mk-view" id="full-lectures"><h2>Full lecture videos</h2>'
+        f'<ol class="mk-library">{"".join(full_links)}</ol></section>'
+        if full_links else ""
+    )
+    actions = anchor("#full-lectures", "▶ Full lecture videos", "mk-button mk-watch") + anchor("#lectures", "Short overviews and notes", "mk-button") + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
     return frame("Lecture study guides", "sapphire",
-                 header("NCLEX review · 12 lectures", "Mark K", "Watch a short overview or open the notes for any lecture.", actions) + '<div id="lectures">' + "".join(blocks) + "</div>")
+                 header("NCLEX review · 12 lectures", "Mark K", "Choose a full lecture, short overview, or study guide.", actions) + library + '<div id="lectures">' + "".join(blocks) + "</div>")
 
 
 def main():

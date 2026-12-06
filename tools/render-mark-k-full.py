@@ -48,7 +48,11 @@ def emblem(draw, icon, accent, shade, tint, lift):
         for dy in (-15, 4, 23):
             draw.line((cx - 21, cy + dy, cx + 7, cy + dy), fill="#f2c875", width=4)
         return
-    ids = {"drop": "05", "brain": "02", "chart": "12", "monitor": "11", "pulse": "03", "handoff": "12", "heart": "07"}
+    ids = {"drop": "05", "brain": "02", "chart": "12", "monitor": "11", "pulse": "03", "handoff": "12", "heart": "07",
+           "shield": "09", "crutch": "06", "cane": "04", "walker": "10",
+           "sugar": "08", "ketone": "08", "fluid": "05", "syringe": "09",
+           "thyroid": "01", "newborn": "10", "clock": "11", "thermometer": "04",
+           "placenta": "05", "uterus": "10"}
     for path in ICON_PATHS[ids[icon]]:
         points = [(cx + (x - 40) * 1.95, cy + (y - 45) * 1.95) for x, y in path]
         if path[0] == path[-1]:
@@ -58,7 +62,7 @@ def emblem(draw, icon, accent, shade, tint, lift):
 
 def slide(base, faces, chapter, step, count, lift, code):
     start, title, icon, cues = chapter
-    accent, shade, tint = PALETTES[step % len(PALETTES)]
+    accent, shade, tint = PALETTES[(step + int(code) - 1) % len(PALETTES)]
     frame = base.copy()
     draw = ImageDraw.Draw(frame)
     draw.rounded_rectangle((46, 55, 614, 474), 22, fill="#101624", outline=accent, width=2)
@@ -100,7 +104,10 @@ def render(args):
         "title": font(fonts, "georgiab.ttf", 45),
         "cue": font(fonts, "segoeui.ttf", 29),
     }
-    art_name = "mark-k-neuro.webp" if args.lecture == "12" else "mark-k-cardiopulmonary.webp"
+    art_name = {
+        "04": "mark-k-neuro.webp", "07": "mark-k-neuro.webp", "09": "mark-k-neuro.webp",
+        "10": "mark-k-maternal.webp", "11": "mark-k-maternal.webp", "12": "mark-k-neuro.webp",
+    }.get(args.lecture, "mark-k-cardiopulmonary.webp")
     with Image.open(ROOT / "assets/study-reviews" / art_name) as art:
         base = ImageOps.fit(art.convert("RGB"), SIZE)
     base = Image.blend(base, Image.new("RGB", SIZE, "#071221"), .32)
@@ -127,7 +134,7 @@ def render(args):
             "-f", "ffmetadata", "-i", chapters_file, "-map", "0:v:0", "-map", "1:a:0",
             "-map_metadata", "2", "-map_chapters", "2", "-t", str(args.duration),
             "-vf", "fps=2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-            "-g", "60", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "40k", "-ar", "24000",
+            "-g", "60", "-threads:v", "3", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "40k", "-ar", "24000",
             "-af", "aresample=96000,alimiter=limit=0.72:attack=5:release=75:level=false:latency=1,aresample=24000,volume=-3.4dB",
             "-movflags", "+faststart", args.output,
         ])
@@ -138,6 +145,6 @@ if __name__ == "__main__":
     parser.add_argument("--ffmpeg", type=Path, required=True)
     parser.add_argument("--audio", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--lecture", choices=("01", "12"), default="01")
+    parser.add_argument("--lecture", choices=[f"{number:02}" for number in range(1, 13)], default="01")
     parser.add_argument("--duration", type=float, default=5541.29)
     render(parser.parse_args())
