@@ -126,7 +126,7 @@ which is why the Zoom Backup rows survived while the buttons beside them did not
 ## The Lecture Library workbook: she edits it, so start from the live copy
 
 The "NUR Lecture Library" Google Sheet
-(`1IYLOk3n90wNq_SiBJqS0Dr4S5H3mOdK8RRhoci9EGhk` since 2 Dec; older copies are retired; the site links `lecture-library-sheet.html`, which
+(`1Jdn7vVCfwo3RzqCf03DAAXD4ylba8SC1-_rvl4zUR5M` since 6 Dec; older copies are retired; the site links `lecture-library-sheet.html`, which
 redirects to the current id) is hers,
 and she edits it by hand between sessions — adding chapter numbers, deleting notes
 and columns she doesn't want.
@@ -286,6 +286,33 @@ the row (`wb/addtr.py` links transcripts and lists the rows still marked as gues
 
 **Simmons recorded nothing for NUR 258 Weeks 11 and 12** (Caroline, 24 Nov: she sent her students Halecka's
 lectures). Don't search for them again. `lectures.html` and the Module 11 and 12 pages carry a `simmons-note` saying so.
+
+## Google Drive and the Lecture Library (Caroline, 6 Dec)
+
+- **Mark Klimek has his own tab and folder.** All 24 recordings (12 full NCLEX review lectures, 12 short topic clips A–L) sit
+  in `Nursing School Videos/Mark Klimek (NCLEX review)` (`1rlw3KSCZGWohF63elAt9g9ClCvwG7JXi`), named
+  `NCLEX_Klimek_LectureNN_<Topic> (full).mp3` and `NCLEX_Klimek_<Letter>_<Topic>.mp3`. The workbook's "Mark Klimek" tab
+  lists them (Set, #, Topic, Recording, Pairs with, Notes); its colours are amber (heading 3D2600, rows 7A4E00/5E3C00, tab and
+  button 7A4E00). Klimek rows never go on a course's Review videos tab; Study by Exam keeps its per-course rows and their
+  "Original location" points at the Klimek tab. `lecture-library.html` shows them in their own section (`#klimek`).
+  Lectures 004, 008, 011 and 012 are copy-protected uploads: Drive refused the copy, so the tab links the originals in Review
+  Materials until Caroline copies them in herself.
+- **No Sort me button** (6 Dec: "get rid of the sort me button"). START HERE's buttons are NUR234 · NUR235 · NUR258 · NUR198 ·
+  NUR175 / NUR125 · Pharm · Mark Klimek · Playlists · START HERE, and row 2 of every tab ends with the Mark Klimek button where
+  Sort me used to be. The Sort me tab itself is still there.
+- **One live Sheet.** The live NUR Lecture Library is `1Jdn7vVCfwo3RzqCf03DAAXD4ylba8SC1-_rvl4zUR5M` (6 Dec), in the NUR 258
+  folder; `lecture-library-sheet.html` redirects to it. Each rebuild: export the live Sheet, change it, run
+  `label-file-or-link.py` then `fit-workbook.py`, upload as a converted Sheet with a file reference, repoint, trash the old one.
+- **Leave nothing loose in My Drive.** Work in the repo; upload only finished deliverables, into a folder (notes and
+  cleanup lists go in `Study Hub`, `11Wo-Y9QoRELNHo1yPPoy2wFQqFrDaXt3`). Never leave build copies (`*.xlsx`, `*.html`,
+  `*.py`) in Drive work folders: on 6 Dec about 45 such leftovers had to go on her to-do list.
+- **The Drive connector can only move, rename or trash files it created.** Check `canTrash` / `canMoveItemWithinDrive` first;
+  list everything else for Caroline in a Sheet with a direct link and the action (the 6 Dec one: "Drive cleanup – do these
+  yourself (6 Dec)" in Study Hub). Check `fileSize` before copying, so the same recording is never copied twice.
+- `build-lecture-library.py` rewrites ~37 other pages (playlists, back-link bars) when it runs; keep only
+  `lecture-library.html`, `index.html` and `files/NUR-Lecture-Library.xlsx` from it and `git checkout` the rest.
+- **Every playlist page has the Study Hub bar and the up arrow** (Caroline, 6 Dec). The playlist generators drop both: run
+  `wire-back-links.py` and `wire-top-arrow.py` after them.
 
 ## Image tooling: install it, don't assume it is missing
 

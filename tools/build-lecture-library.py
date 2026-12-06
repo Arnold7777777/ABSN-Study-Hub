@@ -99,6 +99,8 @@ TAILS = [('Exam reviews &amp; handouts', 'exam-reviews', 'sapphire', '&#128221;'
           'Study guides, practice tests and whole-course reviews - they name an exam, not a week.'),
          ('Other classes', 'other-classes', 'emerald', '&#128218;', 'Other classes',
           'NUR 198, NUR 175 and NUR 125 by module, then BIO 290V, MAT 300 and the rest.'),
+         ('Mark Klimek &middot; NCLEX review', 'klimek', 'citrine', '&#127911;', 'Mark Klimek',
+          'All 24 Klimek recordings (12 full lectures, 12 short clips) from the workbook\'s Mark Klimek tab (6 Dec).'),
          ('Still to file', 'still-to-file', 'garnet', '&#128269;', 'To file',
           'Recordings whose class or lecturer is still a best guess.')]
 
@@ -309,6 +311,8 @@ def read_rows(wb):
                     title = parse(v)[1]
                     break
             title = title or lab
+            if ws.title == 'Mark Klimek' and '#' in hdr and topiccol:   # 6 Dec: "Lecture 3 · Cardiac ..."
+                title = '%s \u00b7 %s' % (ws.cell(r, hdr['#']).value, ws.cell(r, topiccol).value)
             chips = [[n, str(ws.cell(r, c).value).strip()]
                      for n, c in chipcols if ws.cell(r, c).value]
             note_url, note = parse(ws.cell(r, notecol).value) if notecol else (None, '')
@@ -519,6 +523,8 @@ def record(tab, row, sec, course_code, course_label, wk):
     cat = 'handout' if doc else ('examprep' if ('Exam Reviews' in tab or 'exam prep' in typ.lower())
                                  else 'lecture')
     who = chip(row, 'Lecturer', 'Who')
+    if tab == 'Mark Klimek':   # 6 Dec: the tab has Set / # / Topic, no Lecturer or File column
+        who, row = 'Mark Klimek', dict(row, term='NCLEX review (2018)', media_kind='audio')
     return {'tab': tab, 'row': row, 'sec': sec, 'id': fid, 'url': url, 'doc': doc, 'pls': pls, 'cat': cat,
             'document_label': link_label if link_label in STUDY_FILE_LABELS else 'Open document',
             'course': course_code, 'clabel': course_label, 'wk': wk, 'title': title, 'raw': raw,
@@ -664,7 +670,10 @@ def render(rows, modmap):
             wk = week_of(tab, row)
             if row.get('link_label') in STUDY_FILE_LABELS and chip(row, 'Module').startswith('Modules '):
                 wk = None
-            if tab in ('Exam Reviews (other classes)', 'Pharm Videos'):  # Pharm Videos: BIO 290V, split out 25 Nov
+            if tab == 'Mark Klimek':          # Caroline, 6 Dec: Klimek has his own tab and section
+                code, label = 'Mark Klimek', 'NCLEX review'
+                sec, wk = 'klimek', None
+            elif tab in ('Exam Reviews (other classes)', 'Pharm Videos'):  # Pharm Videos: BIO 290V, split out 25 Nov
                 cls = chip(row, 'Class') or 'Other'
                 code, label, sec = cls, cls.replace(' ?', ' (class unconfirmed)'), 'other-classes'
             elif tab in OTHER_CLASS_TABS or (tab == 'NUR198 Review videos' and chip(row, 'Lecturer') == 'Osmosis from Elsevier') or (
@@ -684,6 +693,10 @@ def render(rows, modmap):
 
     corder = {c: i for i, (_, c, _) in enumerate(COURSES)}
     def key(r):
+        if r['sec'] == 'klimek':          # Lecture 1-12, then Clip A-L
+            m = re.match(r'(Lecture|Clip) (\w+)', r['title'])
+            n = m.group(2) if m else ''
+            return (0, '', 0, '', '1' if m and m.group(1) == 'Clip' else '0', n.zfill(3))
         return (corder.get(r['course'], 5), r['course'],
                 (r['wk'] or 99) if r['sec'] == 'other-classes' else 0,
                 (r['who'] or '').lower(), r['day'], r['title'].lower())

@@ -184,7 +184,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
   "NUR Lecture Library" workbook and nothing else.
 - **Workbook table rows are uniform: every data row the height of three wrapped lines** (Caroline, 2 Dec: "It's a table
   and should be square. Wrap text"). `python3 tools/fit-workbook.py IN OUT` does it; never set per-row heights by hand.
-- **The live "NUR Lecture Library" Google Sheet is `1IYLOk3n90wNq_SiBJqS0Dr4S5H3mOdK8RRhoci9EGhk`** since 2 Dec. `lecture-library-sheet.html`
+- **The live "NUR Lecture Library" Google Sheet is `1Jdn7vVCfwo3RzqCf03DAAXD4ylba8SC1-_rvl4zUR5M`** since 2 Dec. `lecture-library-sheet.html`
   always redirects to the current one; the site links that page, never a Sheet id. The old Sheet
   (`1baCPjAJu0ZQlZdnApl1AdxmHoKJaaS2qr8lRAyZmScA`) is retired: do not edit it or add rows to it.
 - **Keep the published spreadsheet link.** For future updates, prepare a complete updated workbook as a separate file
@@ -340,3 +340,30 @@ Regenerate the class, exam, and module outline with `python3 tools/build-adult-m
 ## Matching question teaching
 
 Add case explanations and direct teaching links in `assets/quiz-study/matching-lessons.json`. Use the canonical question ID and exact correct option text so both quiz versions use the same teaching when option order changes.
+
+## Google Drive and the Lecture Library (Caroline, 6 Dec)
+
+- **Mark Klimek has his own tab and folder.** All 24 recordings (12 full NCLEX review lectures, 12 short topic clips A–L) sit
+  in `Nursing School Videos/Mark Klimek (NCLEX review)` (`1rlw3KSCZGWohF63elAt9g9ClCvwG7JXi`), named
+  `NCLEX_Klimek_LectureNN_<Topic> (full).mp3` and `NCLEX_Klimek_<Letter>_<Topic>.mp3`. The workbook's "Mark Klimek" tab
+  lists them (Set, #, Topic, Recording, Pairs with, Notes); its colours are amber (heading 3D2600, rows 7A4E00/5E3C00, tab and
+  button 7A4E00). Klimek rows never go on a course's Review videos tab; Study by Exam keeps its per-course rows and their
+  "Original location" points at the Klimek tab. `lecture-library.html` shows them in their own section (`#klimek`).
+  Lectures 004, 008, 011 and 012 are copy-protected uploads: Drive refused the copy, so the tab links the originals in Review
+  Materials until Caroline copies them in herself.
+- **No Sort me button** (6 Dec: "get rid of the sort me button"). START HERE's buttons are NUR234 · NUR235 · NUR258 · NUR198 ·
+  NUR175 / NUR125 · Pharm · Mark Klimek · Playlists · START HERE, and row 2 of every tab ends with the Mark Klimek button where
+  Sort me used to be. The Sort me tab itself is still there.
+- **One live Sheet.** The live NUR Lecture Library is `1Jdn7vVCfwo3RzqCf03DAAXD4ylba8SC1-_rvl4zUR5M` (6 Dec), in the NUR 258
+  folder; `lecture-library-sheet.html` redirects to it. Each rebuild: export the live Sheet, change it, run
+  `label-file-or-link.py` then `fit-workbook.py`, upload as a converted Sheet with a file reference, repoint, trash the old one.
+- **Leave nothing loose in My Drive.** Work in the repo; upload only finished deliverables, into a folder (notes and
+  cleanup lists go in `Study Hub`, `11Wo-Y9QoRELNHo1yPPoy2wFQqFrDaXt3`). Never leave build copies (`*.xlsx`, `*.html`,
+  `*.py`) in Drive work folders: on 6 Dec about 45 such leftovers had to go on her to-do list.
+- **The Drive connector can only move, rename or trash files it created.** Check `canTrash` / `canMoveItemWithinDrive` first;
+  list everything else for Caroline in a Sheet with a direct link and the action (the 6 Dec one: "Drive cleanup – do these
+  yourself (6 Dec)" in Study Hub). Check `fileSize` before copying, so the same recording is never copied twice.
+- `build-lecture-library.py` rewrites ~37 other pages (playlists, back-link bars) when it runs; keep only
+  `lecture-library.html`, `index.html` and `files/NUR-Lecture-Library.xlsx` from it and `git checkout` the rest.
+- **Every playlist page has the Study Hub bar and the up arrow** (Caroline, 6 Dec). The playlist generators drop both: run
+  `wire-back-links.py` and `wire-top-arrow.py` after them.
