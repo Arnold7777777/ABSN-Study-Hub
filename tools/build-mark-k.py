@@ -205,7 +205,8 @@ def lesson(code, note, audio):
     full_video = full_player(code)
     full_button = anchor("#full-video", "▶ Watch full lecture", "mk-button mk-watch") if full_video else ""
     watch = anchor("#watch", "▶ Watch overview", "mk-button mk-watch") if overview else ""
-    actions = full_button + watch + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
+    video_actions = watch + full_button if code == "12" else full_button + watch
+    actions = video_actions + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
     intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions, emblem(code, seed="hero"))
 
     groups = []
@@ -219,7 +220,8 @@ def lesson(code, note, audio):
         steps.append(anchor(f"lecture-{number-1:02}.html", f"← Lecture {number-1}", "mk-button"))
     if number < 12:
         steps.append(anchor(f"lecture-{number+1:02}.html", f"Lecture {number+1} →", "mk-button"))
-    body = (intro + full_video + overview + visual(code, note) + '<section class="mk-panel"><h2>See this → Think this</h2>'
+    videos = overview + full_video if code == "12" else full_video + overview
+    body = (intro + videos + visual(code, note) + '<section class="mk-panel"><h2>See this → Think this</h2>'
             + "".join(groups) + '</section>'
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'
             + handout(number) + f'<details class="mk-reading"><summary>Teaching and references</summary><ul>{refs}</ul></details>'
@@ -274,6 +276,17 @@ def player(code):
         return ""
     if not (DEST / poster).is_file():
         raise FileNotFoundError(DEST / poster)
+    if code == "12":
+        return ('<section class="mk-panel mk-view" id="watch"><h2>Priority setting overview</h2>'
+                '<p>45 sec · Prioritization and delegation</p>'
+                '<div class="mk-actions"><button type="button" class="mk-button mk-watch" data-play-overview hidden>'
+                '▶ Play overview</button>'
+                + anchor(url, "Open MP4 directly", "mk-button")
+                + '</div>'
+                '<p data-overview-status role="status" hidden></p>'
+                f'<video controls playsinline preload="metadata" poster="{poster}" '
+                f'src="{url}" aria-label="Priority setting overview"></video>'
+                '<script src="../assets/study-reviews/mark-k-overview-player.js" defer></script></section>')
     return ('<section class="mk-panel mk-view" id="watch"><h2>Animated overview</h2>'
             '<p>Two timed highlights with cleaned lecture audio.</p>'
             f'<video controls playsinline preload="none" poster="{poster}" src="{url}" aria-label="Animated lecture overview"></video>'
