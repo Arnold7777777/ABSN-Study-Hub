@@ -293,7 +293,7 @@ nav.absn-back a:hover{filter:brightness(1.2)}
 nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 @media print{nav.absn-back{display:none}}
 </style>
-<script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js"></script></head><body>
+<script src="assets/quiz-study/scoring.js"></script><script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js"></script></head><body>
 <nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="index.html" target="_blank" rel="noopener">&#127968; Study Hub</a><a class="par" href="nur258.html" target="_blank" rel="noopener">&#128216; NUR 258 · Adult Health Nursing II</a></nav>
 <div id="navBtns"><a class="nbBack" title="Back to NUR 258" href="nur258.html" target="_blank" rel="noopener">&larr;<span class="nbLabel">Back to NUR 258</span></a><a class="nbHub" title="ABSN Study Hub" href="index.html" target="_blank" rel="noopener">&#127968;<span class="nbLabel">ABSN Study Hub</span></a></div>
 
@@ -798,13 +798,11 @@ window.NGN = (function(){
   function draw_score(){
     var s=score(), bar=document.getElementById('scorebar');
     bar.innerHTML='<span>Question <b>'+(idx+1)+'</b> of <b>'+list.length+'</b></span>'+
-                  '<span>Correct so far: <b>'+s.ok+'</b> / '+s.done+'</span>';
+                  '<span>Points so far: <b>'+s.earned+'</b> / '+s.possible+'</span>';
   }
 
   function score(){
-    var done=0, ok=0;
-    Object.keys(state).forEach(function(k){ done++; if(state[k].right) ok++; });
-    return {done:done, ok:ok};
+    return quizScoring.total(Object.values(state));
   }
 
   function draw(){
@@ -819,7 +817,7 @@ window.NGN = (function(){
     if(idx>=list.length){
       var s=score();
       card.innerHTML='<div class="done"><h2>&#127881; End of the set</h2>'+
-        '<p>You answered <b>'+s.ok+'</b> of <b>'+s.done+'</b> correctly.</p>'+
+        '<p>You earned <b>'+s.earned+'</b> of <b>'+s.possible+'</b> points.</p>'+
         '<button type="button" class="startbtn" id="shuffle-again">&#127922; Shuffle and go again</button></div>';
       card.querySelector('#shuffle-again').addEventListener('click',function(){
         build(true);
@@ -828,7 +826,7 @@ window.NGN = (function(){
       });
       document.getElementById('prev').disabled=false;
       document.getElementById('next').disabled=true;
-      bar.innerHTML='<span>Finished</span><span><b>'+s.ok+'</b> / '+s.done+'</span>';
+      bar.innerHTML='<span>Finished</span><span><b>'+s.earned+'</b> / '+s.possible+'</span>';
       return;
     }
     var o=list[idx], q=o.q, multi=q.type==='sata', st=state[o.id];
@@ -846,7 +844,7 @@ window.NGN = (function(){
       var s2=score();
       bar.innerHTML='<span>Question <b>'+(idx+1)+'</b> of <b>'+list.length+'</b>'+
         (pool>list.length?' <span style="color:var(--muted)">(of '+pool+' available)</span>':'')+
-        '</span><span>Correct so far: <b>'+s2.ok+'</b> / '+s2.done+'</span>';
+        '</span><span>Points so far: <b>'+s2.earned+'</b> / '+s2.possible+'</span>';
       var inst=NGN.render(card, q, st ? st.ngn : null);
       var tagrow=document.createElement('div');
       tagrow.className='qtags';
@@ -896,7 +894,7 @@ window.NGN = (function(){
     var s=score();
     bar.innerHTML='<span>Question <b>'+(idx+1)+'</b> of <b>'+list.length+'</b>'+
                   (pool>list.length?' <span style="color:var(--muted)">(of '+pool+' available)</span>':'')+
-                  '</span><span>Correct so far: <b>'+s.ok+'</b> / '+s.done+'</span>';
+                  '</span><span>Points so far: <b>'+s.earned+'</b> / '+s.possible+'</span>';
     card.innerHTML=
       '<div class="qtags"><span class="tag wk">Week '+o.wk+'</span>'+
       (o.exam?'<span class="tag">'+o.exam+'</span>':'')+
@@ -908,7 +906,7 @@ window.NGN = (function(){
       '<span class="verdict" id="vd"></span></div>'+
       '<div class="rat" id="rat"><b>Why:</b> '+(q.why||'')+'</div>';
 
-    if(st){ show(st.right); }
+    if(st){ show(st); }
 
     var picked = st ? st.picked.slice() : [];
     [].forEach.call(card.querySelectorAll('.opt'),function(b){
@@ -927,7 +925,7 @@ window.NGN = (function(){
       });
     });
 
-    function show(right){
+    function show(result){
       [].forEach.call(card.querySelectorAll('.opt'),function(b){
         var i=+b.dataset.i, isAns=(q.ans||[]).indexOf(i)>-1,
             got=(state[o.id]?state[o.id].picked:picked).indexOf(i)>-1;
@@ -935,8 +933,8 @@ window.NGN = (function(){
         if(isAns) b.classList.add('correct'); else if(got) b.classList.add('wrong');
       });
       var vd=document.getElementById('vd');
-      vd.textContent = right ? 'Correct' : 'Not quite';
-      vd.className = 'verdict '+(right?'ok':'no');
+      vd.textContent = quizScoring.feedback(result, multi);
+      vd.className = 'verdict '+(result.right?'ok':'no');
       document.getElementById('rat').classList.add('show');
       var c=document.getElementById('chk'); if(c) c.style.display='none';
     }
@@ -946,10 +944,10 @@ window.NGN = (function(){
       chk.addEventListener('click',function(){
         if(!picked.length) return;
         var ans=q.ans||[];
-        var right = ans.length===picked.length &&
-                    ans.every(function(a){ return picked.indexOf(a)>-1; });
-        state[o.id]={picked:picked.slice(), right:right};
-        show(right);
+        var result=quizScoring.grade(picked, ans, multi);
+        state[o.id]=Object.assign({picked:picked.slice()}, result);
+        show(result);
+        draw_score();
       });
     }
     document.getElementById('prev').disabled = idx===0;

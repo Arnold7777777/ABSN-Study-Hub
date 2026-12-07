@@ -616,7 +616,7 @@ nav.absn-back a:hover{filter:brightness(1.2)}
 nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 @media print{nav.absn-back{display:none}}
 </style>
-<script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js?v=matching-review"></script><link rel="stylesheet" href="assets/study-backgrounds/klimt-medical.css">
+<script src="assets/quiz-study/scoring.js"></script><script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js?v=matching-review"></script><link rel="stylesheet" href="assets/study-backgrounds/klimt-medical.css">
 </head><body class="absn-background-art absn-art-quiz">
 <nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="index.html" target="_blank" rel="noopener">&#127968; Study Hub</a></nav>
 <div id="navBtns"><button type="button" id="menuBtn" class="nbMenu" aria-expanded="false" aria-controls="side" title="Site menu">&#9776;<span class="nbLabel">Menu</span></button><a class="nbHub" title="ABSN Study Hub" href="index.html" target="_blank" rel="noopener">&#127968;<span class="nbLabel">ABSN Study Hub</span></a></div>
@@ -1123,19 +1123,14 @@ window.NGN = (function(){
       for(var i=0;i<q.steps.length;i++){
         var c = 'csdot';
         if(i===st.at && st.marks[i]===undefined) c+=' now';
-        else if(st.marks[i]===true) c+=' done';
-        else if(st.marks[i]===false) c+=' miss';
+        else if(st.marks[i]) c+=st.marks[i].right?' done':' miss';
         out += '<span class="'+c+'">'+(i+1)+'</span>';
       }
       return out+'</div>';
     }
 
     function score(){
-      var got=0, n=0;
-      for(var i=0;i<q.steps.length;i++){
-        if(st.marks[i]!==undefined){ n++; if(st.marks[i]) got++; }
-      }
-      return {got:got, n:n};
+      return quizScoring.total(st.marks.filter(Boolean));
     }
 
     function paint(){
@@ -1148,17 +1143,17 @@ window.NGN = (function(){
 
       if(finished){
         var sc=score();
-        html += '<div class="csdone">This case: <b>'+sc.got+' of '+q.steps.length
-              + '</b> steps right.</div>';
+        html += '<div class="csdone">Case score <b>'+sc.earned+' of '+sc.possible
+              + '</b> points.</div>';
         host.innerHTML = html;
         /* every step's answer and reason, laid out to read back through */
         var rev=document.createElement('div');
         rev.className='csrec';
         rev.innerHTML = q.steps.map(function(s,j){
-          var right = (s.type==='sata'? s.correct : [s.correct])
-                        .map(function(k){ return s.opts[k]; }).join(' · ');
+          var key = Array.isArray(s.correct) ? s.correct : [s.correct];
+          var right = key.map(function(k){ return s.opts[k]; }).join(' · ');
           return '<div class="csnote old"><h4>Step '+(j+1)+' &middot; '
-               + (st.marks[j]?'you had it':'you missed this')+'</h4>'
+               + quizScoring.feedback(st.marks[j], s.type==='sata')+'</h4>'
                + '<b>' + right + '</b><br>' + (s.why||'') + '</div>';
         }).join('');
         host.appendChild(rev);
@@ -1188,9 +1183,8 @@ window.NGN = (function(){
            produced want = [[0]], which matches nothing: the right pick graded wrong
            and no option was marked correct. Normalise the shape instead. */
         var want = Array.isArray(s.correct) ? s.correct : [s.correct];
-        var right = picked.length===want.length &&
-                    picked.every(function(p){ return want.indexOf(p)>-1; });
-        st.marks[i]=right;
+        var result=quizScoring.grade(picked, want, multi);
+        st.marks[i]=result;
         opts.forEach(function(b){
           var k=+b.dataset.i;
           b.classList.add('locked'); b.classList.remove('sel');
@@ -1199,7 +1193,7 @@ window.NGN = (function(){
         });
         document.getElementById('csChk').disabled=true;
         var rat=document.getElementById('csRat');
-        rat.innerHTML='<b>'+(right?'✓ Correct.':'✗ Not this one.')+'</b> '+(s.why||'');
+        rat.innerHTML='<b>'+quizScoring.feedback(result, multi)+'</b> '+(s.why||'');
         rat.classList.add('show');
         /* redraw the step strip so the tick or cross lands immediately */
         var bar=host.querySelector('.csbar');
@@ -1247,10 +1241,12 @@ window.NGN = (function(){
     paint();
 
     return {
-      /* the engine wants one verdict for the card: every step, or it does not count */
       grade: function(){
         return st.marks.length===q.steps.length &&
-               st.marks.every(function(m){ return m===true; });
+               st.marks.every(function(mark){ return mark && mark.right; });
+      },
+      credit: function(){
+        if(q.steps.some(function(step){ return step.type==='sata'; })) return score();
       },
       /* And it must not ask for that verdict early. Every other item type is finished
          the moment she presses Check; a case study is not finished until the last of
@@ -1278,7 +1274,7 @@ window.NGN = (function(){
   try{ BANK=JSON.parse(document.getElementById('qbank').textContent)||[]; }catch(e){}
 
   var pick={course:[],sys:[],diff:[],type:[],step:[],week:[],set:[],exam:[]}, count='all';
-  var list=[], idx=0, state={}, pool=0, score=0, answered=0;
+  var list=[], idx=0, state={}, pool=0, score=0, possible=0, answered=0;
   var cardTap=null;   // the NGN card's click watcher, one at a time
   /* Half-finished NGN work, kept apart from `state`. A case study runs five or six
      steps, and stepping away at step three used to throw all three away because
@@ -1401,7 +1397,7 @@ window.NGN = (function(){
     var l=poolList();
     if(shuf!==false) l=shuffle(l);
     list=l.slice(0, wanted(l.length));
-    idx=0; state={}; prog={}; score=0; answered=0;
+    idx=0; state={}; prog={}; score=0; possible=0; answered=0;
     document.getElementById('quiz').style.display='block';
     draw();
     document.getElementById('quiz').scrollIntoView({behavior:'smooth',block:'start'});
@@ -1473,7 +1469,7 @@ window.NGN = (function(){
     if(idx>=list.length){
       card.innerHTML=results();
       document.getElementById('bar').innerHTML=
-        '<span>Finished</span><span>Scored <b>'+score+'</b> / '+answered+'</span>';
+        '<span>Finished</span><span>Points <b>'+score+'</b> / '+possible+'</span>';
       var again=document.getElementById('againShuf');
       if(again) again.onclick=function(){ start(true); };
       var back=document.getElementById('backLast');
@@ -1503,7 +1499,7 @@ window.NGN = (function(){
       document.getElementById('bar').innerHTML=
         '<span>Question <b>'+(idx+1)+'</b> of <b>'+list.length+'</b>'+
         drawnFrom()+
-        '</span><span>Right so far: <b>'+score+'</b> / '+answered+'</span>';
+        '</span><span>Points so far: <b>'+score+'</b> / '+possible+'</span>';
 
       var inst=NGN.render(card, o, st ? st.ngn : (prog[idx] || null));
       card.dataset.topic = o.topic || '';   /* for the lesson link */
@@ -1570,12 +1566,12 @@ window.NGN = (function(){
         var right=false;
         try{ right=!!inst.grade(); }catch(e){ return; }
         scored=true;
-        state[idx]={ngn:inst.state?inst.state():null, right:right};
-        answered++; if(right) score++;
-        MISS.record(o, right);
+        var result=Object.assign({ngn:inst.state?inst.state():null, right:right},
+                                 inst.credit && inst.credit());
+        record(o, result);
         document.getElementById('bar').innerHTML=
           '<span>Question <b>'+(idx+1)+'</b> of <b>'+list.length+'</b></span>'+
-          '<span>Right so far: <b>'+score+'</b> / '+answered+'</span>';
+          '<span>Points so far: <b>'+score+'</b> / '+possible+'</span>';
         var cb=card.querySelector('.check'); if(cb) cb.disabled=true;
         var rr=card.querySelector('.rat'); if(rr) rr.classList.add('show');
       }
@@ -1606,7 +1602,7 @@ window.NGN = (function(){
     document.getElementById('bar').innerHTML=
       '<span>Question <b>'+(idx+1)+'</b> of <b>'+list.length+'</b>'+
       drawnFrom()+
-      '</span><span>Right so far: <b>'+score+'</b> / '+answered+'</span>';
+      '</span><span>Points so far: <b>'+score+'</b> / '+possible+'</span>';
 
     var tags='<div class="qtags">'+
       '<span class="tag course">'+o.clabel+'</span>'+
@@ -1755,7 +1751,7 @@ window.NGN = (function(){
       else wrong.push(i);
     });
     var done=right.length+wrong.length;
-    var pct = done ? Math.round(right.length*100/done) : 0;
+    var pct = possible ? Math.round(score*100/possible) : 0;
 
     /* Which systems the misses land in. A score tells her how she did; this
        tells her what to open next, which is the part worth having. */
@@ -1764,11 +1760,13 @@ window.NGN = (function(){
       if(!state[i]) return;
       var k=o.slabel||o.sys||'Other';
       if(!bySys[k]) bySys[k]={ok:0,n:0};
-      bySys[k].n++; if(state[i].right) bySys[k].ok++;
+      var credit=quizScoring.points(state[i]);
+      bySys[k].n+=credit.possible;
+      bySys[k].ok+=credit.earned;
     });
     var sys=Object.keys(bySys).map(function(k){
       var v=bySys[k];
-      return {k:k, ok:v.ok, n:v.n, pct:Math.round(v.ok*100/v.n)};
+      return {k:k, ok:v.ok, n:v.n, pct:v.n ? Math.round(v.ok*100/v.n) : 0};
     }).sort(function(a,b){ return a.pct-b.pct || b.n-a.n; });
 
     var word = done===0 ? 'Nothing scored yet'
@@ -1780,7 +1778,7 @@ window.NGN = (function(){
 
     var h='<div class="done resultcard">'+
       '<h2>&#127881; Finished</h2>'+
-      '<p class="bigscore"><b>'+right.length+'</b> <span>of</span> <b>'+done+'</b>'+
+      '<p class="bigscore"><b>'+score+'</b> <span>of</span> <b>'+possible+'</b> <span>points</span>'+
       '<span class="pct">'+pct+'%</span></p>'+
       '<p class="verdictline">'+word+'</p>';
 
@@ -1803,7 +1801,7 @@ window.NGN = (function(){
     }
 
     if(wrong.length){
-      h+='<h3 class="rhead">The '+wrong.length+' you missed</h3>'+
+      h+='<h3 class="rhead">'+wrong.length+' to review</h3>'+
          '<p class="rnote">Tap one to go back to it &mdash; your answer and the '+
          'rationale are still there.</p><div class="misslist">';
       wrong.forEach(function(i){
@@ -1839,17 +1837,22 @@ window.NGN = (function(){
     return c==null ? [] : (Array.isArray(c) ? c : [c]);
   }
 
+  function record(o,result){
+    var credit=quizScoring.points(result);
+    state[idx]=result;
+    answered++;
+    score+=credit.earned;
+    possible+=credit.possible;
+    MISS.record(o, result.right);
+  }
+
   function grade(o,card,picked){
-    var k=key(o);
-    var right = picked.length===k.length &&
-                picked.every(function(p){ return k.indexOf(p)>-1; });
-    state[idx]={picked:picked.slice(), right:right};
-    answered++; if(right) score++;
-    MISS.record(o, right);
+    var result=quizScoring.grade(picked, key(o), o.type==='sata');
+    record(o, Object.assign({picked:picked.slice()}, result));
     reveal(o,card,state[idx]);
     document.getElementById('bar').innerHTML=
       '<span>Question <b>'+(idx+1)+'</b> of <b>'+list.length+'</b></span>'+
-      '<span>Right so far: <b>'+score+'</b> / '+answered+'</span>';
+      '<span>Points so far: <b>'+score+'</b> / '+possible+'</span>';
   }
 
   function reveal(o,card,st){
@@ -1862,7 +1865,7 @@ window.NGN = (function(){
     });
     var chk=document.getElementById('chk'); if(chk) chk.disabled=true;
     var rat=document.getElementById('rat');
-    rat.innerHTML='<b>'+(st.right?'✓ Correct.':'✗ Not this time.')+'</b> '+rich(o.r);
+    rat.innerHTML='<b>'+quizScoring.feedback(st, o.type==='sata')+'</b> '+rich(o.r);
     rat.classList.add('show');
   }
 
@@ -1979,7 +1982,7 @@ window.NGN = (function(){
     var questionId=p.get('question');
     var item=questionId&&BANK.find(function(row){return row.qid===questionId;});
     if(item){
-      list=[item];idx=0;state={};prog={};score=0;answered=0;reviewMode=false;
+      list=[item];idx=0;state={};prog={};score=0;possible=0;answered=0;reviewMode=false;
       document.getElementById('quiz').style.display='block';
       if(window.__absnCloseDrawer)window.__absnCloseDrawer();
       draw();document.getElementById('quiz').scrollIntoView({block:'start'});focusCard();return;
@@ -2257,7 +2260,7 @@ window.NGN = (function(){
   function startReview(items){
     if(!items||!items.length) return;
     list=shuffle(window.quizStudy.unique(items.slice()));
-    idx=0; state={}; prog={}; score=0; answered=0;
+    idx=0; state={}; prog={}; score=0; possible=0; answered=0;
     reviewMode=true;
     document.getElementById('quiz').style.display='block';
     draw();

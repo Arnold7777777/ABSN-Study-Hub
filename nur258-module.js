@@ -137,12 +137,14 @@ function questionHtml(value){return escapeHtml(value)
       card.querySelector('.qbtn').addEventListener('click',function(){
         var answers=JSON.parse(card.dataset.ans),picked=[].slice.call(card.querySelectorAll('input:checked')).map(function(input){return Number(input.value);});if(!picked.length){announce('Choose at least one answer first.');return;}
         [].slice.call(card.querySelectorAll('label')).forEach(function(label){var oi=Number(label.dataset.i),correct=answers.indexOf(oi)>-1,chosen=picked.indexOf(oi)>-1;label.classList.remove('right','wrong');if(correct)label.classList.add('right');else if(chosen)label.classList.add('wrong');});
-        var right=answers.length===picked.length&&answers.every(function(a){return picked.indexOf(a)>-1;});var mark=card.querySelector('.qmark');mark.textContent=right?'Correct':'Not quite';mark.className='qmark '+(right?'ok':'no');card.querySelector('.qwhy').hidden=false;card.dataset.done=right?'ok':'no';
-        var done=slot.querySelectorAll('.qz[data-done]').length,ok=slot.querySelectorAll('.qz[data-done="ok"]').length;score.textContent=ok+' of '+done+' answered correctly';announce(right?'Correct answer.':'Not quite. Read the explanation, then try the next question.');
+        var result=quizScoring.grade(picked, answers, multi);
+        quizScoring.markCard(card, result, multi);
+        score.textContent=quizScoring.moduleScore(slot);
+        announce(quizScoring.feedback(result, multi) + '.');
       });slot.appendChild(card);
     });
   }
-  renderQuiz();
+  import('./assets/quiz-study/scoring.js').then(renderQuiz);
 
   if(mod)mod.open=true;
   var params=new URLSearchParams(location.search);if(params.get('high')==='1')setTimeout(function(){setHigh(true);},80);

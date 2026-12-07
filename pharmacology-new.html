@@ -221,7 +221,7 @@ nav.absn-back a:hover{filter:brightness(1.2)}
 nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 @media print{nav.absn-back{display:none}}
 </style>
-<script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js"></script></head><body>
+<script src="assets/quiz-study/scoring.js"></script><script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js"></script></head><body>
 <nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="index.html" target="_blank" rel="noopener">&#127968; Study Hub</a></nav>
 <div id="navBtns"><a class="nbHub" title="ABSN Study Hub" href="index.html" target="_blank" rel="noopener">&#127968;<span class="nbLabel">ABSN Study Hub</span></a></div>
 
@@ -351,9 +351,13 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
   }
 
   function score(){
-    var done=0, ok=0;
-    Object.keys(state).forEach(function(k){ done++; if(state[k].right) ok++; });
-    return {done:done, ok:ok};
+    return quizScoring.total(Object.values(state));
+  }
+
+  function drawScore(){
+    var result=score();
+    document.getElementById('scorebar').lastElementChild.innerHTML=
+      'Points so far: <b>'+result.earned+'</b> / '+result.possible;
   }
 
   function draw(){
@@ -369,10 +373,10 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
     if(idx>=list.length){
       var s=score();
       card.innerHTML='<div class="done"><h2>&#127881; End of the set</h2>'+
-        '<p>You answered <b>'+s.ok+'</b> of <b>'+s.done+'</b> correctly.</p></div>';
+        '<p>You earned <b>'+s.earned+'</b> of <b>'+s.possible+'</b> points.</p></div>';
       document.getElementById('prev').disabled=false;
       document.getElementById('next').disabled=true;
-      bar.innerHTML='<span>Finished</span><span><b>'+s.ok+'</b> / '+s.done+'</span>';
+      bar.innerHTML='<span>Finished</span><span><b>'+s.earned+'</b> / '+s.possible+'</span>';
       return;
     }
     var q=list[idx], multi=q.type==='sata', st=state[q.course+q.wk+idx]; window.quizStudy.use(card,q);
@@ -389,7 +393,7 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
     var s=score();
     bar.innerHTML='<span>Question <b>'+(idx+1)+'</b> of <b>'+list.length+'</b>'+
       (pool>list.length?' <span style="color:var(--muted)">(of '+pool+' available)</span>':'')+
-      '</span><span>Correct so far: <b>'+s.ok+'</b> / '+s.done+'</span>';
+      '</span><span>Points so far: <b>'+s.earned+'</b> / '+s.possible+'</span>';
     card.innerHTML=
       '<div class="qtags"><span class="tag course">'+q.cicon+' '+q.course+'</span>'+
       '<span class="tag wk">Week '+q.wk+'</span>'+
@@ -400,7 +404,7 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
       '<div class="rat" id="rat"><b>Why:</b> '+(q.why||'')+'</div>';
 
     var picked = st ? st.picked.slice() : [];
-    function show(right){
+    function show(result){
       [].forEach.call(card.querySelectorAll('.opt'),function(b){
         var i=+b.dataset.i, isAns=(q.ans||[]).indexOf(i)>-1,
             got=(state[key]?state[key].picked:picked).indexOf(i)>-1;
@@ -408,12 +412,12 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
         if(isAns) b.classList.add('correct'); else if(got) b.classList.add('wrong');
       });
       var vd=document.getElementById('vd');
-      vd.textContent = right ? 'Correct' : 'Not quite';
-      vd.className='verdict '+(right?'ok':'no');
+      vd.textContent = quizScoring.feedback(result, multi);
+      vd.className='verdict '+(result.right?'ok':'no');
       document.getElementById('rat').classList.add('show');
       var c=document.getElementById('chk'); if(c) c.style.display='none';
     }
-    if(st) show(st.right);
+    if(st) show(st);
 
     [].forEach.call(card.querySelectorAll('.opt'),function(b){
       if(st) return;
@@ -435,10 +439,10 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
       chk.addEventListener('click',function(){
         if(!picked.length) return;
         var ans=q.ans||[];
-        var right = ans.length===picked.length &&
-                    ans.every(function(a){ return picked.indexOf(a)>-1; });
-        state[key]={picked:picked.slice(), right:right};
-        show(right);
+        var result=quizScoring.grade(picked, ans, multi);
+        state[key]=Object.assign({picked:picked.slice()}, result);
+        show(result);
+        drawScore();
       });
     }
     document.getElementById('prev').disabled = idx===0;

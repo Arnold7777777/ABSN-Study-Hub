@@ -1,7 +1,7 @@
 /* absn-module.js - the small amount of behavior a single-module page needs:
    fill the module quiz from the JSON block, and let the floating cluster be
    dragged the way it can be on the course hubs. Nothing else. */
-(function(){
+import('./assets/quiz-study/scoring.js').then(function(){
   var el=document.getElementById('qbank'); if(!el) return;
   var QS=[]; try{ QS=JSON.parse(el.textContent)||[]; }catch(e){ return; }
   var slot=document.querySelector('.slot[data-slot="quiz"]');
@@ -41,23 +41,13 @@
         l.classList.remove('right','wrong');
         if(isAns) l.classList.add('right'); else if(got) l.classList.add('wrong');
       });
-      var right=ans.length===picked.length &&
-                ans.every(function(a){return picked.indexOf(a)>-1;});
-      var m=d.querySelector('.qmark');
-      m.textContent=right?'Correct':'Not quite';
-      m.className='qmark '+(right?'ok':'no');
-      d.querySelector('.qwhy').hidden=false;
-      d.dataset.done=right?'ok':'no';
+      quizScoring.markCard(d, quizScoring.grade(picked, ans, multi), multi);
       score();
     });
     return d;
   }
   function score(){
-    var all=slot.querySelectorAll('.qz'), done=0, ok=0;
-    [].forEach.call(all,function(d){ if(d.dataset.done){done++; if(d.dataset.done==='ok')ok++;} });
-    var s=slot.querySelector('.qscore');
-    if(s) s.textContent = done ? (ok+' of '+done+' answered correctly')
-                               : (all.length+' questions');
+    slot.querySelector('.qscore').textContent = quizScoring.moduleScore(slot);
   }
 
   slot.classList.add('filled');
@@ -72,7 +62,7 @@
   var sc=document.createElement('p'); sc.className='qscore'; slot.appendChild(sc);
   QS.forEach(function(q,i){ slot.appendChild(render(q,i+1,'q'+i)); });
   score();
-})();
+});
 
 /* Open in a new tab, and close this one behind us when asked. window.close()
    only works on a script-opened window, so if the browser refuses we navigate
