@@ -76,7 +76,10 @@ def load_notes():
         elif kind == "source":
             note["links"].append(tuple(values))
         else:
-            note["groups"].append((kind, values))
+            pairs = [value.split(" → ", 1) for value in values]
+            if not kind or not pairs or any(len(pair) != 2 or not all(pair) for pair in pairs):
+                raise ValueError(f"Missing cue or interpretation in lecture {code}: {kind}")
+            note["groups"].append((kind, pairs))
     if list(notes) != [f"{number:02}" for number in range(1, 13)]:
         raise ValueError("Expected lectures 01 through 12 in order.")
     return notes
@@ -201,17 +204,18 @@ def handout(n):
 
 def lesson(code, note, audio):
     number = int(code)
-    overview = player(code)
     full_video = full_player(code)
     full_button = anchor("#full-video", "▶ Watch full lecture", "mk-button mk-watch") if full_video else ""
-    watch = anchor("#watch", "▶ Watch overview", "mk-button mk-watch") if overview else ""
-    video_actions = watch + full_button if code == "12" else full_button + watch
-    actions = video_actions + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
+    cue_button = anchor("#see-think", "See this → Think this", "mk-button")
+    actions = full_button + cue_button + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
     intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions, emblem(code, seed="hero"))
 
     groups = []
     for heading, points in note["groups"]:
-        bullets = "".join(f"<li>{escape(point)}</li>" for point in points)
+        bullets = "".join(
+            f'<li><strong>{escape(cue)}</strong><span class="mk-cue-arrow"> → </span>{escape(think)}</li>'
+            for cue, think in points
+        )
         groups.append(f'<section class="mk-note"><h3>{escape(heading)}</h3><ul>{bullets}</ul></section>')
     question, answer = note["recall"]
     refs = "".join(f"<li>{anchor(url, name)}</li>" for name, url in note["links"] + [("NCSBN · 2026 NCLEX-RN Test Plan", NCLEX)])
@@ -220,9 +224,10 @@ def lesson(code, note, audio):
         steps.append(anchor(f"lecture-{number-1:02}.html", f"← Lecture {number-1}", "mk-button"))
     if number < 12:
         steps.append(anchor(f"lecture-{number+1:02}.html", f"Lecture {number+1} →", "mk-button"))
-    videos = overview + full_video if code == "12" else full_video + overview
-    body = (intro + videos + visual(code, note) + '<section class="mk-panel"><h2>See this → Think this</h2>'
-            + "".join(groups) + '</section>'
+    cue_list = ('<section class="mk-panel mk-checklist" id="see-think" aria-labelledby="see-think-title">'
+                '<h2 id="see-think-title">See this → Think this</h2>'
+                + "".join(groups) + '</section>')
+    body = (intro + full_video + visual(code, note) + cue_list
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'
             + handout(number) + f'<details class="mk-reading"><summary>Teaching and references</summary><ul>{refs}</ul></details>'
             + f'<nav class="mk-actions mk-footer" aria-label="Adjacent lectures">{"".join(steps)}</nav>')
@@ -257,7 +262,8 @@ def full_player(code):
             f'<p>{duration_label(duration)} · Full recording with timed slides.</p>'
             '<div class="mk-actions">'
             + anchor(fallback, "▶ Watch in Google Drive", "mk-button mk-watch")
-            + anchor(direct, "↓ Download MP4", "mk-button") + '</div>'
+            + anchor(direct, "↓ Download MP4", "mk-button")
+            + anchor("#see-think", "See this → Think this", "mk-button") + '</div>'
             '<details class="mk-reading mk-offline"><summary>Play a downloaded video with chapter jumps</summary>'
             '<p>Choose this lecture’s MP4 from your device.</p>'
             '<label class="mk-video-file">Choose video <input type="file" accept="video/mp4,.mp4"></label>'
@@ -269,30 +275,6 @@ def full_player(code):
 
 
 
-def player(code):
-    url = f"media/lecture-{code}.mp4"
-    poster = f"media/lecture-{code}.webp"
-    if not (DEST / url).is_file():
-        return ""
-    if not (DEST / poster).is_file():
-        raise FileNotFoundError(DEST / poster)
-    if code == "12":
-        return ('<section class="mk-panel mk-view" id="watch"><h2>Priority setting overview</h2>'
-                '<p>45 sec · Prioritization and delegation</p>'
-                '<div class="mk-actions"><button type="button" class="mk-button mk-watch" data-play-overview hidden>'
-                '▶ Play overview</button>'
-                + anchor(url, "Open MP4 directly", "mk-button")
-                + '</div>'
-                '<p data-overview-status role="status" hidden></p>'
-                f'<video controls playsinline preload="metadata" poster="{poster}" '
-                f'src="{url}" aria-label="Priority setting overview"></video>'
-                '<script src="../assets/study-reviews/mark-k-overview-player.js" defer></script></section>')
-    return ('<section class="mk-panel mk-view" id="watch"><h2>Animated overview</h2>'
-            '<p>Two timed highlights with cleaned lecture audio.</p>'
-            f'<video controls playsinline preload="none" poster="{poster}" src="{url}" aria-label="Animated lecture overview"></video>'
-            f'<p>{anchor(url, "Open the video directly", "mk-button")}</p></section>')
-
-
 def index(notes):
     categories = (("Bedside and pharmacology", CORE), ("Maternal and newborn", MATERNAL), ("Labs and decisions", ADVANCED))
     blocks = []
@@ -301,12 +283,7 @@ def index(notes):
         for code in numbers:
             note = notes[code]
             target = f"lecture-{code}.html"
-            watch = (
-                f'<a class="mk-tile-watch" href="{target}#watch" aria-label="Watch lecture {int(code)} overview" data-player>'
-                '▶ Watch overview</a>' if (DEST / f"media/lecture-{code}.mp4").is_file() else ""
-            )
-            if code in FULL_LENGTH:
-                watch += anchor(f"{target}#full-video", "▶ Full lecture video", "mk-tile-watch mk-full")
+            watch = anchor(f"{target}#full-video", "▶ Full lecture video", "mk-tile-watch mk-full") if code in FULL_LENGTH else ""
             links.append(f'<li data-theme="{note["theme"]}"><a class="mk-tile-notes" href="{target}">'
                          f'{emblem(code, size=54, seed="index")}<span class="mk-number">Lecture {int(code)}</span>'
                          f'<strong>{escape(note["title"])}</strong></a>{watch}</li>')
@@ -320,9 +297,9 @@ def index(notes):
         f'<ol class="mk-library">{"".join(full_links)}</ol></section>'
         if full_links else ""
     )
-    actions = anchor("#full-lectures", "▶ Full lecture videos", "mk-button mk-watch") + anchor("#lectures", "Short overviews and notes", "mk-button") + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
+    actions = anchor("#full-lectures", "▶ Full lecture videos", "mk-button mk-watch") + anchor("#lectures", "Lecture notes", "mk-button") + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
     return frame("Lecture study guides", "sapphire",
-                 header("NCLEX review · 12 lectures", "Mark K", "Choose a full lecture, short overview, or study guide.", actions) + library + '<div id="lectures">' + "".join(blocks) + "</div>")
+                 header("NCLEX review · 12 lectures", "Mark K", "Full videos and See this → Think this study lists.", actions) + library + '<div id="lectures">' + "".join(blocks) + "</div>")
 
 
 def main():
