@@ -151,6 +151,7 @@ def render():
     <h1>Adult Med Surg</h1>
     <p>Study NUR 198 and NUR 258 by class, exam, and module.</p>
     <nav class="adult-actions" aria-label="Adult Med Surg shortcuts">
+      <a class="adult-primary" href="adult-med-surg-content-mastery.html">Content Mastery review</a>
       <a class="adult-primary" href="{COMBINED_QUIZ}&amp;n=20&amp;start=1">Start the combined Mega Quiz</a>
       <a href="{COMBINED_QUIZ}">Choose quiz filters</a>
       <a href="#nur198-outline">NUR 198</a>
