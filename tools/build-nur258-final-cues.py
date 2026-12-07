@@ -14,6 +14,7 @@ END = "<!-- nur258-cues:end -->"
 MODULES = {path.name[14:16]: path.name for path in ROOT.glob("nur258-module-*.html")}
 POSITION = "core/NG-072_positioning.html"
 FINAL = MODULES["14"]
+PARKLAND = MODULES["04"] + "#parkland-formula"
 
 
 def load_cues():
@@ -53,6 +54,40 @@ def section(body):
             '<h2 id="see-think-heading">See this → Think this</h2>' + body + '</section>')
 
 
+def parkland():
+    visual = "img/infographics/parkland-formula-memory.webp"
+    handout = "https://drive.google.com/file/d/1YtzTZPpdnxcjropHMH8fG9SIGBsiwJB8/view"
+    preview = "assets/simple-nursing/previews/1YtzTZPpdnxcjropHMH8fG9SIGBsiwJB8.webp"
+    return (
+        '<section id="parkland-formula" class="n258-parkland" aria-labelledby="parkland-heading">'
+        '<h3 id="parkland-heading">Parkland formula · Course calculation</h3>'
+        '<p class="n258-parkland-equation"><strong>4 mL × kg × %TBSA = total for 24 hours</strong></p>'
+        + study_list([
+            '<strong>Count partial- and full-thickness burns.</strong> Enter 30 for 30% TBSA.',
+            '<strong>Split the total in half.</strong> First half by 8 hours from injury. Second half over the next 16 hours.',
+            '<strong>Late arrival?</strong> Subtract fluid already given from the first half. Divide by the hours left.',
+        ])
+        + '<h4>Worked example · 70 kg, 30% TBSA</h4>'
+        + study_list([
+            '<strong>4 × 70 × 30 = 8,400 mL</strong> total. First half = 4,200 mL.',
+            '<strong>Arrives 2 hours after the burn with 600 mL already given.</strong> '
+            '(4,200 − 600) ÷ (8 − 2) = <strong>600 mL/hr</strong> for the next 6 hours.',
+            '<strong>Second half.</strong> 4,200 ÷ 16 = <strong>262.5 mL/hr</strong> before rounding.',
+        ], kind="steps")
+        + '<p class="n258-cue-source">For practice questions, use the formula given. At the bedside, use the prescribed protocol and titrate to the patient’s response. '
+        '<a href="https://pubmed.ncbi.nlm.nih.gov/38051821/">American Burn Association guideline</a>.</p>'
+        '<details class="n258-cue-topic"><summary>Parkland and Rule of Nines visuals</summary>'
+        '<div class="n258-parkland-figures">'
+        f'<figure><a href="{visual}"><img src="{visual}" width="1024" height="1536" loading="lazy" '
+        'decoding="async" alt="Parkland memory visual with two fluid bags and the 8-hour and 16-hour clocks"></a>'
+        f'<figcaption>Study Hub original · <a href="{visual}">Open full-size Parkland visual</a></figcaption></figure>'
+        f'<figure><a href="{handout}"><img src="{preview}" width="1400" height="1980" loading="lazy" '
+        'decoding="async" alt="Simple Nursing original Rule of Nines and burn rehabilitation handout"></a>'
+        f'<figcaption>Simple Nursing original · <a href="{handout}">Open full-size Rule of Nines handout</a></figcaption></figure>'
+        '</div></details></section>'
+    )
+
+
 def final_index(groups):
     sections = []
     for code, (title, rows) in groups.items():
@@ -60,7 +95,11 @@ def final_index(groups):
         review = "" if code == "14" else button(target, f"Open {title} cue list")
         sections.append(f'<details class="n258-cue-topic"{" open" if code == "13" else ""}>'
                         f'<summary>{escape(title)}</summary>{cue_list(rows)}{review}</details>')
-    shortcuts = button(POSITION + "#see-think", "Positioning cues") + button("nur258-quiz.html", "Mega Quiz")
+    shortcuts = (
+        button(PARKLAND, "Parkland formula")
+        + button(POSITION + "#see-think", "Positioning cues")
+        + button("nur258-quiz.html", "Mega Quiz")
+    )
     return section(f'<div class="n258-cue-actions">{shortcuts}</div>' + "".join(sections))
 
 
@@ -113,7 +152,11 @@ def render_pages():
             link = button(FINAL + "#see-think", "All final-exam cues")
             if code == "12":
                 link += button(POSITION + "#see-think", "Positioning cues")
-            pages.append((MODULES[code], section(cue_list(rows) + f'<div class="n258-cue-actions">{link}</div>'), "module"))
+            content = cue_list(rows)
+            if code == "04":
+                jump = button("#parkland-formula", "Parkland formula and worked example")
+                content = f'<div class="n258-cue-actions">{jump}</div>' + content + parkland()
+            pages.append((MODULES[code], section(content + f'<div class="n258-cue-actions">{link}</div>'), "module"))
     pages.extend(
         (path,
          '<div class="n258-cue-actions">' + button(prefix + FINAL + "#see-think", "See this → Think this · Final cues")
