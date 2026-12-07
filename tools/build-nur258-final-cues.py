@@ -45,8 +45,9 @@ def cue_list(rows):
     )
 
 
-def button(url, title):
-    return f'<a class="n258-cue-button" href="{escape(url, quote=True)}">{escape(title)}</a>'
+def button(url, title, *, new_tab=False):
+    tab_attributes = ' target="_blank" rel="noopener"' if new_tab else ""
+    return f'<a class="n258-cue-button" href="{escape(url, quote=True)}"{tab_attributes}>{escape(title)}</a>'
 
 
 def section(body):
@@ -92,13 +93,13 @@ def final_index(groups):
     sections = []
     for code, (title, rows) in groups.items():
         target = MODULES.get(code, POSITION) + "#see-think"
-        review = "" if code == "14" else button(target, f"Open {title} cue list")
+        review = "" if code == "14" else button(target, f"Open {title} cue list", new_tab=True)
         sections.append(f'<details class="n258-cue-topic"{" open" if code == "13" else ""}>'
                         f'<summary>{escape(title)}</summary>{cue_list(rows)}{review}</details>')
     shortcuts = (
-        button(PARKLAND, "Parkland formula")
-        + button(POSITION + "#see-think", "Positioning cues")
-        + button("nur258-quiz.html", "Mega Quiz")
+        button(PARKLAND, "Parkland formula", new_tab=True)
+        + button(POSITION + "#see-think", "Positioning cues", new_tab=True)
+        + button("nur258-quiz.html", "Mega Quiz", new_tab=True)
     )
     return section(f'<div class="n258-cue-actions">{shortcuts}</div>' + "".join(sections))
 
