@@ -38,6 +38,8 @@ SOURCES = {
     ],
     "235": [
         ("CDC · Signs of hemolytic uremic syndrome", "https://www.cdc.gov/ecoli/signs-symptoms/hus.html"),
+        ("CDC · Kawasaki disease treatment", "https://www.cdc.gov/kawasaki/hcp/clinical-overview/"),
+        ("American Heart Association · Kawasaki disease management", "https://doi.org/10.1161/CIR.0000000000001295"),
         ("CDC · Choking hazards", "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/choking-hazards.html"),
         ("CDC · Infant foods to avoid", "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-avoid-or-limit.html"),
         ("AAP · Oral rehydration", "https://www.healthychildren.org/English/health-issues/conditions/abdominal/Pages/Treating-Dehydration-with-Electrolyte-Solution.aspx"),

@@ -301,6 +301,10 @@ NUR235_FINAL_SOURCES = {
     'lsc': ('Learning Success Center (LSC)', 'nur235-instructor-lsc-exam-playlists'),
     'fuller': ('Ellie Fuller', 'nur235-instructor-lsc-exam-playlists'),
 }
+NUR235_FULLER_FALL_2026 = {
+    '1i762Zyf4ODv8P3jjAuEWGiYsS4Iy4zku': 'Fall 2026 final review · Day 1',
+    '1t9cTOo8jRnmFL-R5rRd5IV-TPBEMiqpv': 'Fall 2026 final review · Day 2',
+}
 NUR235_MODULE14_TRACKS = {
     'osmosis': {
         '1XjhjTRAxRLArNa6p0E48vgnliqLbhBOc': 'Growth and development',
@@ -321,8 +325,7 @@ NUR235_MODULE14_TRACKS = {
         '1d_bEQJjCqnsH9mQIEsl6vRIz2Wh5gZAI': 'Pediatric hematology and childhood cancers',
     },
     'fuller': {
-        '1i762Zyf4ODv8P3jjAuEWGiYsS4Iy4zku': 'Fall 2026 final review · Day 1',
-        '1t9cTOo8jRnmFL-R5rRd5IV-TPBEMiqpv': 'Fall 2026 final review · Day 2',
+        **NUR235_FULLER_FALL_2026,
         '1pvRIoJTyknef4TVk57Ajdng5oGCH5EHt': 'Earlier Fuller final-review recording',
     },
 }
@@ -355,6 +358,20 @@ def nur235_final_tracks(collections):
         if not module or len({row['id'] for row in full}) != len(full) or len(full) <= len(module):
             raise ValueError(f'Invalid NUR 235 review playlists: {provider}')
         yield slug, provider, module, full
+
+
+def fuller_fall_2026_playlist(groups):
+    _, _, fuller_module, _ = next(group for group in groups if group[0] == 'fuller')
+    rows = [row for row in fuller_module if row['id'] in NUR235_FULLER_FALL_2026]
+    if [row['id'] for row in rows] != list(NUR235_FULLER_FALL_2026):
+        raise ValueError('Expected both Fall 2026 Fuller finals in day order')
+    base = 'playlists/nur235-fuller-week-14-fall-2026'
+    files('NUR 235 · Fuller · Fall 2026 Week 14 final reviews', rows, ROOT / base, online=True)
+    return (f'<section class="exam-list" id="fuller-fall-2026"><h2>Fuller · Fall 2026 Week 14</h2>'
+            '<p>Day 1 → Day 2. About 74 minutes total. Day 1 stops when the lecture audio ends.</p>'
+            f'<div class="playlist-actions">{phone_buttons(base + ".m3u")}'
+            f'<a href="{base}.m3u" download>Download M3U</a>'
+            f'<a href="{base}.xspf" download>Download XSPF</a></div></section>')
 
 
 def nur235_final_page(collections):
@@ -396,6 +413,7 @@ def nur235_final_page(collections):
 <header><h1>NUR 235 final · VLC playlists</h1>
 <p>Install VLC on your phone, then tap the button for Android or iPhone. If the app handoff fails, download the M3U and open it from Downloads or Files with VLC.</p>
 <nav class="exam-picker" aria-label="Final review choices"><a href="#module-14">Module 14 only</a><a href="#comprehensive">Comprehensive final</a><a href="nur235-m14.html#final-quick-start">NUR 235 final study guide</a></nav></header>
+{fuller_fall_2026_playlist(groups)}
 {"".join(sections)}
 </main><script src="assets/vlc/open-playlist.js"></script></body></html>"""
 
