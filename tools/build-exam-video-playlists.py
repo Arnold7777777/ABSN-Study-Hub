@@ -303,8 +303,8 @@ def render_provider_index(collections):
 
 NUR235_FINAL_PAGE = 'nur235-final-vlc-playlists'
 NUR235_FINAL_SOURCES = {
-    'osmosis': ('Osmosis', 'nur235-osmosis-exam-playlists'),
     'simple-nursing': ('Simple Nursing', 'nur235-simple-nursing-exam-playlists'),
+    'osmosis': ('Osmosis', 'nur235-osmosis-exam-playlists'),
     'lsc': ('Learning Success Center (LSC)', 'nur235-instructor-lsc-exam-playlists'),
     'fuller': ('Ellie Fuller', 'nur235-instructor-lsc-exam-playlists'),
 }
@@ -427,7 +427,7 @@ def nur235_exam4_page(collections):
 <section class="exam-list"><h2>Recordings by provider</h2><ul class="provider-exams">{"".join(cards)}</ul></section>
 <section class="exam-list"><h2>Review every Exam 4 topic</h2>
 <p>Use the course guide to check the full topic list. The provider libraries add videos beyond the saved VLC recordings.</p>
-<div class="playlist-actions"><a href="study-reviews/nur235-exam4-simple.html#quick-guide">Exam 4 topic list</a><a href="https://simplenursing.com/ca/nursing-school/">Simple Nursing child health library</a><a href="https://www.osmosis.org/library/full">Osmosis topic library</a></div>
+<div class="playlist-actions"><a href="study-reviews/nur235-exam4-simple.html#quick-guide">Exam 4 topic list</a><a href="https://simplenursing.com/ca/nursing-school/">Simple Nursing child health library</a><a href="nur235-m12.html#story-235-m12-pyloric-stenosis">Module 12 GI lessons and Simple Nursing handouts</a><a href="https://www.osmosis.org/library/full">Osmosis topic library</a></div>
 <ul><li><a href="https://www.osmosis.org/learn/Celiac_disease%3A_Clinical_sciences?from=%2Fplaylist%2Fcn_49Fe2M88">Osmosis · Celiac disease</a></li>
 <li><a href="https://www.osmosis.org/learn/Gastroesophageal_reflux_disease_%28pediatrics%29%3A_Clinical_sciences?from=%2Fplaylist%2FXEwspn8gt8E">Osmosis · Pediatric reflux</a></li></ul>
 </section></main><script src="assets/vlc/open-playlist.js"></script></body></html>'''
@@ -464,8 +464,8 @@ def nur235_final_page(collections):
 <header><h1>NUR 235 final · VLC playlists</h1>
 <p>Install VLC on your phone, then tap the button for Android or iPhone. If the app handoff fails, download the M3U and open it from Downloads or Files with VLC.</p>
 <nav class="exam-picker" aria-label="Final review choices"><a href="#comprehensive">Comprehensive final</a><a href="#module-14">Module 14 only</a><a href="nur235-exam4-vlc-playlists.html">Exam 4 playlists</a><a href="nur235-m14.html#final-quick-start">NUR 235 final study guide</a></nav></header>
-{fuller_fall_2026_playlist(groups)}
 {"".join(sections)}
+{fuller_fall_2026_playlist(groups)}
 <section class="exam-list"><h2>Review every final exam topic</h2>
 <p>The course guide lists the full exam scope. Check provider libraries for topics beyond the saved VLC recordings.</p>
 <div class="playlist-actions"><a href="study-reviews/nur235-final-simple.html#quick-guide">Final exam topic list</a><a href="https://simplenursing.com/ca/nursing-school/">Simple Nursing child health library</a><a href="https://www.osmosis.org/library/full">Osmosis topic library</a></div></section>
