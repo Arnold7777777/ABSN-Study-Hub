@@ -5,14 +5,21 @@ from html import escape
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
+from functools import lru_cache
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
+
+from playlist_runtime import track_seconds
+from vlc_recording_edits import drive_id, load, remap_time
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = "osmosis-nclex-playlists.html"
 SITE = "arnold7777777.github.io/ABSN-Study-Hub"
 XSPF = "http://xspf.org/ns/0/"
 VLC = "http://www.videolan.org/vlc/playlist/ns/0/"
+COMBINED = "nur198-nur258-final"
 TRACK = re.compile(r"(?m)^#EXTINF:(-?\d+),([^\n]*)\n((?:#[^\n]*\n)*)([^#\n][^\n]*)")
 
 
@@ -78,13 +85,17 @@ def display_title(title):
     return title.split(" - Osmosis", 1)[0].strip()
 
 
-def render_exam(course, exam, data, tracks):
+def render_exam(course, exam, data, tracks, *, combined=False):
     anchor = f"{course}-{exam}"
     filename = f"{anchor}-osmosis-nclex"
     listing = f"playlists/{filename}.m3u"
     published = f"{SITE}/{listing}"
     encoded = quote(f"https://{published}", safe="")
     count = f'{len(tracks)} {"track" if len(tracks) == 1 else "tracks"}'
+    if combined:
+        minutes = (sum(row[0] for row in tracks) + 30) // 60
+        count += f" · About {minutes} min at 1×"
+    label = "Combined final" if combined else course_exam_label(exam)
     items = []
     for seconds, title, options, _ in tracks:
         runtime = f' · {seconds // 60}:{seconds % 60:02d}' if seconds > 0 else ""
@@ -92,7 +103,7 @@ def render_exam(course, exam, data, tracks):
         items.append(f"<li>{escape(display_title(title))}{runtime}{chapter}</li>")
     return f"""
     <li id="{anchor}">
-      <h3>{course_exam_label(exam)} <span>· {count}</span></h3>
+      <h3>{label} <span>· {count}</span></h3>
       <p class="provider-topic">{escape(data["topics"])}</p>
       <div class="playlist-actions">
         <a href="{listing}" download>Download M3U</a>
@@ -105,7 +116,8 @@ def render_exam(course, exam, data, tracks):
 
 
 def render_page(sections, course_ids):
-    picker = "".join(f'<a href="#{course}">NUR {course[3:]}</a>' for course in course_ids)
+    picker = '<a href="#nur198-nur258-final">Combined NUR 198 + NUR 258 final</a>' + "".join(
+        f'<a href="#{course}">NUR {course[3:]}</a>' for course in course_ids)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -131,10 +143,50 @@ def render_page(sections, course_ids):
 """
 
 
-def build(local=None):
+@lru_cache(maxsize=None)
+def source_tracks(name):
+    path = ROOT / "playlists" / f"{name}.m3u"
+    return {row[1]: row for row in TRACK.findall(path.read_text(encoding="utf-8-sig"))}
+
+
+def combined_tracks(selection):
+    edits = load()
+    tracks = []
+    for item in selection["tracks"]:
+        source = ROOT / "playlists" / f'{item["source"]}.m3u'
+        title = item["source_title"]
+        if "caption_source" in item:
+            original_id = item["caption_source"]
+            location = source_tracks(item["source"])[title][3]
+            edit = edits[original_id]
+            if drive_id(location) != edit["id"]:
+                raise ValueError(f"Unexpected recording timeline for {title}.")
+            excerpt = {
+                "source_title": title,
+                "title": item["title"],
+                "start": round(remap_time(item["caption_start"], edit)),
+                "stop": round(remap_time(item["caption_stop"], edit)),
+            }
+        else:
+            excerpt = title
+        seconds, label, options, location = next(pick(source, [excerpt]))
+        playback = dict(re.findall(r"#EXTVLCOPT:([\\w-]+)=([^\\n]+)", options))
+        if float(playback.get("rate", 1)) != 1.0:
+            raise ValueError(f"Unexpected playback speed for {label}.")
+        duration = track_seconds(location, label, seconds, playback)
+        if duration is None or duration <= 0:
+            raise ValueError(f"Missing playback length for {label}.")
+        tracks.append((round(duration), label, options, location))
+    if len({row[1] for row in tracks}) != len(tracks):
+        raise ValueError("Duplicate combined final track titles.")
+    return tracks
+
+
+def build(local=None, combined_only=False):
     output = {}
     sections = []
     courses = selections()
+    combined = courses.pop("combined_final")
     for course, content in courses.items():
         exams = []
         for exam, data in content["exams"].items():
@@ -146,8 +198,9 @@ def build(local=None):
             title = f"NUR {course[3:]} · {course_exam_label(exam)} · Osmosis NCLEX"
             directory = local or ROOT / "playlists"
             prefix = f"{course}-{exam}-osmosis-nclex"
-            output[directory / f"{prefix}.m3u"] = m3u(title, tracks)
-            output[directory / f"{prefix}.xspf"] = xspf(title, tracks)
+            if not combined_only:
+                output[directory / f"{prefix}.m3u"] = m3u(title, tracks)
+                output[directory / f"{prefix}.xspf"] = xspf(title, tracks)
             exams.append(render_exam(course, exam, data, tracks))
         sections.append(
             f'<section class="exam-list" id="{course}">'
@@ -156,23 +209,54 @@ def build(local=None):
             f'<ul class="provider-exams">{"".join(exams)}</ul></section>'
         )
     if not local:
+        tracks = combined_tracks(combined)
+        title = "NUR 198 + NUR 258 · High-yield combined final · Osmosis"
+        directory = ROOT / "playlists"
+        output[directory / f"{COMBINED}-osmosis-nclex.m3u"] = m3u(title, tracks)
+        output[directory / f"{COMBINED}-osmosis-nclex.xspf"] = xspf(title, tracks)
+        card = render_exam("nur198-nur258", "final", combined, tracks, combined=True)
+        sections.insert(0, f'<section class="exam-list" aria-labelledby="combined-final-heading">'
+                        '<h2 id="combined-final-heading">NUR 198 + NUR 258 · High-yield final</h2>'
+                        f'<ul class="provider-exams">{card}</ul>'
+                        '<p><a href="study-reviews/nur198-final-simple.html#quick-guide">NUR 198 final topics</a> · '
+                        '<a href="study-reviews/nur258-final-simple.html#quick-guide">NUR 258 final topics</a></p></section>')
         output[ROOT / PAGE] = render_page(sections, courses)
     return output
+
+
+def without_site_navigation(page):
+    return re.sub(
+        r'<style id="absnBackCss">.*?</style>\n?'
+        r'|<nav class="absn-back (?:top|bottom)".*?</nav>\n?'
+        r'|<script defer src="absn-top\.js"></script>\n?',
+        "",
+        page,
+        flags=re.S,
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--local", type=Path, help="Build companion files from the installed Windows playlists.")
+    parser.add_argument("--combined-only", action="store_true", help="Write the combined final files and index page.")
     args = parser.parse_args()
-    outputs = build(args.local)
+    if args.local and args.combined_only:
+        parser.error("--combined-only uses the published streaming recordings.")
+    outputs = build(args.local, args.combined_only)
     stale = []
     for path, content in outputs.items():
         if args.check:
-            if not path.exists() or path.read_text(encoding="utf-8") != content:
+            current = path.read_text(encoding="utf-8") if path.exists() else ""
+            if path.name == PAGE:
+                current = without_site_navigation(current)
+            if current != content:
                 stale.append(path.name)
         else:
             path.write_text(content, encoding="utf-8", newline="\n")
+    if not args.check and not args.local:
+        for script in ("wire-back-links.py", "wire-top-arrow.py"):
+            subprocess.run([sys.executable, str(ROOT / "tools" / script), "--only", PAGE], check=True)
     if stale:
         print("Stale outputs:", ", ".join(stale))
     else:

@@ -150,6 +150,8 @@ def render(collection):
     prefix = collection['key']
     exams = collection['exams']
     picker = ''.join(f'<a href="#{e(exam["key"])}">{e(exam["label"])}</a>' for exam in exams)
+    if prefix == "nur258-nur198-review-playlists":
+        picker = '<a href="osmosis-nclex-playlists.html#nur198-nur258-final">High-yield combined final · Osmosis</a>' + picker
     folder = collection.get('folder')
     offline_label = e(collection.get('offline_label', 'Get the offline files from Google Drive'))
     offline = (f'<p><a href="https://drive.google.com/drive/folders/{e(folder)}">{offline_label}</a></p>'
@@ -301,7 +303,9 @@ def render_provider_index(collections):
             f'  <ul class="provider-exams">\n    '
             + "\n    ".join(exams) + "\n  </ul>\n</section>"
         )
-    combined = ('<p class="playlist-actions"><a href="nur258-nur198-review-playlists.html#sn-all">'
+    combined = ('<p class="playlist-actions">'
+                '<a href="osmosis-nclex-playlists.html#nur198-nur258-final">High-yield combined final · Osmosis</a>'
+                '<a href="nur258-nur198-review-playlists.html#sn-all">'
                 'NUR 198 + NUR 258 · Combined Simple Nursing</a>'
                 '<a href="nur258-nur198-review-playlists.html#osmosis-all">NUR 198 + NUR 258 · Combined Osmosis</a></p>')
     picker = "".join(f'<a href="#nur{code}">NUR {code}</a>' for code in PROVIDER_COURSES)
