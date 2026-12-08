@@ -279,10 +279,15 @@ def scan_links(note):
         if icon not in ICONS or heading not in headings:
             raise ValueError(f"Invalid quick-scan card: {raw}")
         art = ornament_markup(0, 0, f"scan-tile-{i}", icon, TILE_COLORS[i])
+        lines = []
+        for line in cue.split(" / "):
+            finding, arrow, action = line.partition(" → ")
+            text = f'<b>{escape(finding)}</b><span class="mk-scan-arrow"> → </span>{escape(action)}' if arrow else escape(line)
+            lines.append(f'<span class="mk-scan-line">{text}</span>')
         items.append(
             f'<a href="#{group_id(heading)}"><svg viewBox="0 0 96 96" width="40" height="40" '
             f'aria-hidden="true" focusable="false">{art}</svg>'
-            f'<strong>{escape(name)}</strong><span>{escape(cue)}</span></a>'
+            f'<strong>{escape(name)}</strong><span class="mk-scan-detail">{"".join(lines)}</span></a>'
         )
     return '<nav class="mk-scan" aria-label="Quick scan">' + "".join(items) + '</nav>'
 
