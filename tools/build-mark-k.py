@@ -94,6 +94,19 @@ def audio_links():
     return links
 
 
+def clip_links():
+    library = (ROOT / "lecture-library.html").read_text(encoding="utf8")
+    entries = re.findall(
+        r'<article\b[^>]*data-id="([A-Za-z0-9_-]+)"[^>]*data-course="Mark Klimek"[^>]*data-s="clip ([a-l]) ·',
+        library,
+    )
+    links = {f"{ord(letter) - ord('a') + 1:02}": f"https://drive.google.com/file/d/{file_id}/view"
+             for file_id, letter in entries}
+    if len(entries) != 12 or len(links) != 12:
+        raise ValueError("Cannot resolve all 12 short clips from the Lecture Library.")
+    return links
+
+
 CHROME = [re.compile(r'\n?<nav\b[^>]*\bclass="absn-back (?:top|bottom)"[^>]*>.*?</nav>', re.S),
           re.compile(r'<style\b[^>]*\bid="absnBackCss"[^>]*>.*?</style>\n?', re.S),
           re.compile(r'\n?<script\b[^>]*\bsrc="(?:\.\./)?absn-(?:top|hidebar)\.js"[^>]*></script>', re.S)]
@@ -184,12 +197,14 @@ def visual(code, note):
 
 def handout(n):
     direct = {
-        1: ("img/previews/acid-base-imbalances-drive.webp", "https://drive.google.com/file/d/1hsRdjUmV3pO8rFXl5fSdnTEbs7KPT4SO/view", "Acid–base imbalances"),
-        12: ("img/previews/sn-180-delegation-5-rights.webp", "../img/simplenursing/sn-180-delegation-5-rights.webp", "Five rights of delegation"),
+        1: ("img/previews/acid-base-imbalances-drive.webp", "https://drive.google.com/file/d/1hsRdjUmV3pO8rFXl5fSdnTEbs7KPT4SO/view", "Acid–base imbalances", 424, 760),
+        4: ("img/previews/sn-064-crutch-cane-training.webp", "../img/simplenursing/sn-064-crutch-cane-training.webp", "Crutches and cane training", 537, 760),
+        6: ("img/previews/sn-034-electrolyte-imbalances.webp", "../img/simplenursing/sn-034-electrolyte-imbalances.webp", "Electrolyte imbalances", 537, 760),
+        12: ("img/previews/sn-180-delegation-5-rights.webp", "../img/simplenursing/sn-180-delegation-5-rights.webp", "Five rights of delegation", 537, 760),
     }
     if n in direct:
-        preview, target, name = direct[n]
-        use = f'<figure><a href="{escape(target, quote=True)}"><img src="../{preview}" alt="Simple Nursing handout, {escape(name)}" loading="lazy"></a><figcaption>Simple Nursing original · {escape(name)} · {anchor(target, "Open full size")}</figcaption></figure>'
+        preview, target, name, width, height = direct[n]
+        use = f'<figure><a href="{escape(target, quote=True)}"><img src="../{preview}" alt="Simple Nursing handout, {escape(name)}" width="{width}" height="{height}" loading="lazy"></a><figcaption>Simple Nursing original · {escape(name)} · {anchor(target, "Open full size")}</figcaption></figure>'
     elif n in MATCHES:
         topic_id = MATCHES[n]
         course, _ = topics()[topic_id]
@@ -202,21 +217,25 @@ def handout(n):
     return f'<details class="mk-reading"><summary>Simple Nursing handout</summary>{use}</details>'
 
 
-def lesson(code, note, audio):
+def lesson(code, note, audio, clip):
     number = int(code)
     full_video = full_player(code)
     full_button = anchor("#full-video", "▶ Watch full lecture", "mk-button mk-watch") if full_video else ""
     cue_button = anchor("#see-think", "See this → Think this", "mk-button")
     actions = full_button + cue_button + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
+    actions += anchor(clip, f"Clip {chr(64 + number)} audio", "mk-button")
     intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions, emblem(code, seed="hero"))
 
     groups = []
+    jumps = []
     for heading, points in note["groups"]:
+        section_id = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
+        jumps.append(f'<li>{anchor("#" + section_id, heading)}</li>')
         bullets = "".join(
             f'<li><strong>{escape(cue)}</strong><span class="mk-cue-arrow"> → </span>{escape(think)}</li>'
             for cue, think in points
         )
-        groups.append(f'<section class="mk-note"><h3>{escape(heading)}</h3><ul>{bullets}</ul></section>')
+        groups.append(f'<section class="mk-note" id="{section_id}"><h3>{escape(heading)}</h3><ul>{bullets}</ul></section>')
     question, answer = note["recall"]
     refs = "".join(f"<li>{anchor(url, name)}</li>" for name, url in note["links"] + [("NCSBN · 2026 NCLEX-RN Test Plan", NCLEX)])
     steps = []
@@ -226,7 +245,8 @@ def lesson(code, note, audio):
         steps.append(anchor(f"lecture-{number+1:02}.html", f"Lecture {number+1} →", "mk-button"))
     cue_list = ('<section class="mk-panel mk-checklist" id="see-think" aria-labelledby="see-think-title">'
                 '<h2 id="see-think-title">See this → Think this</h2>'
-                + "".join(groups) + '</section>')
+                '<details class="mk-topic-jump"><summary>Jump to a topic</summary>'
+                f'<ul>{"".join(jumps)}</ul></details>' + "".join(groups) + '</section>')
     body = (intro + full_video + visual(code, note) + cue_list
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'
             + handout(number) + f'<details class="mk-reading"><summary>Teaching and references</summary><ul>{refs}</ul></details>'
@@ -308,9 +328,10 @@ def main():
     args = parser.parse_args()
     notes = load_notes()
     audio = audio_links()
+    clips = clip_links()
     output = {DEST / "index.html": index(notes)}
     for code, note in notes.items():
-        output[DEST / f"lecture-{code}.html"] = lesson(code, note, audio[code])
+        output[DEST / f"lecture-{code}.html"] = lesson(code, note, audio[code], clips[code])
         output[DEST / "visuals" / f"lecture-{code}.svg"] = svg_art(code, note)
     stale = []
     for path, value in output.items():
