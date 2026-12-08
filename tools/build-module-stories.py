@@ -122,11 +122,17 @@ def visual_pair(topic, course, prefix, pictures):
     cue = topic_picture(topic)
     if companion := topic.get("companion_visual"):
         cue = figure(companion) + cue
-    original = ""
-    if topic.get("sn"):
-        original = handout(course, topic["sn"], topic.get("sn_note", ""))
-    if topic.get("handout"):
-        original += figure(topic["handout"])
+    original = handout(course, topic["sn"], topic.get("sn_note", "")) if topic.get("sn") else ""
+    if detail := topic.get("handout"):
+        # Prefer the full-size copy when both entries point to the same Drive handout.
+        destination = urlsplit(detail.get("href", ""))
+        if destination.netloc == "drive.google.com" and destination.path.startswith("/file/d/"):
+            link = parse(original).find("a", href=True)
+            if link:
+                source = urlsplit(link["href"])
+                if source.netloc == destination.netloc and source.path == destination.path:
+                    original = ""
+        original += figure(detail)
     for title in topic.get("sn_also", []):
         original += handout(course, title)
     plates = pictures.add(figures(cue + original, prefix))

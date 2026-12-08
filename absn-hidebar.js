@@ -18,6 +18,16 @@
   document.head.appendChild(resume);
 })();
 
+/* Load shared navigation and reading options once. */
+(function(){
+  var source=document.currentScript;
+  if(!source||document.querySelector('script[data-absn-layout]'))return;
+  var layout=document.createElement('script');
+  layout.src=new URL('assets/study-reviews/study-layout.js?v=1',source.src).href;
+  layout.setAttribute('data-absn-layout','');
+  document.head.appendChild(layout);
+})();
+
 /* The shared study-content stylesheet also covers legacy layouts. */
 (function(){
   var source=document.currentScript;

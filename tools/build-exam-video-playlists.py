@@ -247,6 +247,13 @@ def render_provider_index(collections):
                 if key in entries:
                     count = len(entries[key]["tracks"])
                     links.append(f'<a href="{e(playlist)}.html#{e(key)}">{e(label)} ({count})</a>')
+            if course == "235" and key in {"exam4", "final"}:
+                scope = "exam4" if key == "exam4" else "comprehensive"
+                page = "nur235-exam4-vlc-playlists.html" if key == "exam4" else "nur235-final-vlc-playlists.html"
+                links = [
+                    f'<a href="{page}#{scope}-{slug}">{label}</a>'
+                    for slug, label in (("simple-nursing", "Simple Nursing"), ("osmosis", "Osmosis"), ("lsc", "LSC"))
+                ]
             if key in nclex.get(code, {}).get("exams", {}):
                 links.append(f'<a href="osmosis-nclex-playlists.html#{code}-{key}">Osmosis NCLEX short list</a>')
             if course == "235" and key == "exam3":
@@ -374,6 +381,58 @@ def fuller_fall_2026_playlist(groups):
             f'<a href="{base}.xspf" download>Download XSPF</a></div></section>')
 
 
+def nur235_provider_card(scope, slug, provider, exam, rows, base, description=''):
+    files(f'NUR 235 · {exam} · {provider}', rows, ROOT / base, online=True)
+    note = f'<p class="provider-topic">{e(description)}</p>' if description else ''
+    items = ''.join(
+        f'<li><a href="{e(view(adjusted_row(row, VLC_EDITS)["id"]))}" target="_blank" rel="noopener">{e(row["title"])}</a></li>'
+        for row in rows
+    )
+    return (f'<li id="{scope}-{slug}"><h3>{e(provider)} · {len(rows)} recording{"s" if len(rows) != 1 else ""}</h3>{note}'
+            f'<div class="playlist-actions">{phone_buttons(base + ".m3u")}'
+            f'<a href="{base}.m3u" download>Download M3U</a></div>'
+            f'<details class="course-help"><summary>See recordings</summary><ol>{items}</ol>'
+            f'<p><a href="{base}.xspf" download>Download XSPF</a></p></details></li>')
+
+
+def nur235_exam4_page(collections):
+    tracks_by_source = {
+        collection['key']: next(exam['tracks'] for exam in collection['exams'] if exam['key'] == 'exam4')
+        for collection in collections if collection['key'] in {key for _, key in NUR235_FINAL_SOURCES.values()}
+    }
+    descriptions = {
+        'simple-nursing': 'Modules 10 and 11 recordings. Use the provider’s child health library for GI videos.',
+        'osmosis': 'Musculoskeletal, type 1 diabetes, and GI videos and cases.',
+        'lsc': 'Musculoskeletal and endocrine exam prep. A standalone GI LSC session was not found in the course library.',
+    }
+    cards = []
+    for slug in ('simple-nursing', 'osmosis', 'lsc'):
+        provider, source = NUR235_FINAL_SOURCES[slug]
+        rows = tracks_by_source[source]
+        if slug == 'lsc':
+            rows = [row for row in rows if row['title'].startswith('LSC')]
+        if slug == 'osmosis':
+            rows = [row for row in rows if row['id'] not in NUR235_COMPREHENSIVE_EXCLUSIONS['osmosis']]
+        cards.append(nur235_provider_card('exam4', slug, provider, 'Exam 4', rows, f'playlists/nur235-exam4-{slug}',
+                                         descriptions[slug]))
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NUR 235 Exam 4 playlists</title>
+<link rel="stylesheet" href="assets/exam4-playlists/player.css"><link rel="stylesheet" href="{CSS}">
+<script defer src="{JS}"></script><script defer src="absn-top.js"></script></head>
+<body class="exam4-playlist-page exam-video"><main>
+<header><h1>NUR 235 Exam 4 playlists</h1>
+<p>Modules 10–12 · Musculoskeletal, endocrine and GI disorders</p>
+<nav class="exam-picker" aria-label="NUR 235 playlists"><a href="#exam4-simple-nursing">Simple Nursing</a><a href="#exam4-osmosis">Osmosis</a><a href="#exam4-lsc">LSC</a><a href="nur235-final-vlc-playlists.html#comprehensive">Final playlists</a></nav></header>
+<section class="exam-list"><h2>Recordings by provider</h2><ul class="provider-exams">{"".join(cards)}</ul></section>
+<section class="exam-list"><h2>Review every Exam 4 topic</h2>
+<p>Use the course guide to check the full topic list. The provider libraries add videos beyond the saved VLC recordings.</p>
+<div class="playlist-actions"><a href="study-reviews/nur235-exam4-simple.html#quick-guide">Exam 4 topic list</a><a href="https://simplenursing.com/ca/nursing-school/">Simple Nursing child health library</a><a href="https://www.osmosis.org/library/full">Osmosis topic library</a></div>
+<ul><li><a href="https://www.osmosis.org/learn/Celiac_disease%3A_Clinical_sciences?from=%2Fplaylist%2Fcn_49Fe2M88">Osmosis · Celiac disease</a></li>
+<li><a href="https://www.osmosis.org/learn/Gastroesophageal_reflux_disease_%28pediatrics%29%3A_Clinical_sciences?from=%2Fplaylist%2FXEwspn8gt8E">Osmosis · Pediatric reflux</a></li></ul>
+</section></main><script src="assets/vlc/open-playlist.js"></script></body></html>'''
+
+
 def nur235_final_page(collections):
     groups = tuple(nur235_final_tracks(collections))
     descriptions = {
@@ -388,22 +447,14 @@ def nur235_final_page(collections):
         for group in groups:
             slug, provider = group[:2]
             rows = group[position]
-            base = f'playlists/nur235-final-{scope}-{slug}'
-            files(f'NUR 235 · {label} · {provider}', rows, ROOT / base, online=True)
-            description = f'<p class="provider-topic">{e(descriptions[slug])}</p>' if position == 2 else ''
-            items = ''.join(
-                f'<li><a href="{e(view(adjusted_row(row, VLC_EDITS)["id"]))}" target="_blank" rel="noopener">{e(row["title"])}</a></li>'
-                for row in rows
-            )
-            cards.append(f'<li id="{scope}-{slug}"><h3>{e(provider)} · {len(rows)} recording{"s" if len(rows) != 1 else ""}</h3>{description}'
-                         f'<div class="playlist-actions">{phone_buttons(base + ".m3u")}'
-                         f'<a href="{base}.m3u" download>Download M3U</a></div>'
-                         f'<details class="course-help"><summary>See recordings</summary><ol>{items}</ol>'
-                         f'<p><a href="{base}.xspf" download>Download XSPF</a></p></details></li>')
+            description = descriptions[slug] if position == 2 else ''
+            cards.append(nur235_provider_card(
+                scope, slug, provider, label, rows, f'playlists/nur235-final-{scope}-{slug}', description))
         intro = ('Module 14 recordings and closely matched clips from the existing library.'
                  if position == 2 else 'Module 14 review first, followed by earlier course material from the same provider.')
         sections.append(f'<section class="exam-list" id="{scope}"><h2>{label}</h2><p>{intro}</p>'
                         f'<ul class="provider-exams">{"".join(cards)}</ul></section>')
+    sections.reverse()
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NUR 235 final · VLC playlists</title>
@@ -412,9 +463,12 @@ def nur235_final_page(collections):
 </head><body class="exam4-playlist-page exam-video"><main>
 <header><h1>NUR 235 final · VLC playlists</h1>
 <p>Install VLC on your phone, then tap the button for Android or iPhone. If the app handoff fails, download the M3U and open it from Downloads or Files with VLC.</p>
-<nav class="exam-picker" aria-label="Final review choices"><a href="#module-14">Module 14 only</a><a href="#comprehensive">Comprehensive final</a><a href="nur235-m14.html#final-quick-start">NUR 235 final study guide</a></nav></header>
+<nav class="exam-picker" aria-label="Final review choices"><a href="#comprehensive">Comprehensive final</a><a href="#module-14">Module 14 only</a><a href="nur235-exam4-vlc-playlists.html">Exam 4 playlists</a><a href="nur235-m14.html#final-quick-start">NUR 235 final study guide</a></nav></header>
 {fuller_fall_2026_playlist(groups)}
 {"".join(sections)}
+<section class="exam-list"><h2>Review every final exam topic</h2>
+<p>The course guide lists the full exam scope. Check provider libraries for topics beyond the saved VLC recordings.</p>
+<div class="playlist-actions"><a href="study-reviews/nur235-final-simple.html#quick-guide">Final exam topic list</a><a href="https://simplenursing.com/ca/nursing-school/">Simple Nursing child health library</a><a href="https://www.osmosis.org/library/full">Osmosis topic library</a></div></section>
 </main><script src="assets/vlc/open-playlist.js"></script></body></html>"""
 
 
@@ -424,6 +478,9 @@ def write_nur235_final_page(collections):
 
 def main():
     collections=json.loads(MANIFEST.read_text(encoding='utf-8'))
+    if sys.argv[1:] == ['--nur235-exam4-only']:
+        write(ROOT / 'nur235-exam4-vlc-playlists.html', nur235_exam4_page(collections))
+        return
     if sys.argv[1:] == ['--nur235-final-only']:
         write_nur235_final_page(collections)
         return
