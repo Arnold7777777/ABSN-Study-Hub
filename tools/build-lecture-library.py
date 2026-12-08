@@ -24,6 +24,7 @@ stripped copy is written back to files/ for the page's download button.
 """
 import glob, html, io, json, os, re, shutil, sys
 import openpyxl
+from playlist_runtime import lecture_playlist_links
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLISHED = os.path.join(ROOT, 'files', 'NUR-Lecture-Library.xlsx')
@@ -766,12 +767,12 @@ def render(rows, modmap):
     whos = sorted({r['who'] for s in secs.values() for r in s
                    if r['who'] and r['who'].lower() not in NOT_A_PERSON}, key=str.lower)
     page = io.open(TEMPLATE, encoding='utf-8').read()
-    return (page.replace('{{TOTAL}}', str(total))
+    return (lecture_playlist_links(page.replace('{{TOTAL}}', str(total))
                 .replace('{{HANDOUTS}}', str(handouts))
                 .replace('{{WEEKOPTS}}', ''.join(weekopts))
                 .replace('{{WHOOPTS}}', ''.join('<option value="%s">%s</option>' % (esc(w.lower()), esc(w))
                                                 for w in whos))
-                .replace('{{BODY}}', '\n'.join(out))), total
+                .replace('{{BODY}}', '\n'.join(out)))), total
 
 
 def main():
