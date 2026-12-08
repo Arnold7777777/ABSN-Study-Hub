@@ -195,6 +195,54 @@ def visual(code, note):
             f'{anchor(f"visuals/lecture-{code}.svg", "Open full size")}</p></figure>')
 
 
+INSULIN_CARDS = (
+    ("Rapid · Mealtime", "≈1–2 hr", "shock"),
+    ("Regular · Short-acting", "≈2–3 hr", "clock"),
+    ("NPH · Intermediate", "≈4–12 hr", "vial"),
+    ("Glargine · Basal", "No pronounced peak", "monitor"),
+)
+
+
+def insulin_guide(points):
+    cards = []
+    for i, ((kind, peak, icon), (name, care)) in enumerate(zip(INSULIN_CARDS, points[:4], strict=True)):
+        accent = TILE_COLORS[i]
+        art = ornament_markup(0, 0, f"insulin-clock-{i}", icon, accent)
+        cards.append(
+            f'<article class="mk-insulin-card">'
+            f'<svg viewBox="0 0 96 96" width="52" height="52" aria-hidden="true" focusable="false">{art}</svg>'
+            f'<h4>{escape(kind)}</h4><p class="mk-insulin-name"><strong>{escape(name)}</strong></p>'
+            f'<p class="mk-insulin-time">{escape(peak)}</p><p>{escape(care)}</p></article>'
+        )
+
+    # The vial fills depict appearance. Order and names are also written out.
+    mix = (
+        '<div class="mk-insulin-mix">'
+        '<span><i class="mk-insulin-vial" aria-hidden="true"></i><strong>1 · Clear regular</strong></span>'
+        '<span class="mk-insulin-next" aria-hidden="true">→</span>'
+        '<span><i class="mk-insulin-vial is-cloudy" aria-hidden="true"></i><strong>2 · Cloudy NPH</strong></span>'
+        '</div>'
+    )
+    safety = "".join(
+        f'<li><strong>{escape(cue)}</strong><span class="mk-cue-arrow"> → </span>{escape(think)}'
+        + (mix if cue.startswith("Ordered compatible regular") else "") + '</li>'
+        for cue, think in points[4:]
+    )
+    handout = "https://drive.google.com/file/d/1JVSo8PPkiSdC75lqpvSqaXoN9j0ZCX_9/view"
+    return (
+        '<figure class="mk-insulin-board"><figcaption>'
+        '<strong>Four insulin clocks</strong><span>Typical peaks after a subcutaneous dose</span>'
+        '</figcaption><div class="mk-insulin-grid">' + "".join(cards) + '</div>'
+        '<p class="mk-insulin-credit">Study Hub original · '
+        + anchor("../img/infographics/29-insulin-peaks-hypoglycemia.webp", "Open full-size insulin timing chart")
+        + '</p></figure><ul class="mk-insulin-safety">' + safety + '</ul>'
+        '<details class="mk-reading mk-insulin-handout"><summary>Simple Nursing handout · Insulin &amp; Education</summary>'
+        f'<figure><a href="{handout}"><img src="../img/previews/insulin-education-2.webp" width="538" height="760" '
+        'loading="lazy" decoding="async" alt="Simple Nursing original insulin and education handout"></a>'
+        f'<figcaption>Simple Nursing original · {anchor(handout, "Open full-size handout")}</figcaption></figure></details>'
+    )
+
+
 def handout(n):
     direct = {
         1: ("img/previews/acid-base-imbalances-drive.webp", "https://drive.google.com/file/d/1hsRdjUmV3pO8rFXl5fSdnTEbs7KPT4SO/view", "Acid–base imbalances", 424, 760),
@@ -231,11 +279,15 @@ def lesson(code, note, audio, clip):
     for heading, points in note["groups"]:
         section_id = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
         jumps.append(f'<li>{anchor("#" + section_id, heading)}</li>')
-        bullets = "".join(
-            f'<li><strong>{escape(cue)}</strong><span class="mk-cue-arrow"> → </span>{escape(think)}</li>'
-            for cue, think in points
-        )
-        groups.append(f'<section class="mk-note" id="{section_id}"><h3>{escape(heading)}</h3><ul>{bullets}</ul></section>')
+        if code == "05" and section_id == "insulin-names-timing-and-handling":
+            content = insulin_guide(points)
+        else:
+            bullets = "".join(
+                f'<li><strong>{escape(cue)}</strong><span class="mk-cue-arrow"> → </span>{escape(think)}</li>'
+                for cue, think in points
+            )
+            content = f"<ul>{bullets}</ul>"
+        groups.append(f'<section class="mk-note" id="{section_id}"><h3>{escape(heading)}</h3>{content}</section>')
     question, answer = note["recall"]
     refs = "".join(f"<li>{anchor(url, name)}</li>" for name, url in note["links"] + [("NCSBN · 2026 NCLEX-RN Test Plan", NCLEX)])
     steps = []
