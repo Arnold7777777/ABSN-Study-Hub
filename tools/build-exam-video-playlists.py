@@ -4,6 +4,7 @@ import json
 import re
 import sys
 from pathlib import Path
+import subprocess
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
@@ -383,9 +384,12 @@ def fuller_fall_2026_playlist(groups):
 
 def nur235_provider_card(scope, slug, provider, exam, rows, base, description=''):
     files(f'NUR 235 · {exam} · {provider}', rows, ROOT / base, online=True)
-    note = f'<p class="provider-topic">{e(description)}</p>' if description else ''
+    cleaned = sum(row['id'] in VLC_EDITS for row in rows)
+    audio = f'{cleaned} with verified audio cleanup · {len(rows) - cleaned} original recordings'
+    note = (f'<p class="provider-topic">{e(description)}</p>' if description else '') + f'<p>{audio}</p>'
     items = ''.join(
-        f'<li><a href="{e(view(adjusted_row(row, VLC_EDITS)["id"]))}" target="_blank" rel="noopener">{e(row["title"])}</a></li>'
+        f'<li><a href="{e(view(adjusted_row(row, VLC_EDITS)["id"]))}" target="_blank" rel="noopener">{e(row["title"])}</a>'
+        + (' <small>· Cleaned audio</small>' if row['id'] in VLC_EDITS else '') + '</li>'
         for row in rows
     )
     return (f'<li id="{scope}-{slug}"><h3>{e(provider)} · {len(rows)} recording{"s" if len(rows) != 1 else ""}</h3>{note}'
@@ -472,20 +476,22 @@ def nur235_final_page(collections):
 </main><script src="assets/vlc/open-playlist.js"></script></body></html>"""
 
 
-def write_nur235_final_page(collections):
-    write(ROOT / f'{NUR235_FINAL_PAGE}.html', nur235_final_page(collections))
+def write_playlist_page(filename, content):
+    write(ROOT / filename, content)
+    for script in ('wire-back-links.py', 'wire-top-arrow.py'):
+        subprocess.run([sys.executable, str(ROOT / 'tools' / script), '--only', filename], check=True)
 
 
 def main():
     collections=json.loads(MANIFEST.read_text(encoding='utf-8'))
     if sys.argv[1:] == ['--nur235-exam4-only']:
-        write(ROOT / 'nur235-exam4-vlc-playlists.html', nur235_exam4_page(collections))
+        write_playlist_page('nur235-exam4-vlc-playlists.html', nur235_exam4_page(collections))
         return
     if sys.argv[1:] == ['--nur235-final-only']:
-        write_nur235_final_page(collections)
+        write_playlist_page(f'{NUR235_FINAL_PAGE}.html', nur235_final_page(collections))
         return
     if sys.argv[1:] == ["--provider-index-only"]:
-        write(ROOT / "exam-provider-playlists.html", render_provider_index(collections))
+        write_playlist_page('exam-provider-playlists.html', render_provider_index(collections))
         return
     for col in collections:
         for exam in col['exams']:
@@ -495,7 +501,7 @@ def main():
             if len(set(identities)) != len(identities):
                 raise ValueError(f'Duplicate video: {col["key"]} / {exam["key"]}')
         write(ROOT/f'{col["key"]}.html',render(col))
-    write(ROOT / "exam-provider-playlists.html", render_provider_index(collections))
+    write_playlist_page("exam-provider-playlists.html", render_provider_index(collections))
 
 if __name__ == '__main__':
     main()
