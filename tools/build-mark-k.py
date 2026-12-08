@@ -8,7 +8,7 @@ import sys
 import re
 
 from high_yield_guides import final_guide, topics
-from mark_k_art import LECTURE_ICONS, TILE_COLORS, ornament_markup
+from mark_k_art import ICONS, LECTURE_ICONS, TILE_COLORS, ornament_markup
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "mark-k"
@@ -66,7 +66,7 @@ def load_notes():
         kind, *values = line.split(" | ")
         if kind == "lead":
             note[kind], = values
-        elif kind in {"visual", "recall"}:
+        elif kind in {"visual", "recall", "scan"}:
             note[kind] = values
         elif kind == "teach":
             path, name = values
@@ -265,6 +265,28 @@ def handout(n):
     return f'<details class="mk-reading"><summary>Simple Nursing handout</summary>{use}</details>'
 
 
+def group_id(heading):
+    return re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
+
+
+def scan_links(note):
+    items = []
+    headings = {heading for heading, _ in note["groups"]}
+    if len(note["scan"]) != len(TILE_COLORS):
+        raise ValueError(f'Expected four scan cards for {note["title"]}')
+    for i, raw in enumerate(note["scan"]):
+        icon, name, cue, heading = raw.split(" · ")
+        if icon not in ICONS or heading not in headings:
+            raise ValueError(f"Invalid quick-scan card: {raw}")
+        art = ornament_markup(0, 0, f"scan-tile-{i}", icon, TILE_COLORS[i])
+        items.append(
+            f'<a href="#{group_id(heading)}"><svg viewBox="0 0 96 96" width="40" height="40" '
+            f'aria-hidden="true" focusable="false">{art}</svg>'
+            f'<strong>{escape(name)}</strong><span>{escape(cue)}</span></a>'
+        )
+    return '<nav class="mk-scan" aria-label="Quick scan">' + "".join(items) + '</nav>'
+
+
 def lesson(code, note, audio, clip):
     number = int(code)
     full_video = full_player(code)
@@ -277,7 +299,7 @@ def lesson(code, note, audio, clip):
     groups = []
     jumps = []
     for heading, points in note["groups"]:
-        section_id = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
+        section_id = group_id(heading)
         jumps.append(f'<li>{anchor("#" + section_id, heading)}</li>')
         if code == "05" and section_id == "insulin-names-timing-and-handling":
             content = insulin_guide(points)
@@ -297,7 +319,7 @@ def lesson(code, note, audio, clip):
         steps.append(anchor(f"lecture-{number+1:02}.html", f"Lecture {number+1} →", "mk-button"))
     cue_list = ('<section class="mk-panel mk-checklist" id="see-think" aria-labelledby="see-think-title">'
                 '<h2 id="see-think-title">See this → Think this</h2>'
-                '<details class="mk-topic-jump"><summary>Jump to a topic</summary>'
+                + scan_links(note) + '<details class="mk-topic-jump"><summary>Jump to a topic</summary>'
                 f'<ul>{"".join(jumps)}</ul></details>' + "".join(groups) + '</section>')
     body = (intro + full_video + visual(code, note) + cue_list
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'
