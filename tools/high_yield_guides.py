@@ -13,6 +13,17 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
 PAGES = {"234": "nur234.html", "235": "nur235.html", "258": "nur258.html", "adult": "adult-med-surg.html"}
 NAMES = {"general": "General", "pharmacology": "Pharmacology", "nutrition": "Nutrition"}
+PEDS_ICONS = {
+    "Child in respiratory distress": "🫁", "Infant with bronchiolitis": "🫁",
+    "Shock, dehydration and blood loss": "💧", "Anaphylaxis": "🚨",
+    "Tet spell and Kawasaki disease": "🫀", "Neuro and fracture emergencies": "🦴",
+    "Pediatric abdominal patterns": "🩺", "Renal red flags": "💧",
+    "Development, safety and pain": "🧸", "Pediatric dose checks": "🧮",
+    "Asthma medicines": "🫁", "Epinephrine and croup therapy": "💉", "Type 1 diabetes medication": "💉",
+    "Kawasaki treatment": "🫀", "Pain, fever and poisoning": "🌡️", "Rescue seizure medication": "🧠",
+    "Infant timeline": "🍼", "Toddler choking and iron": "🍽️", "Vomiting and diarrhea": "💧",
+    "Cystic fibrosis": "🫁", "Celiac disease": "🌾", "Pediatric diabetes at meals": "🍽️",
+}
 ASSETS = '<link rel="stylesheet" href="assets/study-reviews/high-yield.css">\n<script defer src="assets/study-reviews/high-yield.js"></script>\n'
 START = "<!-- high-yield:start -->"
 END = "<!-- high-yield:end -->"
@@ -122,17 +133,35 @@ def study_points(label, text):
     return f"<li><strong>{label}</strong><ul>{bullets}</ul></li>"
 
 
-def card(fields, category):
+def peds_points(label, text, name):
+    rows = []
+    for point in text.split(" ~ "):
+        finding, arrow, meaning = point.partition(" → ")
+        if arrow:
+            value = (f'<strong>{escape(finding)}</strong>'
+                     f'<span class="hy-cue-arrow"> → </span>{escape(meaning)}')
+        else:
+            value = escape(point)
+        rows.append(f"<li>{value}</li>")
+    return f'<div class="hy-{name}"><p>{label}</p><ul>{"".join(rows)}</ul></div>'
+
+
+def card(fields, category, *, peds=False):
     title, cue, action, reference = fields
     code, topic = topics()[reference[1:]] if reference.startswith("@") else (None, None)
     target = topic["source"] if topic else reference
     path = urlsplit(target).path
     if not urlsplit(target).scheme and not (ROOT / path).is_file():
         raise ValueError(f"Missing review page for {title}: {target}")
+    icon = f'<span class="hy-card-icon" aria-hidden="true">{PEDS_ICONS[title]}</span>' if peds else ""
+    if peds:
+        points = (peds_points("See this → Think this", cue, "cue")
+                  + peds_points("Nursing action", action, "action"))
+    else:
+        points = ('<ul>' + study_points("See this → think this", cue)
+                  + study_points("Nursing action", action) + '</ul>')
     return (
-        f'<article class="hy-card"><h4>{escape(title)}</h4><ul>'
-        f'{study_points("See this → think this", cue)}'
-        f'{study_points("Nursing action", action)}</ul>'
+        f'<article class="hy-card"><h4>{icon}{escape(title)}</h4>{points}'
         f'{pictures(reference, category, code, topic)}'
         f'<p class="hy-review">{link(target, "Review the teaching")}</p></article>'
     )
@@ -140,6 +169,7 @@ def card(fields, category):
 
 def render(code):
     data = content()[code]
+    peds = code == "235"
     filters = "".join(
         f'<span class="hy-option"><input type="radio" name="hy-filter" id="hy-{key}" value="{key}"'
         f'{" checked" if key == "general" else ""}><label for="hy-{key}">{label}</label></span>'
@@ -148,7 +178,7 @@ def render(code):
     panels = "\n".join(
         f'<section class="hy-panel" data-hy-panel="{key}" id="need-to-know-{key}" aria-labelledby="hy-heading-{key}">'
         f'<h3 id="hy-heading-{key}">{NAMES[key]} · {len(cards)} topics</h3><div class="hy-grid">\n' +
-        "\n".join(card(row, key) for row in cards) + "\n</div></section>"
+        "\n".join(card(row, key, peds=peds) for row in cards) + "\n</div></section>"
         for key, cards in data.items()
     )
     quiz = ("super-mega-quiz.html?course=NUR198,NUR258&n=20&start=1"
@@ -159,9 +189,20 @@ def render(code):
               if code == "adult" else link(quiz, "Practice in the course Mega Quiz") +
               " · " + link(f"study-reviews/nur{code}-final-simple.html", "Full final review"))
     source_links = "".join(f'<li>{link(url, label)}</li>' for label, url in SOURCES[code])
-    return (f'{START}\n<section class="hy-guide" id="need-to-know" aria-labelledby="hy-heading">\n'
-            '<h2 id="hy-heading">Need to Know</h2>\n'
-            '<p>Start with General. Read the cue, say your first action, then check the card.</p>\n'
+    guide_class = "hy-guide hy-guide--peds" if peds else "hy-guide"
+    heading = ('<header class="hy-heading"><h2 id="hy-heading">Pediatrics Need to Know</h2>'
+               '<p>Read the clue, say your first action, then check the card.</p></header>\n'
+               if peds else '<h2 id="hy-heading">Need to Know</h2>\n'
+               '<p>Start with General. Read the cue, say your first action, then check the card.</p>\n')
+    if peds:
+        extras = " · ".join((
+            link(quiz, "Practice in the course Mega Quiz"),
+            link("nur235-m14.html#final-quick-start", "Final quick start"),
+            link("nur235-final-vlc-playlists.html", "Final VLC playlists"),
+            link("study-reviews/nur235-final-simple.html", "Full final review"),
+        ))
+    return (f'{START}\n<section class="{guide_class}" id="need-to-know" aria-labelledby="hy-heading">\n'
+            + heading +
             f'<fieldset class="hy-filter"><legend>Choose a guide</legend><div>{filters}</div></fieldset>\n'
             f'{panels}\n<p class="hy-next">{extras}</p>\n'
             f'<details class="hy-sources"><summary>Clinical references</summary><ul>{source_links}</ul></details>\n'
