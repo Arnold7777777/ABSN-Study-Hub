@@ -8,7 +8,7 @@ import subprocess
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
-from playlist_runtime import published_runtime, playlist_runtime
+from playlist_runtime import measured_recordings, playlist_document, published_runtime, playlist_runtime
 from vlc_recording_edits import adjusted_row, load
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -145,13 +145,72 @@ def split_playlists(exam, base):
                'Learn Nursing 101 · Exam 4 Spotify episodes</a></p>')
     return '<div class="speaker-playlists"><h3>Separate Exam 4 playlists</h3>' + ''.join(blocks) + podcast + '</div>'
 
+def combined_simple_nursing_final(collection):
+    source = next(exam['tracks'] for exam in collection['exams'] if exam['key'] == 'sn-all')
+    by_id = {track['id']: track for track in source}
+    rows, items = [], []
+    for choice in collection['short_final']:
+        row = {**by_id[choice['id']], **choice}
+        excerpt = 'stop' in row
+        full_length = row.get('seconds') or measured_recordings().get(row['id'])
+        if not full_length or (excerpt and not 0 <= row['start'] < row['stop'] <= full_length):
+            raise ValueError(f'Invalid recording duration or excerpt boundaries: {row["title"]}')
+        row['seconds'] = row['stop'] - row['start'] if excerpt else full_length
+        row['rate'] = 1.0
+        rows.append(row)
+        seconds = round(adjusted_row(row, VLC_EDITS)['seconds'])
+        suffix = ' · excerpt' if excerpt else ''
+        suffix += ' · verified audio cleanup' if row['id'] in VLC_EDITS else ' · original recording'
+        items.append(f'<li>{e(row["title"])} · {seconds // 60}:{seconds % 60:02d}{suffix}</li>')
+    base = 'playlists/nur258-nur198-review-playlists-sn-short-final'
+    files('NUR 198 + NUR 258 · Simple Nursing · Short combined final', rows, ROOT / base, online=True)
+    guides = []
+    for course in ('198', '258'):
+        url = f'study-reviews/nur{course}-final-simple.html'
+        guide = playlist_document(url)
+        modules = []
+        for module in (13, *range(1, 13)):
+            anchor = f'topic-{module}'
+            topic, = guide.xpath('//*[@id=$anchor]/summary', anchor=anchor)
+            title = ' '.join(topic.text_content().split())
+            if course == '258':
+                title = f'Module {module} · {title}'
+            modules.append(f'<li><a href="{url}#{anchor}">{e(title)}</a></li>')
+        full_guide = 'topics' if course == '198' else 'quick-guide'
+        guides.append(f'<details><summary>NUR {course} · All final topics</summary>'
+                      f'<p><a href="{url}#{full_guide}">Open the full NUR {course} final guide</a></p>'
+                      f'<ul>{"".join(modules)}</ul></details>')
+    return f'''<section class="exam-list" id="sn-short-final" aria-labelledby="sn-short-final-heading">
+  <h2 id="sn-short-final-heading">Simple Nursing · Short combined final</h2>
+  <p><strong>{published_runtime(base + '.m3u')} at 1×</strong> · {len(rows)} tracks for NUR 198 + NUR 258</p>
+  <p>Start with shock, fractures, and prioritization. Then review ABGs, DKA and HHS, cardiac output, renal failure, ulcers, increased ICP, and bleeding precautions.</p>
+  <div class="playlist-actions">{phone_buttons(base + '.m3u')}
+    <a href="{base}.m3u" download>Download M3U</a><a href="{base}.xspf" download>Download XSPF</a>
+  </div>
+  <details><summary>See tracks and times</summary><ol>{''.join(items)}</ol></details>
+  <h3>Review all final topics</h3>
+  <p>The recordings cover selected topics. Use the two course guides for the full scope, including MODS, burns, transfusion reactions, and other topics outside the playlist.</p>
+  {''.join(guides)}
+  <details><summary>More Simple Nursing lessons</summary><ul>
+    <li><a href="https://www.youtube.com/watch?v=nudDS0B9yD8">Burns, the Rule of Nines, and fluid resuscitation · YouTube</a></li>
+    <li><a href="https://simplenursing.com/ekg-interpretation-rhythms-strips-cheat-sheet/">ECG interpretation and rhythms</a></li>
+    <li><a href="https://simplenursing.com/nursing-care-plan-for-arf/">Acute kidney injury nursing care</a></li>
+    <li><a href="#sn-all">Full library of saved Simple Nursing recordings</a></li>
+  </ul></details>
+</section>'''
+
+
 def render(collection):
     title = collection['title']
     prefix = collection['key']
     exams = collection['exams']
     picker = ''.join(f'<a href="#{e(exam["key"])}">{e(exam["label"])}</a>' for exam in exams)
+    short_final = ''
     if prefix == "nur258-nur198-review-playlists":
-        picker = '<a href="osmosis-nclex-playlists.html#nur198-nur258-final">High-yield combined final · Osmosis</a>' + picker
+        picker = ('<a href="#sn-short-final">Short combined final · Simple Nursing</a>'
+                  '<a href="osmosis-nclex-playlists.html#nur198-nur258-final">High-yield combined final · Osmosis</a>'
+                  + picker)
+        short_final = combined_simple_nursing_final(collection)
     folder = collection.get('folder')
     offline_label = e(collection.get('offline_label', 'Get the offline files from Google Drive'))
     offline = (f'<p><a href="https://drive.google.com/drive/folders/{e(folder)}">{offline_label}</a></p>'
@@ -206,6 +265,7 @@ def render(collection):
 <p><strong>Spotify:</strong> under each exam, <strong>Learn Nursing 101 on Spotify</strong> lists that exam's podcast episodes; each one opens in the Spotify app.</p>
 <p>The playlists start at 1×. If your VLC app remembers another speed, set Playback speed to 1.00×.</p>
 {offline}</details>
+{short_final}
 {chr(10).join(sections)}
 </main><script src="assets/vlc/open-playlist.js"></script></body></html>'''
 
@@ -304,6 +364,7 @@ def render_provider_index(collections):
             + "\n    ".join(exams) + "\n  </ul>\n</section>"
         )
     combined = ('<p class="playlist-actions">'
+                '<a href="nur258-nur198-review-playlists.html#sn-short-final">Short combined final · Simple Nursing</a>'
                 '<a href="osmosis-nclex-playlists.html#nur198-nur258-final">High-yield combined final · Osmosis</a>'
                 '<a href="nur258-nur198-review-playlists.html#sn-all">'
                 'NUR 198 + NUR 258 · Combined Simple Nursing</a>'
