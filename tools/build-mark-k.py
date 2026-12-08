@@ -68,6 +68,9 @@ def load_notes():
             note[kind], = values
         elif kind in {"visual", "recall", "scan"}:
             note[kind] = values
+        elif kind == "drill":
+            clue, answer, heading = values
+            note.setdefault("drills", []).append((clue, answer, heading))
         elif kind == "teach":
             path, name = values
             if not (ROOT / path.split("#")[0]).is_file():
@@ -292,12 +295,32 @@ def scan_links(note):
     return '<nav class="mk-scan" aria-label="Quick scan">' + "".join(items) + '</nav>'
 
 
+def recall_drill(note):
+    drills = note.get("drills", [])
+    if not drills:
+        return ""
+    valid_headings = {heading for heading, _ in note["groups"]}
+    prompts = []
+    for clue, answer, heading in drills:
+        if heading not in valid_headings:
+            raise ValueError(f"Missing drill teaching section: {heading}")
+        teaching = anchor("#" + group_id(heading), "Review the teaching")
+        prompts.append(
+            f'<li><details><summary>{escape(clue)}</summary>'
+            f'<p>{escape(answer)}</p>{teaching}</details></li>'
+        )
+    return ('<section id="quick-drill" class="mk-drill" aria-labelledby="quick-drill-title">'
+            '<h3 id="quick-drill-title">Quick recall</h3><p>Say the concern or next action, then tap to check.</p>'
+            f'<ol>{"".join(prompts)}</ol></section>')
+
+
 def lesson(code, note, audio, clip):
     number = int(code)
     full_video = full_player(code)
     full_button = anchor("#full-video", "▶ Watch full lecture", "mk-button mk-watch") if full_video else ""
     cue_button = anchor("#see-think", "See this → Think this", "mk-button")
-    actions = full_button + cue_button + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
+    drill_button = anchor("#quick-drill", "Quick recall", "mk-button") if note.get("drills") else ""
+    actions = full_button + cue_button + drill_button + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
     actions += anchor(clip, f"Clip {chr(64 + number)} audio", "mk-button")
     intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions, emblem(code, seed="hero"))
 
@@ -332,7 +355,7 @@ def lesson(code, note, audio, clip):
         steps.append(anchor(f"lecture-{number+1:02}.html", f"Lecture {number+1} →", "mk-button"))
     cue_list = ('<section class="mk-panel mk-checklist" id="see-think" aria-labelledby="see-think-title">'
                 '<h2 id="see-think-title">See this → Think this</h2>'
-                + scan_links(note) + '<details class="mk-topic-jump"><summary>Jump to a topic</summary>'
+                + scan_links(note) + recall_drill(note) + '<details class="mk-topic-jump"><summary>Jump to a topic</summary>'
                 f'<ul>{"".join(jumps)}</ul></details>' + "".join(groups) + '</section>')
     body = (intro + full_video + visual(code, note) + cue_list
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'

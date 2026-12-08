@@ -294,8 +294,121 @@ def render_provider_index(collections):
 </html>"""
 
 
+NUR235_FINAL_PAGE = 'nur235-final-vlc-playlists'
+NUR235_FINAL_SOURCES = {
+    'osmosis': ('Osmosis', 'nur235-osmosis-exam-playlists'),
+    'simple-nursing': ('Simple Nursing', 'nur235-simple-nursing-exam-playlists'),
+    'lsc': ('Learning Success Center (LSC)', 'nur235-instructor-lsc-exam-playlists'),
+    'fuller': ('Ellie Fuller', 'nur235-instructor-lsc-exam-playlists'),
+}
+NUR235_MODULE14_TRACKS = {
+    'osmosis': {
+        '1XjhjTRAxRLArNa6p0E48vgnliqLbhBOc': 'Growth and development',
+        '1wXqyzcoJRO9YYk240zrqLWzDKbi87kb-': 'Urinary tract infection',
+        '1MXcEuipcKEOO-lbjFzo_2FDrJuZnKyOe': 'Hemolytic uremic syndrome',
+        '1YF0dCtGvjAEaqNNShIDTZA68bFjCLcb2': 'Asthma',
+        '1DE32spJJ1zE1QvZXJtsaW9pNWdU_tcRZ': 'Bronchiolitis and respiratory syncytial virus',
+        '1n6sjZdJJoJzuSRLM_rRdNMxSsT6oiDt9': 'Sickle cell vaso-occlusive crisis',
+    },
+    'simple-nursing': {
+        '1x-9h1DVSJdOzCfNaCcp6u7E_kAkL0jxm': 'Module 14 · Down syndrome and Marfan syndrome',
+    },
+    'lsc': {
+        '1vx2gy4TweCACMsjHOHIBJhV7xVMkFfDb': 'Growth, development, and immunizations',
+        '1gmNqpBrkjivfHAtEny_iAF85yh6pABVk': 'Pediatric urinary tract disorders',
+        '17uOk-fV7-YXqGhkVGnZZ-dqjGHvAOu5s': 'Pediatric neurologic disorders',
+        '1bj3FuOyib3vP1Wa5jctRWepsmMjjeIxW': 'Pediatric respiratory disorders',
+        '1d_bEQJjCqnsH9mQIEsl6vRIz2Wh5gZAI': 'Pediatric hematology and childhood cancers',
+    },
+    'fuller': {
+        '1i762Zyf4ODv8P3jjAuEWGiYsS4Iy4zku': 'Fall 2026 final review · Day 1',
+        '1t9cTOo8jRnmFL-R5rRd5IV-TPBEMiqpv': 'Fall 2026 final review · Day 2',
+        '1pvRIoJTyknef4TVk57Ajdng5oGCH5EHt': 'Earlier Fuller final-review recording',
+    },
+}
+NUR235_COMPREHENSIVE_EXCLUSIONS = {
+    'osmosis': {'1HVvbKUUkDkY9prkkMbRYqnMSHGmjWMXM'},  # Duplicate arthritis capture.
+    'lsc': {
+        '1JwaR3f16rJ4pRerDYTyBWV3275ec2DCK',  # NUR 234 maternity.
+        '1kMhFyoZkanB1fY70f60xCQYtWXqw5FLN', '1Aj9UzswT3iwPQ9YpN-f-Ca7BmAncXFIh',
+        '1AFJSw1WwSZMX7AJUdhzAO5uqQaFoQ88M', '1-3bpWU5za3O0ESqv0UAKhJaUU-g4MrO_',
+        '1QLZwItf6tc5FKvE-j1u-1Ht3Oxi8dZ6u', '1HiOeuECMP5y-YdO1222nr89UxXmwZpGU',
+        '1VzQ-fvdMpID-Bdfuj0AapURhCUkqCNc7',  # Alternate captures.
+    },
+    'fuller': {'1JYpS6jdnrx19EXKXhJpvTPz8tLrSbBpT'},  # Partial copy of the infant lecture.
+}
+
+
+def nur235_final_tracks(collections):
+    final = {c['key']: next(exam['tracks'] for exam in c['exams'] if exam['key'] == 'final')
+             for c in collections if c['key'] in {key for _, key in NUR235_FINAL_SOURCES.values()}}
+    filters = {'lsc': 'LSC', 'fuller': 'Fuller'}
+    for slug, (provider, source) in NUR235_FINAL_SOURCES.items():
+        rows = final[source]
+        if slug in filters:
+            rows = [row for row in rows if row['title'].startswith(filters[slug])]
+        by_id = {row['id']: row for row in rows}
+        module = [{**by_id[track_id], 'title': name} for track_id, name in NUR235_MODULE14_TRACKS[slug].items()]
+        exclude = NUR235_COMPREHENSIVE_EXCLUSIONS.get(slug, set())
+        module_ids = {row['id'] for row in module}
+        full = [*module, *(row for row in rows if row['id'] not in module_ids | exclude)]
+        if not module or len({row['id'] for row in full}) != len(full) or len(full) <= len(module):
+            raise ValueError(f'Invalid NUR 235 review playlists: {provider}')
+        yield slug, provider, module, full
+
+
+def nur235_final_page(collections):
+    groups = tuple(nur235_final_tracks(collections))
+    descriptions = {
+        'osmosis': 'Available clips matched to Module 14 review topics.',
+        'simple-nursing': 'Recording filed under Module 14.',
+        'lsc': 'Available teaching sessions matched to the Module 14 review topics.',
+        'fuller': 'Both current final reviews and an earlier cumulative review.',
+    }
+    sections = []
+    for scope, label, position in (('module-14', 'Module 14 only', 2), ('comprehensive', 'Comprehensive final', 3)):
+        cards = []
+        for group in groups:
+            slug, provider = group[:2]
+            rows = group[position]
+            base = f'playlists/nur235-final-{scope}-{slug}'
+            files(f'NUR 235 · {label} · {provider}', rows, ROOT / base, online=True)
+            description = f'<p class="provider-topic">{e(descriptions[slug])}</p>' if position == 2 else ''
+            items = ''.join(
+                f'<li><a href="{e(view(adjusted_row(row, VLC_EDITS)["id"]))}" target="_blank" rel="noopener">{e(row["title"])}</a></li>'
+                for row in rows
+            )
+            cards.append(f'<li id="{scope}-{slug}"><h3>{e(provider)} · {len(rows)} recording{"s" if len(rows) != 1 else ""}</h3>{description}'
+                         f'<div class="playlist-actions">{phone_buttons(base + ".m3u")}'
+                         f'<a href="{base}.m3u" download>Download M3U</a></div>'
+                         f'<details class="course-help"><summary>See recordings</summary><ol>{items}</ol>'
+                         f'<p><a href="{base}.xspf" download>Download XSPF</a></p></details></li>')
+        intro = ('Module 14 recordings and closely matched clips from the existing library.'
+                 if position == 2 else 'Module 14 review first, followed by earlier course material from the same provider.')
+        sections.append(f'<section class="exam-list" id="{scope}"><h2>{label}</h2><p>{intro}</p>'
+                        f'<ul class="provider-exams">{"".join(cards)}</ul></section>')
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NUR 235 final · VLC playlists</title>
+<link rel="stylesheet" href="assets/exam4-playlists/player.css"><link rel="stylesheet" href="{CSS}">
+<script defer src="{JS}"></script><script defer src="absn-top.js"></script>
+</head><body class="exam4-playlist-page exam-video"><main>
+<header><h1>NUR 235 final · VLC playlists</h1>
+<p>Install VLC on your phone, then tap the button for Android or iPhone. If the app handoff fails, download the M3U and open it from Downloads or Files with VLC.</p>
+<nav class="exam-picker" aria-label="Final review choices"><a href="#module-14">Module 14 only</a><a href="#comprehensive">Comprehensive final</a><a href="nur235-m14.html#final-quick-start">NUR 235 final study guide</a></nav></header>
+{"".join(sections)}
+</main><script src="assets/vlc/open-playlist.js"></script></body></html>"""
+
+
+def write_nur235_final_page(collections):
+    write(ROOT / f'{NUR235_FINAL_PAGE}.html', nur235_final_page(collections))
+
+
 def main():
     collections=json.loads(MANIFEST.read_text(encoding='utf-8'))
+    if sys.argv[1:] == ['--nur235-final-only']:
+        write_nur235_final_page(collections)
+        return
     if sys.argv[1:] == ["--provider-index-only"]:
         write(ROOT / "exam-provider-playlists.html", render_provider_index(collections))
         return

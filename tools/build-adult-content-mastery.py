@@ -15,6 +15,11 @@ from study_outline import study_list
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "adult-med-surg-content-mastery.html"
 QUIZ = "super-mega-quiz.html?course=NUR198,NUR258&n=20&start=1"
+FOCUSED_PRACTICE = (
+    ("Breathing and circulation", "resp,cardiac", (("Respiratory", "respiratory"), ("Cardiac", "cardiac"), ("Shock", "shock"))),
+    ("Fluids, electrolytes and diabetes", "fluids,renal,endo", (("Renal and fluids", "renal"), ("Endocrine", "endo"))),
+    ("Neuro, safety and post-op", "neuro,periop,leadership", (("Neuro", "neuro"), ("Safety", "priorities"), ("Post-op", "postop"))),
+)
 TOPICS = ("priorities", "respiratory", "cardiac", "shock", "renal", "endo", "neuro", "gi", "postop",
           "heme", "infection", "sensory", "medications", "nutrition", "practice")
 
@@ -113,6 +118,24 @@ def topic_section(code, topic):
     )
 
 
+def quick_start():
+    rows = []
+    for title, filters, headings in FOCUSED_PRACTICE:
+        drill = link(f"super-mega-quiz.html?course=NUR198,NUR258&sys={filters}&n=10&start=1",
+                     f"Practice {title.lower()} · 10 questions")
+        review = " ".join(link("#" + slug, name) for name, slug in headings)
+        rows.append(f'<li><strong>{escape(title)}</strong><div class="adult-actions">{review}{drill}</div></li>')
+    return (
+        '<section class="adult-course cms-start" id="exam-prep" aria-labelledby="exam-prep-title">'
+        '<h2 id="exam-prep-title">Start here for ATI practice</h2>'
+        '<p>Use the mixed set to find weak spots. For every miss, say the clue, first action and what to reassess.</p>'
+        f'<div class="adult-actions">{link(QUIZ, "Start 20 mixed questions", "adult-primary")}</div>'
+        '<h3>Review and drill one area</h3><ul class="cms-prep-list">' + "".join(rows) + '</ul>'
+        '<p class="cms-note">These are Study Hub practice sets. Use ATI Focused Review to revisit the topics ATI flags for you.</p>'
+        '</section>'
+    )
+
+
 def render():
     topics = load_topics()
     nav = "".join(
@@ -143,9 +166,11 @@ def render():
   <p>Use the patient clue to name the concern, choose the first action and decide what to reassess.</p>
   <nav class="adult-actions" aria-label="Study shortcuts">
     {quiz}
+    <a href="#exam-prep">Targeted practice</a>
     <a href="#topics">Jump to a topic</a>
   </nav>
 </header>
+{quick_start()}
 <section class="adult-course cms-start" id="topics" aria-labelledby="topics-heading">
   <h2 id="topics-heading">Choose a topic</h2>
   <ul class="cms-index">{nav}</ul>
