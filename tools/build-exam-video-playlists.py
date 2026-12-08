@@ -9,6 +9,7 @@ from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 from playlist_runtime import measured_recordings, playlist_document, published_runtime, playlist_runtime
+from combined_final_recaps import recap_list, recap_tracks
 from vlc_recording_edits import adjusted_row, load
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -162,6 +163,8 @@ def combined_simple_nursing_final(collection):
         suffix = ' · excerpt' if excerpt else ''
         suffix += ' · verified audio cleanup' if row['id'] in VLC_EDITS else ' · original recording'
         items.append(f'<li>{e(row["title"])} · {seconds // 60}:{seconds % 60:02d}{suffix}</li>')
+    recaps = list(recap_tracks())
+    rows.extend(recaps)
     base = 'playlists/nur258-nur198-review-playlists-sn-short-final'
     files('NUR 198 + NUR 258 · Simple Nursing · Short combined final', rows, ROOT / base, online=True)
     guides = []
@@ -183,13 +186,14 @@ def combined_simple_nursing_final(collection):
     return f'''<section class="exam-list" id="sn-short-final" aria-labelledby="sn-short-final-heading">
   <h2 id="sn-short-final-heading">Simple Nursing · Short combined final</h2>
   <p><strong>{published_runtime(base + '.m3u')} at 1×</strong> · {len(rows)} tracks for NUR 198 + NUR 258</p>
-  <p>Start with shock, fractures, and prioritization. Then review ABGs, DKA and HHS, cardiac output, renal failure, ulcers, increased ICP, and bleeding precautions.</p>
+  <p>Start with Simple Nursing videos on shock, fractures, prioritization, and diabetic emergencies. The playlist continues with Study Hub audio recaps for all 26 final modules across both courses.</p>
   <div class="playlist-actions">{phone_buttons(base + '.m3u')}
     <a href="{base}.m3u" download>Download M3U</a><a href="{base}.xspf" download>Download XSPF</a>
   </div>
-  <details><summary>See tracks and times</summary><ol>{''.join(items)}</ol></details>
+  <details><summary>Simple Nursing videos</summary><ol>{''.join(items)}</ol></details>
+  {recap_list(recaps)}
   <h3>Review all final topics</h3>
-  <p>The recordings cover selected topics. Use the two course guides for the full scope, including MODS, burns, transfusion reactions, and other topics outside the playlist.</p>
+  <p>The recaps follow the final study guides. Open a guide for the full explanations, handouts, and practice questions.</p>
   {''.join(guides)}
   <details><summary>More Simple Nursing lessons</summary><ul>
     <li><a href="https://www.youtube.com/watch?v=nudDS0B9yD8">Burns, the Rule of Nines, and fluid resuscitation · YouTube</a></li>

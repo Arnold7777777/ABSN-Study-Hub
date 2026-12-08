@@ -10,6 +10,7 @@ internal static class StudyHubVlc
     private static readonly Regex Link = new Regex(
         @"\Aabsn-study-vlc://play/([a-z0-9][a-z0-9_-]{0,140}\.(?:m3u8?|xspf))/?\z",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private const string PublishedPlaylists = "https://arnold7777777.github.io/ABSN-Study-Hub/playlists/";
 
     // Keep Study Hub audio processing scoped to these launches. An already-running VLC
     // instance can ignore command-line audio settings and carry over its playback speed.
@@ -31,12 +32,15 @@ internal static class StudyHubVlc
             return 2;
 
         string library = AppDomain.CurrentDomain.BaseDirectory;
-        string playlist = Path.Combine(library, "Playlists", match.Groups[1].Value);
+        string file = match.Groups[1].Value;
+        string directory = Path.Combine(library, "Playlists");
+        string playlist = Path.Combine(directory, file);
+        string playback = File.Exists(playlist) ? playlist : PublishedPlaylists + file;
         string vlc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                                   "VideoLAN", "VLC", "vlc.exe");
-        if (!File.Exists(playlist) || !File.Exists(vlc))
+        if (!File.Exists(vlc))
         {
-            MessageBox.Show("This playlist or VLC could not be found on this computer.",
+            MessageBox.Show("VLC could not be found. Install VLC, or open the downloaded playlist with your VLC installation.",
                             "Study Hub VLC", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 3;
         }
@@ -58,8 +62,8 @@ internal static class StudyHubVlc
                     var launch = new ProcessStartInfo
                     {
                         FileName = vlc,
-                        Arguments = PlaybackProfile + " \"" + playlist + "\"",
-                        WorkingDirectory = Path.GetDirectoryName(playlist),
+                        Arguments = PlaybackProfile + " \"" + playback + "\"",
+                        WorkingDirectory = Directory.Exists(directory) ? directory : library,
                         UseShellExecute = false
                     };
                     launch.EnvironmentVariables["STUDY_HUB_VLC_RATES"] = Path.Combine(library, "Playback rates.tsv");
@@ -69,7 +73,7 @@ internal static class StudyHubVlc
                         File.WriteAllText(session, player.Id + " " + player.StartTime.ToUniversalTime().Ticks);
                     }
                     File.AppendAllText(Path.Combine(library, "Playback launches.log"),
-                        DateTimeOffset.Now.ToString("o") + " " + Path.GetFileName(playlist) + Environment.NewLine);
+                        DateTimeOffset.Now.ToString("o") + " " + file + Environment.NewLine);
                 }
                 finally
                 {

@@ -12,6 +12,7 @@ from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
 from playlist_runtime import track_seconds
+from combined_final_recaps import recap_list, recap_tracks
 from vlc_recording_edits import drive_id, load, remap_time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,7 +86,8 @@ def display_title(title):
     return title.split(" - Osmosis", 1)[0].strip()
 
 
-def render_exam(course, exam, data, tracks, *, combined=False):
+def render_exam(course, exam, data, tracks, *, recaps=()):
+    combined = bool(recaps)
     anchor = f"{course}-{exam}"
     filename = f"{anchor}-osmosis-nclex"
     listing = f"playlists/{filename}.m3u"
@@ -94,10 +96,14 @@ def render_exam(course, exam, data, tracks, *, combined=False):
     count = f'{len(tracks)} {"track" if len(tracks) == 1 else "tracks"}'
     if combined:
         minutes = (sum(row[0] for row in tracks) + 30) // 60
-        count += f" · About {minutes} min at 1×"
+        hours, remaining = divmod(minutes, 60)
+        duration = f'{hours} h {remaining:02d} min' if hours else f'{remaining} min'
+        count += f" · {duration} at 1×"
     label = "Combined final" if combined else course_exam_label(exam)
     items = []
     for seconds, title, options, _ in tracks:
+        if title.startswith('Study Hub audio recap · '):
+            continue
         runtime = f' · {seconds // 60}:{seconds % 60:02d}' if seconds > 0 else ""
         chapter = " · excerpt" if "stop-time=" in options else ""
         items.append(f"<li>{escape(display_title(title))}{runtime}{chapter}</li>")
@@ -111,7 +117,7 @@ def render_exam(course, exam, data, tracks, *, combined=False):
         <a class="vlc" href="intent://{published}#Intent;scheme=https;type=audio/x-mpegurl;package=org.videolan.vlc;S.browser_fallback_url={encoded};end">VLC on Android</a>
         <a class="vlc" href="vlc-x-callback://x-callback-url/stream?url={encoded}">VLC on iPhone</a>
       </div>
-      <details><summary>See tracks</summary><ol>{''.join(items)}</ol></details>
+      <details><summary>{'Osmosis videos' if combined else 'See tracks'}</summary><ol>{''.join(items)}</ol></details>{chr(10) + '      ' + recap_list(recaps) if recaps else ""}
     </li>"""
 
 
@@ -210,11 +216,14 @@ def build(local=None, combined_only=False):
         )
     if not local:
         tracks = combined_tracks(combined)
+        recaps = list(recap_tracks())
+        tracks.extend((round(row['seconds']), row['title'], '#EXTVLCOPT:rate=1.0\n', row['url'])
+                      for row in recaps)
         title = "NUR 198 + NUR 258 · High-yield combined final · Osmosis"
         directory = ROOT / "playlists"
         output[directory / f"{COMBINED}-osmosis-nclex.m3u"] = m3u(title, tracks)
         output[directory / f"{COMBINED}-osmosis-nclex.xspf"] = xspf(title, tracks)
-        card = render_exam("nur198-nur258", "final", combined, tracks, combined=True)
+        card = render_exam("nur198-nur258", "final", combined, tracks, recaps=recaps)
         sections.insert(0, f'<section class="exam-list" aria-labelledby="combined-final-heading">'
                         '<h2 id="combined-final-heading">NUR 198 + NUR 258 · High-yield final</h2>'
                         f'<ul class="provider-exams">{card}</ul>'
