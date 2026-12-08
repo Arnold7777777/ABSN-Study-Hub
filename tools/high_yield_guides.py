@@ -37,6 +37,7 @@ SOURCES = {
         ("CDC · Infant vitamin D", "https://www.cdc.gov/infant-toddler-nutrition/vitamins-minerals/vitamin-d.html"),
     ],
     "235": [
+        ("CDC · Signs of hemolytic uremic syndrome", "https://www.cdc.gov/ecoli/signs-symptoms/hus.html"),
         ("CDC · Choking hazards", "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/choking-hazards.html"),
         ("CDC · Infant foods to avoid", "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/foods-and-drinks-to-avoid-or-limit.html"),
         ("AAP · Oral rehydration", "https://www.healthychildren.org/English/health-issues/conditions/abdominal/Pages/Treating-Dehydration-with-Electrolyte-Solution.aspx"),
@@ -160,8 +161,9 @@ def card(fields, category, *, peds=False):
     else:
         points = ('<ul>' + study_points("See this → think this", cue)
                   + study_points("Nursing action", action) + '</ul>')
+    card_id = ' id="hy-renal-red-flags"' if peds and title == "Renal red flags" else ""
     return (
-        f'<article class="hy-card"><h4>{icon}{escape(title)}</h4>{points}'
+        f'<article class="hy-card"{card_id}><h4>{icon}{escape(title)}</h4>{points}'
         f'{pictures(reference, category, code, topic)}'
         f'<p class="hy-review">{link(target, "Review the teaching")}</p></article>'
     )
