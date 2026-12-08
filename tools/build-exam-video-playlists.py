@@ -41,14 +41,19 @@ def files(title, rows, base, online):
         duration = round(row.get('seconds', 0))
         rate = row.get('rate', 1.0)
         path = row.get('url') or (stream(row['id']) if online else f'Media/{row["media"]}')
-        start = row.get('start')   # seconds into the file where this track begins (VLC start-time)
-        m3u += [f'#EXTINF:{duration or -1},{row["title"]}', f'#EXTVLCOPT:rate={rate}'] + ([f'#EXTVLCOPT:start-time={start}'] if start else []) + [path]
+        options = [f'rate={rate}']
+        for field in ('start', 'stop'):
+            if row.get(field):
+                options.append(f'{field}-time={row[field]}')
+        m3u += [f'#EXTINF:{duration or -1},{row["title"]}']
+        m3u += [f'#EXTVLCOPT:{option}' for option in options] + [path]
         xspf += ['    <track>',f'      <location>{escape(path if online else quote(path, safe="/"))}</location>',
                  f'      <title>{escape(row["title"])}</title>']
         if duration:
             xspf.append(f'      <duration>{round(row["seconds"] * 1000)}</duration>')
-        xspf += ['      <extension application="http://www.videolan.org/vlc/playlist/0" xmlns:vlc="http://www.videolan.org/vlc/playlist/ns/0/">',
-                 f'        <vlc:option>rate={rate}</vlc:option>'] + ([f'        <vlc:option>start-time={start}</vlc:option>'] if start else []) + ['      </extension>','    </track>']
+        xspf.append('      <extension application="http://www.videolan.org/vlc/playlist/0" xmlns:vlc="http://www.videolan.org/vlc/playlist/ns/0/">')
+        xspf += [f'        <vlc:option>{option}</vlc:option>' for option in options]
+        xspf += ['      </extension>', '    </track>']
     xspf += ['  </trackList>', '</playlist>']
     write(base.with_suffix('.m3u'),'\n'.join(m3u))
     write(base.with_suffix('.xspf'),'\n'.join(xspf))

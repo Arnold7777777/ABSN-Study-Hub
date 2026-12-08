@@ -311,9 +311,17 @@ def lesson(code, note, audio, clip):
         else:
             bullets = "".join(
                 f'<li><strong>{escape(cue)}</strong><span class="mk-cue-arrow"> → </span>{escape(think)}</li>'
-                for cue, think in points
+                for cue, think in points[1:]
             )
-            content = f"<ul>{bullets}</ul>"
+            content = f"<ul>{bullets}</ul>" if bullets else ""
+        # The insulin comparison covers its own lead cue along with its timing cards.
+        if not (code == "05" and section_id == "insulin-names-timing-and-handling"):
+            cue, think = points[0]
+            content = (
+                '<p class="mk-topic-cue"><span>See this → Think this</span>'
+                f'<strong>{escape(cue)}</strong><span class="mk-cue-arrow"> → </span>{escape(think)}</p>'
+                + content
+            )
         groups.append(f'<section class="mk-note" id="{section_id}"><h3>{escape(heading)}</h3>{content}</section>')
     question, answer = note["recall"]
     refs = "".join(f"<li>{anchor(url, name)}</li>" for name, url in note["links"] + [("NCSBN · 2026 NCLEX-RN Test Plan", NCLEX)])
