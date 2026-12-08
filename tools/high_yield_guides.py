@@ -38,6 +38,7 @@ SOURCES = {
     ],
     "235": [
         ("CDC · Signs of hemolytic uremic syndrome", "https://www.cdc.gov/ecoli/signs-symptoms/hus.html"),
+        ("American Academy of Pediatrics · Reye syndrome", "https://www.healthychildren.org/english/health-issues/conditions/abdominal/pages/reye-syndrome.aspx"),
         ("CDC · Kawasaki disease treatment", "https://www.cdc.gov/kawasaki/hcp/clinical-overview/"),
         ("American Heart Association · Kawasaki disease management", "https://doi.org/10.1161/CIR.0000000000001295"),
         ("CDC · Choking hazards", "https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/choking-hazards.html"),
@@ -107,8 +108,27 @@ def picture_figure(path, caption):
             f'<figcaption>{escape(caption)} {link(path, "Open full size")}</figcaption></figure>')
 
 
+def reye_picture_help():
+    path = 'assets/diagram-replacements/illustrated-library-09/topic-diagrams--reye.webp'
+    image = (f'<figure><a href="{path}"><img src="{path}" width="1536" height="1024" '
+             'alt="Illustrated explanation of how Reye syndrome affects the brain and liver" loading="lazy" decoding="async"></a>'
+             f'<figcaption>Study Hub original · Reye syndrome {link(path, "Open full size")}</figcaption></figure>')
+    readout = (
+        '<section class="hy-handout-key" aria-label="Reye syndrome handout in plain language">'
+        '<h5>Read the handout in plain language</h5><ul>'
+        '<li><strong>What happens:</strong> The liver stops working normally, and the brain can swell. '
+        'New confusion, unusual sleepiness or seizures are warning signs.</li>'
+        '<li><strong>What the lab labels mean:</strong> Liver enzymes can rise. AST means aspartate aminotransferase and ALT means alanine aminotransferase. '
+        'Ammonia can rise as the liver struggles to clear it. Blood sugar can fall and the blood can take longer to clot.</li>'
+        '<li><strong>What ALOC means:</strong> Altered level of consciousness. The child may be harder to wake or less alert than usual.</li>'
+        '</ul></section>'
+    )
+    return image, readout
+
+
 def pictures(reference, category, topic_code, topic):
     figures = ""
+    readout = ''
     if topic:
         anchor = f'id="{topic["id"]}" data-topic='
         guide = final_guide(topic_code)
@@ -125,10 +145,13 @@ def pictures(reference, category, topic_code, topic):
         label = {"renal/NG-047_renal-failure-acute-chronic.html": "Acute and chronic kidney failure",
                  "more/NG-038_heart-failure-patho-signs-causes.html": "Heart failure"}[reference]
         figures += picture_figure(handout, "Simple Nursing original · " + label)
+    if reference == '@235-m7-reye-syndrome':
+        reye_picture, readout = reye_picture_help()
+        figures = reye_picture + figures
     has_handout = "Simple Nursing original" in figures or "Simple Nursing handout:" in figures
     label = "Pictures + handout" if has_handout else "Study picture"
     missing = "" if has_handout else '<p class="hy-note">No matching Simple Nursing handout in the library.</p>'
-    return f'<details class="hy-visual"><summary>{label}</summary><div class="hy-figures">{figures}</div>{missing}</details>'
+    return f'<details class="hy-visual"><summary>{label}</summary>{readout}<div class="hy-figures">{figures}</div>{missing}</details>'
 
 
 def study_points(label, text):

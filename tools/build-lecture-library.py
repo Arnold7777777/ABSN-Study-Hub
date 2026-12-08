@@ -742,6 +742,9 @@ def render(rows, modmap):
             if sec.startswith('week-') and code in TABCOURSE.values():
                 links = ''.join('<a class="go" href="%s">%s</a>' % (esc(h), lab)
                                 for lab, h in week_links(code, int(sec[5:]), pages))
+            if sec == 'week-14' and code == 'NUR235':
+                links += ('<a class="go" href="nur235-final-vlc-playlists.html#fuller-fall-2026">'
+                          'Fuller Days 1–2 in VLC</a>')
             out.append('<section class="cg" data-course="%s"><h3 class="cgh"><b>%s</b>%s</h3>%s'
                        % (esc(code), esc(label), (' &mdash; ' + esc(subj)) if subj else '',
                           ('<p class="gos">%s</p>' % links) if links else ''))
