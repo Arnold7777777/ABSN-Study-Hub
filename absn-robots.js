@@ -369,7 +369,7 @@
 
   function motionRead() {
     try { var v = localStorage.getItem(MOTION_KEY);
-          return MOTION.indexOf(v) > -1 ? v : 'moving'; } catch (e) { return 'moving'; }
+          return MOTION.indexOf(v) > -1 ? v : 'still'; } catch (e) { return 'still'; }
   }
   function motionApply(v) {
     var h = document.documentElement;

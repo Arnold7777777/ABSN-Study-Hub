@@ -49,14 +49,14 @@ body{background-image:url("bg-nur235.jpg")}
 .pgames .pg-lead{margin:0 0 10px}
 </style>
 <style id="skimCSS">
-#skimBtn{position:fixed;left:12px;bottom:12px;z-index:9000;
- display:grid;place-content:center;justify-items:center;gap:2px;width:46px;height:46px;
+#skimBtn{position:fixed;left:calc(var(--absn-control-left,0px) + 12px * var(--absn-control-scale,1));bottom:calc(var(--absn-control-bottom,0px) + 12px * var(--absn-control-scale,1));z-index:9000;
+ display:grid;place-content:center;justify-items:center;gap:calc(2px * var(--absn-control-scale,1));width:calc(46px * var(--absn-control-scale,1));height:calc(46px * var(--absn-control-scale,1));
  box-sizing:border-box;background:rgba(157,92,255,.96);
  border:1px solid rgba(255,255,255,.58);color:#100a1c;
- border-radius:12px;padding:3px;cursor:pointer;
- font:800 12px/1 'Segoe UI',system-ui,sans-serif;
+ border-radius:12px;padding:0;cursor:pointer;
+ font:800 calc(12px * var(--absn-control-scale,1))/1 'Segoe UI',system-ui,sans-serif;
  box-shadow:0 5px 14px rgba(0,0,0,.4)}
-#skimBtn .skim-icon{font-size:16px;line-height:1}
+#skimBtn .skim-icon{font-size:calc(16px * var(--absn-control-scale,1));line-height:1}
 #skimBtn:hover{background:#b17dff}
 #skimBtn .n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body.skimOn #skimBtn{background:#ffc233;color:#231a02;border-color:rgba(0,0,0,.35)}
@@ -675,9 +675,12 @@ function hop(url, closeThis){
      as a click, 6px or more is a drag and the click is swallowed. */
   var KEYPOS='skimBtnPos';
   function clamp(x,y){
-    var r=btn.getBoundingClientRect(), m=4;
-    return [Math.max(m,Math.min(x,window.innerWidth-r.width-m)),
-            Math.max(m,Math.min(y,window.innerHeight-r.height-m))];
+    var r=btn.getBoundingClientRect(), m=4, view=window.visualViewport;
+    var pinched=view && view.scale>1.01;
+    var left=pinched?view.offsetLeft:0, top=pinched?view.offsetTop:0;
+    var width=pinched?view.width:window.innerWidth, height=pinched?view.height:window.innerHeight;
+    return [Math.max(left+m,Math.min(x,left+width-r.width-m)),
+            Math.max(top+m,Math.min(y,top+height-r.height-m))];
   }
   function place(x,y,save){
     var p=clamp(x,y);
@@ -733,9 +736,17 @@ function hop(url, closeThis){
     place(r.left+d[0]*step, r.top+d[1]*step, true);
   });
 
-  window.addEventListener('resize',function(){
-    var r=btn.getBoundingClientRect(); place(r.left,r.top,false);
-  });
+  function keepDraggedButtonVisible(){
+    if(!btn.style.top) return;
+    requestAnimationFrame(function(){
+      var r=btn.getBoundingClientRect(); place(r.left,r.top,false);
+    });
+  }
+  window.addEventListener('resize',keepDraggedButtonVisible);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',keepDraggedButtonVisible);
+    window.visualViewport.addEventListener('scroll',keepDraggedButtonVisible);
+  }
   restore();
 
     /* ---- never sit under the nav cluster ---------------------------- */

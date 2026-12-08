@@ -1,3 +1,23 @@
+/* Keep floating controls sized for the visible viewport at high zoom. */
+(function(){
+  var current=document.currentScript;
+  if(!current||document.querySelector('script[data-absn-floating]'))return;
+  var controls=document.createElement('script');
+  controls.src=new URL('absn-floating-controls.js',current.src).href;
+  controls.setAttribute('data-absn-floating','');
+  document.head.appendChild(controls);
+})();
+
+/* Record the last study section locally, and expose it on the dashboard. */
+(function(){
+  var source=document.currentScript;
+  if(!source||document.querySelector('script[data-absn-resume]'))return;
+  var resume=document.createElement('script');
+  resume.src=new URL('assets/study-reviews/study-resume.js',source.src).href;
+  resume.setAttribute('data-absn-resume','');
+  document.head.appendChild(resume);
+})();
+
 /* The shared study-content stylesheet also covers legacy layouts. */
 (function(){
   var source=document.currentScript;
@@ -23,14 +43,14 @@
     if (document.getElementById('absnTopBtn')) return;
     var st = document.createElement('style');
     st.textContent =
-      '#absnTopBtn{position:fixed;right:12px;bottom:12px;z-index:2147482099;' +
-      ' width:52px;height:52px;display:inline-flex;align-items:center;justify-content:center;' +
-      ' border-radius:999px;font:900 1.5rem/1 "Segoe UI",system-ui,sans-serif;color:#fff;cursor:pointer;' +
+      '#absnTopBtn{position:fixed;right:calc(var(--absn-control-right,0px) + 12px * var(--absn-control-scale,1));bottom:calc(var(--absn-control-bottom,0px) + 12px * var(--absn-control-scale,1));z-index:2147482099;' +
+      ' width:calc(52px * var(--absn-control-scale,1));height:calc(52px * var(--absn-control-scale,1));padding:0;display:inline-flex;align-items:center;justify-content:center;' +
+      ' border-radius:999px;font:900 calc(24px * var(--absn-control-scale,1))/1 "Segoe UI",system-ui,sans-serif;color:#fff;cursor:pointer;' +
       ' border:1px solid rgba(255,255,255,.45);box-shadow:0 5px 18px rgba(0,0,0,.6);' +
       ' background:linear-gradient(135deg,#3b2a86,#7c4dff);' +
       ' opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .25s,transform .25s}' +
       '#absnTopBtn.absn-show{opacity:1;transform:none;pointer-events:auto}' +
-      '#absnTopBtn.absn-lift{bottom:74px}' +
+      '#absnTopBtn.absn-lift{bottom:calc(var(--absn-control-bottom,0px) + 74px * var(--absn-control-scale,1))}' +
       '#absnTopBtn:hover{filter:brightness(1.15)}' +
       '#absnTopBtn:focus-visible{outline:3px solid #ffd76a;outline-offset:3px}' +
       '@media (prefers-reduced-motion:reduce){#absnTopBtn{transition:none}}' +
