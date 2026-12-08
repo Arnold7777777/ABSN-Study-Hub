@@ -367,6 +367,11 @@ Add case explanations and direct teaching links in `assets/quiz-study/matching-l
   `lecture-library.html`, `index.html` and `files/NUR-Lecture-Library.xlsx` from it and `git checkout` the rest.
 - **Every playlist page has the Study Hub bar and the up arrow** (Caroline, 6 Dec). The playlist generators drop both: run
   `wire-back-links.py` and `wire-top-arrow.py` after them.
+- **Files the connector cannot touch are tidied by a script on her PC** (Caroline, 8 Dec: "sort out these individual
+  files and delete what is not necessary or put it in some folder"). Put a plain-text `.ps1` in `Study Hub` (it syncs to
+  `G:\My Drive\Study Hub\`), matching files by exact name, only directly in the folder it means; it lists the actions, waits
+  for Enter, moves with `Move-Item` and deletes to the Recycle Bin (Drive keeps them 30 days). Give her the drive-letter-loop
+  Command Prompt line in a code block, as for transcription. When she has run it, check Drive and trash the script.
 - **Every page Codex builds gets the standard Study Hub bar and the up arrow - never a home-made "Study Hub" button**
   (Caroline, 6 Dec, about `mark-k/index.html`: "fix this so it has the up arrow ... make the study hub button in the usual
   style since this one is confusing"). The usual style is the `nav.absn-back` bar (🏠 Study Hub plus the parent guide, top and
