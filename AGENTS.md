@@ -27,6 +27,7 @@ Caroline is 50, has ADHD and a vision impairment, and reads on a phone with ever
 
 Apply this to every Study Hub page, quiz, guide, storybook, and generated study resource.
 
+- In every course and exam review, show the teaching pictures and matched handouts inline when the topic opens. Retain their source and full-size links. Omit review-tracking checkboxes, buttons and progress counts. Keep quiz answer and navigation controls.
 - Start with the finding, decision, or action the reader needs. Use the fewest words that preserve the clinical point and its rationale.
 - Give related ideas their own short heading and space between blocks. Use bullets for parallel facts, numbers for sequences, and lettered answer choices where the quiz calls for them.
 - Indent supporting points under their parent. Line up wrapped text with the item text and keep nesting shallow at phone widths.

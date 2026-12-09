@@ -151,13 +151,12 @@ def card(topic, course, handout, memory):
         cue = ''
     if v := topic.get('companion_visual'):
         cue = study_figure(v) + cue
-    visual_label = 'Pictures + handout' if sn else 'Study picture'
     handout_status = '' if sn else '<p class="sg-missing">No matching Simple Nursing handout in the library.</p>'
-    visuals = (f'<details class="sg-visuals"><summary>{visual_label}</summary><div class="visual-pair">{cue}{sn}</div>{handout_status}</details>'
+    visuals = (f'<div class="sg-visuals"><div class="visual-pair">{cue}{sn}</div>{handout_status}</div>'
                if cue or sn else '')
     teaching = postpartum_bullets(topic['postpartum_review']) if topic.get('postpartum_review') else f'<ul class="sg-facts">{points}</ul>'
     return (f'<article class="sg-topic" id="{e(tid)}" data-topic="{e(tid)}" data-module="{topic["module"]}" tabindex="-1">'
-            f'<p class="sg-kicker">Module {topic["module"]}</p><header><h3>{e(topic["title"])}</h3><label class="sg-reviewed"><input type="checkbox" aria-label="Reviewed: {e(topic["title"])}" data-reviewed="{e(tid)}"> Reviewed</label></header>'
+            f'<p class="sg-kicker">Module {topic["module"]}</p><header><h3>{e(topic["title"])}</h3></header>'
             f'{teaching}{coverage}{visuals}'
             f'<a class="sg-source" href="{e(href(source))}">Full explanation + source</a></article>')
 
@@ -169,7 +168,7 @@ def reader(course, exam, handout, memory):
     modules = sorted(set(int(t['module']) for t in topics))
     checklist_count = sum(len(t.get('covers') or [t['title']]) for t in topics)
     options = ''.join(f'<option value="{m}">Module {m}</option>' for m in modules)
-    idx = ''.join(f'<li><a href="#{e(t["id"])}" data-index="{e(t["id"])}"><span class="sg-check" aria-hidden="true"></span>M{t["module"]} · {e(t["title"])}</a></li>' for t in topics)
+    idx = ''.join(f'<li><a href="#{e(t["id"])}" data-index="{e(t["id"])}">M{t["module"]} · {e(t["title"])}</a></li>' for t in topics)
     titles = {int(m['module']): m['title'] for m in catalogue(course).get('modules', [])}
     groups = []
     for m in modules:
@@ -183,13 +182,13 @@ def reader(course, exam, handout, memory):
               '<div class="visual-pair">' + memory('pediatric-dose-checkpoints') + handout('125', 'Med Math Memory Tricks') + '</div>'
               '<a class="sg-source" href="../core/NG-171_med-math-memory-tricks.html">Dose-calculation explanation + practice</a></details>')
     return (START + f'\n<section class="sg-reader" id="quick-guide" data-course="{course}" aria-labelledby="sg-title">'
-            f'<h2 id="sg-title">All topics, short answers</h2><p class="sg-intro">{checklist_count} review items · {len(topics)} short cards · in module order. Start with one topic; pictures and extra practice are optional.</p>'
+            f'<h2 id="sg-title">All topics, short answers</h2><p class="sg-intro">{checklist_count} review items · {len(topics)} short cards · in module order. Open a module to see the pearls and pictures together.</p>'
             '<div class="sg-tools" hidden><div class="sg-fields"><label>Find a topic<input type="search" data-search placeholder="Try: bleeding, DKA, safety" autocomplete="off"></label>'
             f'<label>Module<select data-module-filter><option value="all">All modules</option>{options}</select></label></div>'
             '<div class="sg-buttons"><button type="button" data-focus aria-pressed="false">One topic at a time</button><button type="button" data-resume hidden>Resume last topic</button><button type="button" data-expand>Expand all modules</button></div>'
-            '<p class="sg-status" role="status" aria-live="polite" aria-atomic="true"></p><p class="sg-storage-note">Checks save on this browser. Reviewing is a study marker, not a quiz score.</p>'
+            '<p class="sg-status" role="status" aria-live="polite" aria-atomic="true"></p>'
             '<div class="sg-pager" hidden><button type="button" data-prev>← Previous</button><span data-position></span><button type="button" data-next>Next →</button></div></div>'
-            f'<details class="sg-index"><summary>Full topic checklist</summary><ul>{idx}</ul></details>'
+            f'<details class="sg-index"><summary>Full topic list</summary><ul>{idx}</ul></details>'
             '<p class="sg-empty" hidden>No topics found. Try a shorter word or choose All modules.</p>'+''.join(groups)+
             '<div class="sg-bottom" hidden><button type="button" data-prev>← Previous</button><button type="button" data-next>Next topic →</button></div>'
             + common + '<p class="sg-course-note">Course review wording guides the exam answers. Open the linked explanation for assessment details, treatments, and source notes.</p></section>\n'+END)

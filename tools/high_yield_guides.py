@@ -149,9 +149,8 @@ def pictures(reference, category, topic_code, topic):
         reye_picture, readout = reye_picture_help()
         figures = reye_picture + figures
     has_handout = "Simple Nursing original" in figures or "Simple Nursing handout:" in figures
-    label = "Pictures + handout" if has_handout else "Study picture"
     missing = "" if has_handout else '<p class="hy-note">No matching Simple Nursing handout in the library.</p>'
-    return f'<details class="hy-visual"><summary>{label}</summary>{readout}<div class="hy-figures">{figures}</div>{missing}</details>'
+    return f'<div class="hy-visual">{readout}<div class="hy-figures">{figures}</div>{missing}</div>'
 
 
 def study_points(label, text):
@@ -190,7 +189,7 @@ def card(fields, category, *, peds=False):
     return (
         f'<article class="hy-card"{card_id}><h4>{icon}{escape(title)}</h4>{points}'
         f'{pictures(reference, category, code, topic)}'
-        f'<p class="hy-review">{link(target, "Review the teaching")}</p></article>'
+        f'<p class="hy-review">{link(target, "Full explanation")}</p></article>'
     )
 
 

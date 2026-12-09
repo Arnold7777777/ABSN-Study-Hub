@@ -1,4 +1,4 @@
-/* Local-only progress is shared by the unit exam and final through stable topic IDs. */
+/* Remember the last topic on this device so readers can resume it. */
 (() => {
   'use strict';
   const reader = document.querySelector('.sg-reader');
@@ -12,8 +12,7 @@
   const expand = reader.querySelector('[data-expand]');
   const status = reader.querySelector('.sg-status');
   const storageKey = 'absn-short-topics-v1-' + reader.dataset.course;
-  let saved = { reviewed: {}, last: '' };
-  let canSave = true;
+  let saved = { last: '' };
   let focus = false;
   let position = 0;
   let matches = cards;
@@ -21,46 +20,25 @@
   try {
     const raw = JSON.parse(localStorage.getItem(storageKey) || '{}');
     if (raw && typeof raw === 'object') {
-      saved.reviewed = raw.reviewed && typeof raw.reviewed === 'object' ? raw.reviewed : {};
+      saved = raw;
       saved.last = typeof raw.last === 'string' ? raw.last : '';
     }
-  } catch (_) { canSave = false; }
+  } catch (_) {}
   const normalize = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const index = new Map(cards.map(card => [card, normalize(card.querySelector('h3').textContent + ' ' + card.querySelector('.sg-facts').textContent + ' ' + (card.querySelector('.sg-covers')?.textContent || ''))]));
-  function persist() {
-    try { localStorage.setItem(storageKey, JSON.stringify(saved)); }
-    catch (_) { canSave = false; }
-    if (!canSave) reader.querySelector('.sg-storage-note').textContent = 'Browser storage is unavailable. Checks will last for this visit only.';
-  }
+  const index = new Map(cards.map(card => [card, normalize(card.querySelector('h3').textContent + ' ' + (card.querySelector('.sg-facts, .postpartum-study')?.textContent || '') + ' ' + (card.querySelector('.sg-covers')?.textContent || ''))]));
   function remember(card) {
-    if (card) { saved.last = card.id; persist(); resume.hidden = false; }
+    if (!card) return;
+    saved.last = card.id;
+    try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (_) {}
+    resume.hidden = false;
   }
-  cards.forEach(card => {
-    const checkbox = card.querySelector('[data-reviewed]');
-    checkbox.checked = saved.reviewed[card.id] === true;
-    checkbox.addEventListener('change', () => {
-      saved.reviewed[card.id] = checkbox.checked;
-      remember(card);
-      updateStatus();
-    });
-    card.addEventListener('focusin', () => remember(card));
-    card.querySelector('.sg-visuals').addEventListener('toggle', event => {
-      if (event.target.open) remember(card);
-    });
-  });
+  cards.forEach(card => card.addEventListener('focusin', () => remember(card)));
   resume.hidden = !cards.some(card => card.id === saved.last);
-  if (!canSave) reader.querySelector('.sg-storage-note').textContent = 'Browser storage is unavailable. Checks will last for this visit only.';
   function updateStatus() {
-    const count = cards.filter(card => saved.reviewed[card.id] === true).length;
-    status.textContent = `${count} of ${cards.length} reviewed · ${matches.length} matching topics`;
+    status.textContent = `${matches.length} matching topics`;
     reader.querySelector('[data-position]').textContent = matches.length ? `${position + 1} of ${matches.length}` : 'No matching topics';
     reader.querySelectorAll('[data-prev]').forEach(b => { b.disabled = position <= 0 || !matches.length; });
     reader.querySelectorAll('[data-next]').forEach(b => { b.disabled = position >= matches.length - 1 || !matches.length; });
-    reader.querySelectorAll('[data-index]').forEach(a => {
-      const done = saved.reviewed[a.dataset.index] === true;
-      a.querySelector('.sg-check').textContent = done ? '✓' : '';
-      a.setAttribute('aria-label', a.textContent.replace('✓', '').trim() + (done ? ', reviewed' : ', not yet reviewed'));
-    });
   }
   function show(moveFocus = false) {
     const words = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
