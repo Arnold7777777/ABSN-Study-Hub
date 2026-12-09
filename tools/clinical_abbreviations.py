@@ -367,7 +367,7 @@ def expand_card(markup, *, seen=None, exclude=(), context=None):
                         skipped.pop()
                     elif not closing and not part.endswith('/>'):
                         skipped.append(tag)
-                if tag in {'p','li','dt','dd','summary','h2','h3','h4','br'}:
+                if tag in {'p','li','dt','dd','summary','h2','h3','h4','br','table','td','th','tr'}:
                     visible = ''
             continue
         if skipped:
@@ -389,7 +389,7 @@ def expand_card(markup, *, seen=None, exclude=(), context=None):
             if plural and token not in {'ABC'} and not term.endswith('s'):
                 term += 's'
             terms = [term, *ALIASES.get(token, ())]
-            prior = unescape(visible[-170:] + before[-170:])
+            prior = unescape(' '.join((visible[-170:], before[-170:])))
             tail = part[match.end():]
             if re.search(r'\b(?:' + '|'.join(map(re.escape, terms)) + r')\s*\($', prior, re.I) and tail.startswith(')'):
                 seen.add(token)
