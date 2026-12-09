@@ -25,6 +25,10 @@ Caroline is 50, has ADHD and a vision impairment, and reads on a phone with ever
 
 ## Study Hub readability
 
+Use the shared navigation on every study page and quiz across the Study Hub sites. Keep **Home** labeled and styled consistently and route it to the ABSN Study Hub. Provide **Site home** for the companion course or reference landing page when it has a separate destination. Provide **Mega Quiz** access and keep its question-count controls available. Changing a count or filter must preserve the selected quiz order.
+
+Use a dark, jewel-toned, Klimt-inspired medical background across all Study Hub sites. Preserve existing site art that fits this style and use the shared medical mosaic as the default. Keep content panels opaque enough for readable contrast and honor Calm view.
+
 Apply this to every Study Hub page, quiz, guide, storybook, and generated study resource.
 
 - In every course and exam review, start topic cards collapsed. Opening a topic shows its teaching, pictures and matched handouts together. Give the pictures a separate toggle that starts open inside the topic. Retain their source and full-size links. Omit review-tracking checkboxes, buttons and progress counts. Keep quiz answer and navigation controls.

@@ -5,7 +5,7 @@
   const hub = new URL('../../', script.src);
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = new URL('study-layout.css?v=1', script.src);
+  style.href = new URL('study-layout.css?v=2', script.src);
   document.head.append(style);
 
   const root = document.documentElement;
@@ -20,14 +20,116 @@
   };
   if (pref('calm')) root.classList.add('study-layout-calm');
 
+  function applyBackground() {
+    if (document.body.matches('.medical-klimt, .absn-background-art')) return;
+    root.classList.add('medical-mosaic');
+    if (!document.querySelector('link[href*="medical-mosaic.css"]')) {
+      const artwork = document.createElement('link');
+      artwork.rel = 'stylesheet';
+      artwork.href = new URL('medical-mosaic.css?v=2', script.src);
+      document.head.append(artwork);
+    }
+  }
+
+  function navigation(container, heading) {
+    if (document.querySelector('.study-layout-navigation')) return;
+    const path = decodeURIComponent(location.pathname).toLowerCase();
+    const withinHub = path.startsWith(hub.pathname.toLowerCase());
+    const homeURL = new URL('index.html', hub);
+    const allQuiz = new URL('super-mega-quiz.html', hub);
+    const courses = {
+      125: ['../NUR-125-Fundamentals/index.html', '../NUR-125-Fundamentals/NUR125 ATI Fundamentals Quiz.html'],
+      175: ['../NUR-175-Study-Guide/index.html', '../NUR-175-Study-Guide/NUR175 Mega Quiz.html'],
+      198: ['../NUR-198-Study-Guide/NUR198 Study Hub.html', '../NUR-198-Study-Guide/NUR198 Mega Quiz.html'],
+      234: ['nur234.html', 'nur234-quiz.html'],
+      235: ['nur235.html', 'nur235-quiz.html'],
+      258: ['nur258.html', 'nur258-quiz.html'],
+    };
+    const relativePath = withinHub ? path.slice(hub.pathname.length) : path;
+    const matches = new Set([...relativePath.matchAll(/(?:^|[/_-])nur[- ]?(125|175|198|234|235|258)(?!\d)/g)].map(match => match[1]));
+    const course = matches.size === 1 ? [...matches][0] : '';
+    const reference = path.match(/\/(laboratory-and-diagnostic-tests-for-nursing|drug-guide)(?:\/|$)/i);
+    const referenceHome = reference && (reference[1] === 'drug-guide' ? '../drug-guide/index.html' :
+      '../Laboratory-and-Diagnostic-Tests-for-Nursing/index.html');
+    const siteHome = course ? new URL(courses[course][0], hub) :
+      referenceHome ? new URL(referenceHome, hub) : homeURL;
+    const quiz = course ? new URL(courses[course][1], hub) : allQuiz;
+    const onQuiz = quiz.origin === location.origin &&
+      decodeURIComponent(quiz.pathname).toLowerCase() === path;
+    const nav = document.createElement('nav');
+    nav.className = 'study-layout-navigation';
+    nav.setAttribute('aria-label', 'Study Hub shortcuts');
+    nav.setAttribute('data-absn-keep', '');
+
+    const link = (label, destination, description) => {
+      const anchor = document.createElement('a');
+      anchor.href = destination.href;
+      anchor.textContent = label;
+      if (description) anchor.setAttribute('aria-label', description);
+      nav.append(anchor);
+      return anchor;
+    };
+    const home = link('Home', homeURL, 'Home · ABSN Study Hub');
+    const house = document.createElement('span');
+    house.textContent = '⌂';
+    house.className = 'study-layout-house';
+    house.setAttribute('aria-hidden', 'true');
+    home.prepend(house);
+    if (siteHome.href !== homeURL.href) {
+      link('Site home', siteHome, course ? 'Site home · NUR ' + course :
+        'Site home · ' + (reference[1] === 'drug-guide' ? 'Drug Guide' : 'Labs and Diagnostics'));
+    }
+
+    const settings = onQuiz && document.getElementById('customCount');
+    if (settings) {
+      const section = settings.closest('#filters, .filters') || settings;
+      if (!section.id) section.id = 'mega-quiz-settings';
+      quiz.hash = section.id;
+      quiz.search = location.search;
+    }
+    const quizLink = link('Mega Quiz', quiz, onQuiz ? 'Mega Quiz settings' : course ? 'NUR ' + course + ' Mega Quiz' : 'All-course Mega Quiz');
+    if (settings) {
+      quizLink.addEventListener('click', event => {
+        const drawer = document.getElementById('fdrawer');
+        const toggle = document.getElementById('fdrawerBtn');
+        if (!drawer || !toggle || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (!drawer.classList.contains('open')) toggle.click();
+      });
+    }
+    if (!withinHub && container) link('Visual library', new URL('infographics.html', hub));
+
+    const sticky = onQuiz && document.querySelector('.topbar');
+    if (sticky) {
+      sticky.classList.add('study-layout-quiz-topbar');
+      sticky.append(nav);
+    } else if (container) container.prepend(nav);
+    else if (heading) {
+      const header = heading.closest('header');
+      (header || heading).after(nav);
+    } else document.body.prepend(nav);
+
+    for (const old of document.querySelectorAll('#absnNav a.hub, .absn-back a.hub, #navBtns a')) {
+      const destination = new URL(old.href);
+      if (destination.origin === homeURL.origin &&
+          (destination.pathname === homeURL.pathname || destination.pathname === hub.pathname)) {
+        old.classList.add('study-layout-replaced-home');
+      }
+    }
+  }
+
   function init() {
+    applyBackground();
     const name = location.pathname.split('/').pop() || 'index.html';
-    if (/^(?:game-|.*quiz\.html$)|^(?:pharmacology-new|lectures|lecture-library)\.html$/i.test(name)) return;
     const heading = document.querySelector('main h1, .wrap h1, h1');
-    if (!heading || document.querySelector('.study-layout-bar')) return;
+    if (document.querySelector('.study-layout-bar')) return;
+    if (!heading || /^(?:game-|.*quiz\.html$)|^(?:pharmacology-new|lectures|lecture-library)\.html$/i.test(name)) {
+      navigation(null, heading);
+      return;
+    }
     const main = heading.closest('main, .wrap, article') || document.querySelector('main') || document.body;
-    const top = heading.closest('header') || heading;
-    if (!main.contains(top)) return;
+    const top = heading.closest('header, .topbar') || heading;
+    if (!main.contains(top)) { navigation(null, heading); return; }
     root.classList.add('study-layout-ready');
 
     const create = (tag, className, label) => {
@@ -105,17 +207,7 @@
     bar.append(options);
     top.after(bar);
 
-    const sibling = !location.pathname.startsWith(hub.pathname);
-    if (sibling) {
-      const links = create('nav', 'study-layout-sibling');
-      links.setAttribute('aria-label', 'Study Hub navigation');
-      const home = create('a', '', 'Study Hub');
-      home.href = new URL('index.html', hub).href;
-      const visual = create('a', '', 'Visual library');
-      visual.href = new URL('infographics.html', hub).href;
-      links.append(home, visual);
-      bar.prepend(links);
-    }
+    navigation(bar, heading);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});

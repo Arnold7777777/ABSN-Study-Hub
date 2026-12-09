@@ -269,7 +269,7 @@ nav.absn-back a:hover{filter:brightness(1.2)}
 nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 @media print{nav.absn-back{display:none}}
 </style>
-<script src="assets/quiz-study/scoring.js"></script><script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js?v=matching-review"></script></head><body>
+<script src="assets/quiz-study/scoring.js"></script><script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/mix-exams.js"></script><script src="assets/quiz-study/links.js?v=matching-review"></script></head><body>
 <nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="index.html" target="_blank" rel="noopener">&#127968; Study Hub</a><a class="par" href="nur235.html" target="_blank" rel="noopener">&#128216; NUR 235 · Nursing Care of the Child</a></nav>
 <div id="navBtns"><a class="nbBack" title="Back to NUR 235" href="nur235.html" target="_blank" rel="noopener">&larr;<span class="nbLabel">Back to NUR 235</span></a><a class="nbHub" title="ABSN Study Hub" href="index.html" target="_blank" rel="noopener">&#127968;<span class="nbLabel">ABSN Study Hub</span></a></div>
 
@@ -291,7 +291,7 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
     <div class="frow"><span class="flabel">Style <em>pick as many as you like</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="style" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="single">&#9679; One answer (198)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="sata">&#9745;&#65039; Select all that apply (73)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="dropdown">&#9662; Drop-down cloze (8)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="matching">&#128279; Matching (5)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="highlight">&#128396;&#65039; Highlight the cues (6)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="bowtie">&#129466; Bow-tie (8)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="dosage">&#129518; Dosage calculation (14)</button></div>
     <div class="frow"><span class="flabel">Thinking step <em>what the question makes you do</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="step" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="recognize" data-full="NCSBN clinical judgment: Recognize cues" title="NCSBN clinical judgment: Recognize cues">&#128064; Recognize cues (5)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="analyze" data-full="NCSBN clinical judgment: Analyze cues" title="NCSBN clinical judgment: Analyze cues">&#129504; Analyze cues (10)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="prioritize" data-full="NCSBN clinical judgment: Prioritize hypotheses" title="NCSBN clinical judgment: Prioritize hypotheses">&#127919; Prioritize hypotheses (6)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="solutions" data-full="NCSBN clinical judgment: Generate solutions" title="NCSBN clinical judgment: Generate solutions">&#128161; Generate solutions (4)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="action" data-full="NCSBN clinical judgment: Take action" title="NCSBN clinical judgment: Take action">&#129658; Take action (4)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="evaluate" data-full="NCSBN clinical judgment: Evaluate outcomes" title="NCSBN clinical judgment: Evaluate outcomes">&#128200; Evaluate outcomes (4)</button></div>
     <div class="frow cnt"><span class="flabel">How many questions</span><button type="button" class="fbtn active" aria-pressed="true" data-k="count" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="count" data-v="10">10</button><button type="button" class="fbtn" aria-pressed="false" data-k="count" data-v="20">20</button><button type="button" class="fbtn" aria-pressed="false" data-k="count" data-v="30">30</button><button type="button" class="fbtn" aria-pressed="false" data-k="count" data-v="50">50</button>
-      <input type="number" id="customCount" min="1" max="117" placeholder="or type a number"
+      <input type="number" id="customCount" min="1" placeholder="or type a number"
         aria-label="Choose your own number of questions">
     </div>
     <p class="poolnote">Matching your filters: <b id="poolcount">257</b> questions. <span id="fcleared" class="fcleared" role="status" hidden></span>
@@ -687,15 +687,11 @@ window.NGN = (function(){
     return Math.min(n, available);
   }
 
-  function build(shuffle){
+  var shuffleMode=true;
+  function build(shuffle=shuffleMode){
+    shuffleMode=shuffle;
     list=window.quizStudy.unique(flat.filter(function(o){ return passes(o); }));
-    if(shuffle){
-      for(var i=list.length-1;i>0;i--){
-        var j=Math.floor(Math.random()*(i+1)), t=list[i]; list[i]=list[j]; list[j]=t;
-      }
-    }
-    /* Cut to length AFTER shuffling, so "20 questions, shuffled" is 20 drawn from the
-       whole filtered set rather than the first 20 reordered. */
+    if(shuffleMode) list=window.quizMixExams(list);
     pool=list.length;
     list=list.slice(0, wanted(pool));
     idx=0; state={}; refreshAvail(); draw();
@@ -707,6 +703,7 @@ window.NGN = (function(){
      topic must not black out every other topic. */
   function refreshAvail(){
     document.getElementById('poolcount').textContent=pool;
+    document.getElementById('customCount').max=Math.max(1,pool);
     [].forEach.call(document.querySelectorAll('.fbtn'),function(b){
       var k=b.dataset.k, v=b.dataset.v;
       if(!k || v==='all' || k==='count'){ b.dataset.none=''; b.disabled=false; return; }
@@ -927,7 +924,7 @@ window.NGN = (function(){
     box.addEventListener('input',function(){
       [].forEach.call(document.querySelectorAll('.fbtn[data-k="count"]'),function(x){
         x.classList.remove('active'); });
-      build(false);
+      build();
     });
   }
 
@@ -941,7 +938,7 @@ window.NGN = (function(){
         if(box) box.value='';
         [].forEach.call(document.querySelectorAll('.fbtn[data-k="count"]'),function(x){
           x.classList.toggle('active', x===b); });
-        build(false); return;
+        build(); return;
       }
       /* No chip is ever greyed or disabled (Caroline, 1 Dec: "These are automatically greyed out again").
          A chip with nothing under her other filters switches to itself: the clashing rows go back to All. */
@@ -975,7 +972,7 @@ window.NGN = (function(){
         if(at>-1) pick[k].splice(at,1); else pick[k].push(v);
       }
       syncGroup(k);
-      build(false);
+      build();
     });
   });
 
@@ -987,7 +984,7 @@ window.NGN = (function(){
     });
   }
 
-  build(false);
+  build();
 })();
 
 /* Hop to another page and close this one behind us. window.close() is only
