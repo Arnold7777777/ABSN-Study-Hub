@@ -15,16 +15,23 @@ body{margin:0;font:17px/1.6 'Segoe UI',system-ui,sans-serif;color:var(--ink);
 .topbar{position:sticky;top:0;z-index:60;padding:9px 14px;
  background:rgba(10,6,22,.94);border-bottom:1px solid var(--line);
  ;color:#fff}
-header{padding:20px 20px 18px;background:linear-gradient(135deg,rgba(47,107,255,.72),rgba(0,194,199,.62));
- border-bottom:1px solid var(--line)}
+header{padding:15px 20px 16px;background:linear-gradient(115deg,#17162b,#142b37);
+ border-bottom:1px solid #a38755}
+.hero-inner{max-width:730px;margin:auto}
 header .code{font-weight:900;font-size:.95rem;letter-spacing:.09em;text-transform:uppercase;
  color:var(--accent)}
-header h1{margin:4px 0 5px;font-size:1.55rem;line-height:1.25}
+header h1{margin:0 0 4px;font-size:1.55rem;line-height:1.25;color:#ffe2a0}
 header p{margin:0;color:var(--soft);font-size:1rem}
 main{max-width:760px;margin:0 auto;padding:16px 15px 120px}
 
 .filters{background:var(--card);border:1px solid var(--line);border-radius:16px;
- padding:14px 15px;margin:0 0 14px}
+ padding:14px 15px;margin:0 0 14px;scroll-margin-top:5rem}
+.filters h2{font-size:1.2rem;margin:0 0 10px;color:#ffe2a0}
+.filter-more{margin-top:12px;border-block:1px solid var(--line)}
+.filter-more summary{display:list-item;min-height:44px;padding:8px 0;color:#a0e9de;font-weight:700;cursor:pointer}
+.filter-more[open]{padding-bottom:10px}
+.quiz-related{margin-top:24px;font-size:.95rem}
+.quiz-related a{display:inline-flex;align-items:center;min-height:44px;color:#a0e9de}
 .frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .frow:last-of-type{margin-bottom:0}
 .flabel{font-size:.9rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;
@@ -35,7 +42,7 @@ main{max-width:760px;margin:0 auto;padding:16px 15px 120px}
 .poolnote{margin:12px 0 0;font-size:.95rem;color:var(--soft)}
 .poolnote b{color:var(--accent);font-size:1.05rem}
 .fbtn{background:rgba(255,255,255,.09);color:var(--ink);border:1px solid var(--line);
- border-radius:22px;padding:9px 15px;font-weight:700;font-size:.97rem;font-family:inherit;cursor:pointer}
+ border-radius:22px;min-height:44px;padding:9px 15px;font-weight:700;font-size:.97rem;font-family:inherit;cursor:pointer}
 .fbtn:hover{background:rgba(143,208,255,.22)}
 .fbtn.active{background:var(--accent);color:#1a1030;font-weight:900;border-color:var(--accent)}
 .fbtn b{font-weight:900;color:var(--gold)}
@@ -49,6 +56,9 @@ main{max-width:760px;margin:0 auto;padding:16px 15px 120px}
 .startbtn{flex:1 1 190px;background:linear-gradient(135deg,#7c2aa8,#0e7490);color:#fff;
  border:0;border-radius:13px;padding:14px;font-weight:900;font-size:1.05rem;font-family:inherit;cursor:pointer}
 .startbtn:hover{filter:brightness(1.12)}
+#shuffle{background:#98e7d9;color:#10252a}
+#restart{background:#232443;border:1px solid #7a779e}
+.filters :is(button,summary):focus-visible,.quiz-related a:focus-visible{outline:3px solid #ffe2a0;outline-offset:2px}
 
 .scorebar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
  font-size:.98rem;color:var(--soft);margin:6px 2px 12px;font-weight:700}
@@ -277,31 +287,33 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 </div>
 
 <header>
-  <div class="code">&#129328; NUR 234</div>
-  <h1>&#129504; Mega Quiz</h1>
-  <p>927 questions, one at a time. Answer, check, read the why. Filter by exam or week.</p>
-  <p><a href="nur234-flashcards.html" style="display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:8px 14px;border-radius:12px;background:#ffe08a;color:#1b1340;font-weight:800;text-decoration:none" target="_blank" rel="noopener">&#127183; Exam 2 flashcards (Modules 5&ndash;7)</a></p>
+  <div class="hero-inner">
+    <h1>NUR 234 Mega Quiz</h1>
+    <p>Maternal and newborn nursing practice, one question at a time.</p>
+  </div>
 </header>
 
 <main>
-  <div class="filters">
+  <section class="filters" id="quiz-setup" aria-labelledby="quiz-setup-title">
+    <h2 id="quiz-setup-title">Set up your quiz</h2>
     <div class="frow"><span class="flabel">Exam <em>pick as many as you like</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="exam" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="exam" data-v="Exam 1">Exam 1</button><button type="button" class="fbtn" aria-pressed="false" data-k="exam" data-v="Exam 2">Exam 2</button><button type="button" class="fbtn" aria-pressed="false" data-k="exam" data-v="Exam 3">Exam 3</button><button type="button" class="fbtn" aria-pressed="false" data-k="exam" data-v="Exam 4">Exam 4</button><button type="button" class="fbtn" aria-pressed="false" data-k="exam" data-v="Final">Final</button></div>
-    <div class="frow"><span class="flabel">Topic <em>pick as many as you like</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="wk" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="1" data-full="Week 1 - Reproductive Life Planning &amp; Contraception" title="Week 1 - Reproductive Life Planning &amp; Contraception">🌸 <b>W1</b> &middot; Reproductive Life Planning…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="2" data-full="Week 2 - Conception, Fetal Development &amp; Placental Function" title="Week 2 - Conception, Fetal Development &amp; Placental Function">🌸 <b>W2</b> &middot; Conception, Fetal Development…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="3" data-full="Week 3 - Physiologic &amp; Psychological Changes of Pregnancy" title="Week 3 - Physiologic &amp; Psychological Changes of Pregnancy">🤰 <b>W3</b> &middot; Physiologic & Psychological…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="4" data-full="Week 4 - Prenatal Assessment &amp; Antepartum Fetal Surveillance" title="Week 4 - Prenatal Assessment &amp; Antepartum Fetal Surveillance">🤰 <b>W4</b> &middot; Prenatal Assessment…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="5" data-full="Week 5 - Nutrition &amp; Health Promotion in Pregnancy" title="Week 5 - Nutrition &amp; Health Promotion in Pregnancy">🤰 <b>W5</b> &middot; Nutrition & Health Promotion…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="6" data-full="Week 6 - Labor &amp; Birth" title="Week 6 - Labor &amp; Birth">👶 <b>W6</b> &middot; Labor & Birth</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="7" data-full="Week 7 - Fetal Monitoring, Comfort &amp; Analgesia in Labor" title="Week 7 - Fetal Monitoring, Comfort &amp; Analgesia in Labor">👶 <b>W7</b> &middot; Fetal Monitoring, Comfort…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="8" data-full="Week 8 - Early Pregnancy Bleeding &amp; Ectopic Pregnancy" title="Week 8 - Early Pregnancy Bleeding &amp; Ectopic Pregnancy">🤰 <b>W8</b> &middot; Early Pregnancy Bleeding…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="9" data-full="Week 9 - Hypertensive Disorders &amp; Magnesium Sulfate" title="Week 9 - Hypertensive Disorders &amp; Magnesium Sulfate">🫀 <b>W9</b> &middot; Hypertensive Disorders…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="10" data-full="Week 10 - Dysfunctional Labor, Uterine Rupture &amp; Obstetric Drug Math" title="Week 10 - Dysfunctional Labor, Uterine Rupture &amp; Obstetric Drug Math">👶 <b>W10</b> &middot; Dysfunctional Labor, Uterine…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="11" data-full="Week 11 - Postpartum Assessment &amp; Hemorrhage" title="Week 11 - Postpartum Assessment &amp; Hemorrhage">🍼 <b>W11</b> &middot; Postpartum Assessment…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="12" data-full="Week 12 - The Normal Newborn &amp; Thermoregulation" title="Week 12 - The Normal Newborn &amp; Thermoregulation">🍼 <b>W12</b> &middot; The Normal Newborn…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="13" data-full="Week 13 - Newborn Feeding" title="Week 13 - Newborn Feeding">🍼 <b>W13</b> &middot; Newborn Feeding</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="14" data-full="Week 14 - The High-Risk Newborn &amp; Course Review" title="Week 14 - The High-Risk Newborn &amp; Course Review">🍼 <b>W14</b> &middot; The High-Risk Newborn…</button></div>
-    <div class="frow"><span class="flabel">Focus</span><button type="button" class="fbtn active" aria-pressed="true" data-k="focus" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="focus" data-v="pharm">&#128138; Pharmacology (35)</button></div>
-    <div class="frow"><span class="flabel">Style <em>pick as many as you like</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="style" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="single">&#9679; One answer (195)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="sata">&#9745;&#65039; Select all that apply (85)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="dropdown">&#9662; Drop-down cloze (8)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="matching">&#128279; Matching (5)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="highlight">&#128396;&#65039; Highlight the cues (5)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="bowtie">&#129466; Bow-tie (7)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="dosage">&#129518; Dosage calculation (10)</button></div>
-    <div class="frow"><span class="flabel">Thinking step <em>what the question makes you do</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="step" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="recognize" data-full="NCSBN clinical judgment: Recognize cues" title="NCSBN clinical judgment: Recognize cues">&#128064; Recognize cues (7)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="analyze" data-full="NCSBN clinical judgment: Analyze cues" title="NCSBN clinical judgment: Analyze cues">&#129504; Analyze cues (6)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="prioritize" data-full="NCSBN clinical judgment: Prioritize hypotheses" title="NCSBN clinical judgment: Prioritize hypotheses">&#127919; Prioritize hypotheses (6)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="solutions" data-full="NCSBN clinical judgment: Generate solutions" title="NCSBN clinical judgment: Generate solutions">&#128161; Generate solutions (4)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="action" data-full="NCSBN clinical judgment: Take action" title="NCSBN clinical judgment: Take action">&#129658; Take action (4)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="evaluate" data-full="NCSBN clinical judgment: Evaluate outcomes" title="NCSBN clinical judgment: Evaluate outcomes">&#128200; Evaluate outcomes (4)</button></div>
     <div class="frow cnt"><span class="flabel">How many questions</span><button type="button" class="fbtn active" aria-pressed="true" data-k="count" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="count" data-v="10">10</button><button type="button" class="fbtn" aria-pressed="false" data-k="count" data-v="20">20</button><button type="button" class="fbtn" aria-pressed="false" data-k="count" data-v="30">30</button><button type="button" class="fbtn" aria-pressed="false" data-k="count" data-v="50">50</button>
       <input type="number" id="customCount" min="1" max="115" placeholder="or type a number"
         aria-label="Choose your own number of questions">
     </div>
-    <p class="poolnote">Matching your filters: <b id="poolcount">248</b> questions. <span id="fcleared" class="fcleared" role="status" hidden></span>
-       Greyed-out buttons have nothing left in them.</p>
+    <details class="filter-more">
+      <summary>Filter by week, topic or question type</summary>
+      <div class="frow"><span class="flabel">Week or topic <em>pick as many as you like</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="wk" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="1" data-full="Week 1 - Reproductive Life Planning &amp; Contraception" title="Week 1 - Reproductive Life Planning &amp; Contraception">🌸 <b>W1</b> &middot; Reproductive Life Planning…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="2" data-full="Week 2 - Conception, Fetal Development &amp; Placental Function" title="Week 2 - Conception, Fetal Development &amp; Placental Function">🌸 <b>W2</b> &middot; Conception, Fetal Development…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="3" data-full="Week 3 - Physiologic &amp; Psychological Changes of Pregnancy" title="Week 3 - Physiologic &amp; Psychological Changes of Pregnancy">🤰 <b>W3</b> &middot; Physiologic & Psychological…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="4" data-full="Week 4 - Prenatal Assessment &amp; Antepartum Fetal Surveillance" title="Week 4 - Prenatal Assessment &amp; Antepartum Fetal Surveillance">🤰 <b>W4</b> &middot; Prenatal Assessment…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="5" data-full="Week 5 - Nutrition &amp; Health Promotion in Pregnancy" title="Week 5 - Nutrition &amp; Health Promotion in Pregnancy">🤰 <b>W5</b> &middot; Nutrition & Health Promotion…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="6" data-full="Week 6 - Labor &amp; Birth" title="Week 6 - Labor &amp; Birth">👶 <b>W6</b> &middot; Labor & Birth</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="7" data-full="Week 7 - Fetal Monitoring, Comfort &amp; Analgesia in Labor" title="Week 7 - Fetal Monitoring, Comfort &amp; Analgesia in Labor">👶 <b>W7</b> &middot; Fetal Monitoring, Comfort…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="8" data-full="Week 8 - Early Pregnancy Bleeding &amp; Ectopic Pregnancy" title="Week 8 - Early Pregnancy Bleeding &amp; Ectopic Pregnancy">🤰 <b>W8</b> &middot; Early Pregnancy Bleeding…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="9" data-full="Week 9 - Hypertensive Disorders &amp; Magnesium Sulfate" title="Week 9 - Hypertensive Disorders &amp; Magnesium Sulfate">🫀 <b>W9</b> &middot; Hypertensive Disorders…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="10" data-full="Week 10 - Dysfunctional Labor, Uterine Rupture &amp; Obstetric Drug Math" title="Week 10 - Dysfunctional Labor, Uterine Rupture &amp; Obstetric Drug Math">👶 <b>W10</b> &middot; Dysfunctional Labor, Uterine…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="11" data-full="Week 11 - Postpartum Assessment &amp; Hemorrhage" title="Week 11 - Postpartum Assessment &amp; Hemorrhage">🍼 <b>W11</b> &middot; Postpartum Assessment…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="12" data-full="Week 12 - The Normal Newborn &amp; Thermoregulation" title="Week 12 - The Normal Newborn &amp; Thermoregulation">🍼 <b>W12</b> &middot; The Normal Newborn…</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="13" data-full="Week 13 - Newborn Feeding" title="Week 13 - Newborn Feeding">🍼 <b>W13</b> &middot; Newborn Feeding</button><button type="button" class="fbtn" aria-pressed="false" data-k="wk" data-v="14" data-full="Week 14 - The High-Risk Newborn &amp; Course Review" title="Week 14 - The High-Risk Newborn &amp; Course Review">🍼 <b>W14</b> &middot; The High-Risk Newborn…</button></div>
+      <div class="frow"><span class="flabel">Focus</span><button type="button" class="fbtn active" aria-pressed="true" data-k="focus" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="focus" data-v="pharm">&#128138; Pharmacology (35)</button></div>
+      <div class="frow"><span class="flabel">Style <em>pick as many as you like</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="style" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="single">&#9679; One answer (195)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="sata">&#9745;&#65039; Select all that apply (85)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="dropdown">&#9662; Drop-down cloze (8)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="matching">&#128279; Matching (5)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="highlight">&#128396;&#65039; Highlight the cues (5)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="bowtie">&#129466; Bow-tie (7)</button><button type="button" class="fbtn" aria-pressed="false" data-k="style" data-v="dosage">&#129518; Dosage calculation (10)</button></div>
+      <div class="frow"><span class="flabel">Thinking step <em>what the question makes you do</em></span><button type="button" class="fbtn active" aria-pressed="true" data-k="step" data-v="all">All</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="recognize" data-full="NCSBN clinical judgment: Recognize cues" title="NCSBN clinical judgment: Recognize cues">&#128064; Recognize cues (7)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="analyze" data-full="NCSBN clinical judgment: Analyze cues" title="NCSBN clinical judgment: Analyze cues">&#129504; Analyze cues (6)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="prioritize" data-full="NCSBN clinical judgment: Prioritize hypotheses" title="NCSBN clinical judgment: Prioritize hypotheses">&#127919; Prioritize hypotheses (6)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="solutions" data-full="NCSBN clinical judgment: Generate solutions" title="NCSBN clinical judgment: Generate solutions">&#128161; Generate solutions (4)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="action" data-full="NCSBN clinical judgment: Take action" title="NCSBN clinical judgment: Take action">&#129658; Take action (4)</button><button type="button" class="fbtn" aria-pressed="false" data-k="step" data-v="evaluate" data-full="NCSBN clinical judgment: Evaluate outcomes" title="NCSBN clinical judgment: Evaluate outcomes">&#128200; Evaluate outcomes (4)</button></div>
+    </details>
+    <p class="poolnote"><b id="poolcount"></b> matching questions <span id="fcleared" class="fcleared" role="status" hidden></span></p>
     <div class="startbar">
-      <button type="button" class="startbtn" id="shuffle">&#127922; Shuffle &amp; start</button>
-      <button type="button" class="startbtn" id="restart"
-        style="background:linear-gradient(135deg,#334155,#1e293b)">&#8635; In order</button>
+      <button type="button" class="startbtn" id="shuffle">Start quiz (shuffled)</button>
+      <button type="button" class="startbtn" id="restart">Start in order</button>
     </div>
-  </div>
+  </section>
 
   <div class="scorebar" id="scorebar"></div>
   <div class="card" id="card" tabindex="-1"></div>
@@ -309,6 +321,7 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
     <button type="button" id="prev">&larr; Previous</button>
     <button type="button" id="next">Next &rarr;</button>
   </div>
+  <p class="quiz-related"><a href="nur234-flashcards.html" target="_blank" rel="noopener">Exam 2 flashcards (Modules 5&ndash;7)</a></p>
 </main>
 
 
@@ -324,7 +337,7 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
   <a class="nav" href="nur235.html" target="_blank" rel="noopener">&#129490; NUR 235<span class="nsub">Nursing care of the child</span></a>
   <a class="nav" href="nur258.html" target="_blank" rel="noopener">&#129658; NUR 258<span class="nsub">Adult health II</span></a>
   <div class="shead">Quizzes</div>
-  <a class="nav on" href="nur234-quiz.html" target="_blank" rel="noopener">&#129504; NUR 234 Mega Quiz<span class="nsub">927 questions</span></a>
+  <a class="nav on" href="nur234-quiz.html" target="_blank" rel="noopener">&#129504; NUR 234 Mega Quiz<span class="nsub">Maternal &amp; newborn practice</span></a>
   <a class="nav" href="nur235-quiz.html" target="_blank" rel="noopener">&#129504; NUR 235 Mega Quiz<span class="nsub">1228 questions</span></a>
   <a class="nav" href="nur258-quiz.html" target="_blank" rel="noopener">&#129504; NUR 258 Mega Quiz<span class="nsub">1653 questions</span></a>
   <a class="nav" href="pharmacology-new.html" target="_blank" rel="noopener">&#128138; Pharmacology<span class="nsub">Every drug question from all three courses</span></a>
@@ -916,8 +929,12 @@ window.NGN = (function(){
     if(idx>0){ idx--; draw(); toQ(); } });
   document.getElementById('next').addEventListener('click',function(){
     if(idx<list.length){ idx++; draw(); toQ(); } });
-  document.getElementById('shuffle').addEventListener('click',function(){ build(true); });
-  document.getElementById('restart').addEventListener('click',function(){ build(false); });
+  document.getElementById('shuffle').addEventListener('click',function(){
+    build(true); card.focus({preventScroll:true}); toQ();
+  });
+  document.getElementById('restart').addEventListener('click',function(){
+    build(false); card.focus({preventScroll:true}); toQ();
+  });
 
   var box=document.getElementById('customCount');
   if(box){
