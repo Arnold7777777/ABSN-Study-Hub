@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
+from clinical_abbreviations import expand_card
 from concise_guides import catalogue, e, postpartum_bullets, storybook_art
 from module_recording_links import recording_groups
 from storybook_resources import course_book, shelf
@@ -288,7 +289,7 @@ def topic_chapter(topic, course, prefix, pictures, source_link):
         body = checklist_teaching(topic, "ms-priority") + visuals
     else:
         body = f'{visuals}{cover}{teaching}'
-    return ('<details class="ms-chapter ms-topic">'
+    return expand_card('<details class="ms-chapter ms-topic">'
             f'<summary><h3>{e(topic["title"])}</h3></summary><div class="ms-topic-body" id="{e(key)}">'
             f'{body}{source_link}</div></details>')
 

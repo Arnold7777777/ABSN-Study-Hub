@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from clinical_abbreviations import expand_card
 from concise_guides import SCENE_KEYS, catalogue, scene_markup
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -186,7 +187,7 @@ def card(fields, category, *, peds=False):
         points = ('<ul>' + study_points("See this → think this", cue)
                   + study_points("Nursing action", action) + '</ul>')
     card_id = ' id="hy-renal-red-flags"' if peds and title == "Renal red flags" else ""
-    return (
+    return expand_card(
         f'<article class="hy-card"{card_id}><details class="hy-card-details"><summary><h4>{icon}{escape(title)}</h4></summary>{points}'
         f'{pictures(reference, category, code, topic)}'
         f'<p class="hy-review">{link(target, "Full explanation")}</p></details></article>'

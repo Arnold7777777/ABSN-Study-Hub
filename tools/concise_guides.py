@@ -8,6 +8,7 @@ from html import escape
 from functools import lru_cache
 import json
 import re
+from clinical_abbreviations import expand_card
 
 ROOT = Path(__file__).resolve().parents[1]
 MAP = {
@@ -155,7 +156,7 @@ def card(topic, course, handout, memory):
     visuals = (f'<details class="sg-visuals" open><summary>Pictures and handouts</summary><div class="visual-pair">{cue}{sn}</div>{handout_status}</details>'
                if cue or sn else '')
     teaching = postpartum_bullets(topic['postpartum_review']) if topic.get('postpartum_review') else f'<ul class="sg-facts">{points}</ul>'
-    return (f'<article class="sg-topic" id="{e(tid)}" data-topic="{e(tid)}" data-module="{topic["module"]}" tabindex="-1">'
+    return expand_card(f'<article class="sg-topic" id="{e(tid)}" data-topic="{e(tid)}" data-module="{topic["module"]}" tabindex="-1">'
             f'<p class="sg-kicker">Module {topic["module"]}</p><details class="sg-card"><summary><h3>{e(topic["title"])}</h3></summary>'
             f'{teaching}{coverage}{visuals}'
             f'<a class="sg-source" href="{e(href(source))}">Full explanation + source</a></details></article>')

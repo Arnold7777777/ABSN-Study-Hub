@@ -1,6 +1,8 @@
 """Inline NUR 234 final review adapted from the supplied comprehensive PDF."""
 from html import escape
 
+from clinical_abbreviations import expand_card
+
 ORIGINAL = 'https://drive.google.com/file/d/1_CJ6ef9hY5s2DMz3om9Zxttl-CJAjUEA'
 START = '<!-- maternal-final:start -->'
 END = '<!-- maternal-final:end -->'
@@ -126,7 +128,7 @@ TRAPS = [
 
 def pearls(items):
     return '<ul class="maternal-final-list">' + ''.join(
-        f'<li><strong>{escape(cue)}</strong><span>{escape(action)}</span></li>' for cue, action in items
+        expand_card(f'<li><strong>{escape(cue)}</strong><span>{escape(action)}</span></li>') for cue, action in items
     ) + '</ul>'
 
 

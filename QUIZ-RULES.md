@@ -52,6 +52,7 @@ If the two disagree, this file wins; update both.
 - A bedside test or assessment named in a question needs an `article.tst` card on `bedside-tests.html`.
 
 ## 4. How questions look
+- Spell out each clinical acronym or initialism the first time it appears on each card or question, followed by the abbreviation in parentheses. Start fresh on the next card or question. If a question tests the meaning of the abbreviation, spell it out in the answer feedback.
 - Question text is plain text, plus b/i/br/`span class` at most. Never wrap it in a paragraph (p) tag. Check with `python3 tools/check-quiz-markup.py --check`.
 - **Lab values:**
   - A question that gives a lab value shows its normal range.
