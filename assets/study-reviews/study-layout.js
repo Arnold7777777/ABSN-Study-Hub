@@ -183,6 +183,13 @@
     }
     options.append(controls);
 
+    const readingOptionsMount = main.querySelector('[data-study-reading-options]');
+    if (readingOptionsMount) {
+      bar.append(options);
+      readingOptionsMount.append(bar);
+      return;
+    }
+
     const sections = [...main.querySelectorAll('h2')].filter(section =>
       section.textContent.trim() && !section.closest('nav, aside, footer, details, [hidden], [aria-hidden="true"], [data-adhd-ui]'));
     if (sections.length > 1) {
