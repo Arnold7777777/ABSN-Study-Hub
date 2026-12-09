@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
-from concise_guides import catalogue, e, storybook_art
+from concise_guides import catalogue, e, postpartum_bullets, storybook_art
 from module_recording_links import recording_groups
 from storybook_resources import course_book, shelf
 from storybook_checklist import mcr_checklist, study_checklist
@@ -81,7 +81,7 @@ class LessonPictures:
     def __init__(self):
         self.shown = {}
 
-    def add(self, markup):
+    def add(self, markup, scope=''):
         result = []
         for item in parse(markup).select('figure'):
             image = item.find('img', src=True)
@@ -89,6 +89,8 @@ class LessonPictures:
                 result.append(str(item))
                 continue
             key = image['src']
+            if scope and key in self.shown:
+                key = scope + key
             caption = item.find('figcaption')
             caption_text = ' '.join(caption.stripped_strings) if caption else ''
             links = {a['href']: a for a in item.select('a[href]')}
@@ -135,7 +137,10 @@ def visual_pair(topic, course, prefix, pictures):
         original += figure(detail)
     for title in topic.get("sn_also", []):
         original += handout(course, title)
-    plates = pictures.add(figures(cue + original, prefix))
+    if topic.get("postpartum_review"):
+        plates = pictures.add(figures(cue, prefix)) + pictures.add(figures(original, prefix), topic["id"])
+    else:
+        plates = pictures.add(figures(cue + original, prefix))
     return f'<div class="ms-images">{plates}</div>' if plates else ''
 
 
@@ -277,7 +282,9 @@ def topic_chapter(topic, course, prefix, pictures, source_link):
         f'<p><strong>Remember</strong> {e(topic["remember"])}</p>'
     )
     visuals = visual_pair(topic, course, prefix, pictures)
-    if topic.get("checks"):
+    if topic.get("postpartum_review"):
+        body = postpartum_bullets(topic["postpartum_review"]) + visuals
+    elif topic.get("checks"):
         body = checklist_teaching(topic, "ms-priority") + visuals
     else:
         body = f'{visuals}{cover}{teaching}'

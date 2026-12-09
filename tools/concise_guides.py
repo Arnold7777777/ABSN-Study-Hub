@@ -118,6 +118,16 @@ def study_figure(visual):
             f'<figcaption>{e(visual["caption"])} <a href="{e(target)}">Open full size</a></figcaption></figure>')
 
 
+def postpartum_bullets(review):
+    labels = ("What’s expected", "What the nurse does", "What needs urgent attention")
+    blocks = []
+    for key, label in zip(("expected", "nursing", "urgent"), labels):
+        items = ''.join(f'<li>{e(item)}</li>' for item in review[key])
+        attr = ' class="postpartum-urgent"' if key == "urgent" else ''
+        blocks.append(f'<div{attr}><h4>{label}</h4><ul>{items}</ul></div>')
+    return '<div class="postpartum-study">' + ''.join(blocks) + '</div>'
+
+
 def card(topic, course, handout, memory):
     tid = topic['id']
     points = ''.join(f'<li><strong>{label}</strong> {e(topic[field])}</li>' for field, label in
@@ -145,9 +155,10 @@ def card(topic, course, handout, memory):
     handout_status = '' if sn else '<p class="sg-missing">No matching Simple Nursing handout in the library.</p>'
     visuals = (f'<details class="sg-visuals"><summary>{visual_label}</summary><div class="visual-pair">{cue}{sn}</div>{handout_status}</details>'
                if cue or sn else '')
+    teaching = postpartum_bullets(topic['postpartum_review']) if topic.get('postpartum_review') else f'<ul class="sg-facts">{points}</ul>'
     return (f'<article class="sg-topic" id="{e(tid)}" data-topic="{e(tid)}" data-module="{topic["module"]}" tabindex="-1">'
             f'<p class="sg-kicker">Module {topic["module"]}</p><header><h3>{e(topic["title"])}</h3><label class="sg-reviewed"><input type="checkbox" aria-label="Reviewed: {e(topic["title"])}" data-reviewed="{e(tid)}"> Reviewed</label></header>'
-            f'<ul class="sg-facts">{points}</ul>{coverage}{visuals}'
+            f'{teaching}{coverage}{visuals}'
             f'<a class="sg-source" href="{e(href(source))}">Full explanation + source</a></article>')
 
 
