@@ -271,12 +271,26 @@ def watch_box(items, library, heading, featured_only=False, title='Watch the les
 def topic_chapter(topic, course, prefix, pictures, source_link):
     key = "story-" + topic["id"]
     cover = f'<p>{e(" · ".join(topic["covers"]))}</p>' if len(topic.get("covers", [])) > 1 else ""
+    teaching = (
+        f'<p>{e(topic["recognize"])}</p>'
+        f'<p class="ms-priority"><strong>What the nurse does</strong><br>{e(topic["act"])}</p>'
+        f'<p><strong>Remember</strong> {e(topic["remember"])}</p>'
+    )
+    visuals = visual_pair(topic, course, prefix, pictures)
+    if topic.get("checks"):
+        body = checklist_teaching(topic, "ms-priority") + visuals
+    else:
+        body = f'{visuals}{cover}{teaching}'
     return ('<details class="ms-chapter ms-topic">'
             f'<summary><h3>{e(topic["title"])}</h3></summary><div class="ms-topic-body" id="{e(key)}">'
-            f'{visual_pair(topic, course, prefix, pictures)}{cover}<p>{e(topic["recognize"])}</p>'
-            f'<p class="ms-priority"><strong>What the nurse does</strong><br>{e(topic["act"])}</p>'
-            f'<p><strong>Remember</strong> {e(topic["remember"])}</p>'
-            f'{source_link}</div></details>')
+            f'{body}{source_link}</div></details>')
+
+
+def checklist_teaching(topic, callout_class):
+    urgent = ''.join(f'<li>{e(sign)}</li>' for sign in topic["urgent_signs"])
+    checks = ''.join(f'<li><strong>{e(label)}.</strong> {e(note)}</li>' for label, note in topic["checks"])
+    return (f'<div class="{callout_class}"><strong>Urgent assessment</strong><ul>{urgent}</ul></div>'
+            f'<p><strong>What the nurse checks</strong></p><ul>{checks}</ul>')
 
 
 def chapter_sources(topics, file):
