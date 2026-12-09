@@ -5,6 +5,7 @@
   if (!reader) return;
   const cards = [...reader.querySelectorAll('.sg-topic')];
   const modules = [...reader.querySelectorAll('.sg-module')];
+  const disclosure = new Map(cards.map(card => [card, card.querySelector('.sg-card')]));
   const search = reader.querySelector('[data-search]');
   const moduleFilter = reader.querySelector('[data-module-filter]');
   const focusButton = reader.querySelector('[data-focus]');
@@ -32,7 +33,12 @@
     try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (_) {}
     resume.hidden = false;
   }
-  cards.forEach(card => card.addEventListener('focusin', () => remember(card)));
+  cards.forEach(card => {
+    card.addEventListener('focusin', () => remember(card));
+    disclosure.get(card)?.addEventListener('toggle', event => {
+      if (event.target.open) remember(card);
+    });
+  });
   resume.hidden = !cards.some(card => card.id === saved.last);
   function updateStatus() {
     status.textContent = `${matches.length} matching topics`;
@@ -59,6 +65,8 @@
     expand.hidden = focus;
     updateStatus();
     if (focus && matches[position]) {
+      const current = disclosure.get(matches[position]);
+      if (current) current.open = true;
       remember(matches[position]);
       if (moveFocus) matches[position].focus({ preventScroll: true });
     }
@@ -70,6 +78,8 @@
     position = cards.indexOf(card);
     show(false);
     card.closest('.sg-module').open = true;
+    const details = disclosure.get(card);
+    if (details) details.open = true;
     remember(card);
     if (moveFocus) { card.focus({ preventScroll: true }); card.scrollIntoView({ block: 'start' }); }
     return true;
@@ -113,11 +123,11 @@
   window.addEventListener('hashchange', revealHash);
   // Print all essentials even when one-topic mode or a search is active.
   window.addEventListener('beforeprint', () => {
-    printState = modules.map(m => m.open);
-    modules.forEach(m => { m.open = true; });
+    printState = [...modules, ...reader.querySelectorAll('.sg-card, .sg-visuals')].map(details => [details, details.open]);
+    printState.forEach(([details]) => { details.open = true; });
   });
   window.addEventListener('afterprint', () => {
-    if (printState) modules.forEach((m, i) => { m.open = printState[i]; });
+    printState?.forEach(([details, open]) => { details.open = open; });
   });
   reader.querySelector('.sg-tools').hidden = false;
   show();

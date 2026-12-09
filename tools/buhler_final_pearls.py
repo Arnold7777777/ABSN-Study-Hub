@@ -214,10 +214,10 @@ def illustrated_pearl(item, visual):
     )
     plates = ''.join(simple_nursing_plate(slug) for slug in handouts[0]) if handouts else ''
     return (
-        f'<li class="buhler-pearl"><p>{escape(item)}</p><div class="buhler-visuals">'
+        f'<li class="buhler-pearl"><p>{escape(item)}</p><details class="buhler-visual-toggle" open><summary>Pictures and handouts</summary><div class="buhler-visuals">'
         f'<figure class="buhler-mini"><figcaption><strong>{escape(title)}</strong> '
         f'<span>Study Hub mini infographic</span></figcaption><dl>{cue_markup}</dl></figure>'
-        + plates + '</div></li>'
+        + plates + '</div></details></li>'
     )
 
 
