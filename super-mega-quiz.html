@@ -561,17 +561,22 @@ body.fdrawer-open #absnTopBtn{display:none}
 #fdrawerMiss button.mclear:hover,#fdrawerMiss button.mclear:focus{
   background:rgba(255,255,255,.30);filter:none}
 #fdrawerDone{
-  flex:0 0 auto;margin-top:10px;padding:12px 0 2px;
+  --action-scale:var(--absn-control-scale,1);
+  flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;
+  gap:calc(6px * var(--action-scale));margin-top:calc(6px * var(--action-scale));
+  padding:calc(8px * var(--action-scale)) 0 calc(2px * var(--action-scale));
   border-top:1px solid rgba(255,255,255,.2)}
 #fdrawerDone button{
-  width:100%;min-height:52px;border-radius:14px;cursor:pointer;
-  background:#12b886;color:#fff;border:0;font:900 1.02rem/1 'Segoe UI',system-ui,sans-serif}
-#fdrawerDone button:hover,#fdrawerDone button:focus{background:#0fa376;outline:none}
+  min-height:calc(44px * var(--action-scale));max-width:100%;
+  padding:calc(6px * var(--action-scale)) calc(10px * var(--action-scale));
+  border-radius:calc(9px * var(--action-scale));cursor:pointer;overflow-wrap:anywhere;
+  background:#12b886;color:#102a23;border:1px solid transparent;
+  font:800 calc(15px * var(--action-scale))/1.2 'Segoe UI',system-ui,sans-serif}
+#fdrawerDone button:hover{background:#34d3a4}
+#fdrawerDone button:focus-visible{outline:2px solid #ffd76a;outline-offset:-3px}
 #fdrawerDone button.dsecond{
-  margin-top:7px;min-height:46px;background:rgba(255,255,255,.14);
-  border:1px solid rgba(255,255,255,.32);font-size:.92rem}
-#fdrawerDone button.dsecond:hover,#fdrawerDone button.dsecond:focus{
-  background:rgba(255,255,255,.28)}
+  color:#fff;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32)}
+#fdrawerDone button.dsecond:hover{background:rgba(255,255,255,.28)}
 /* her site-wide Menu pill sits bottom-left at z-index 99993 and landed on top of
    the Done button; it has nothing to do while the filter drawer is open. */
 body.fdrawer-open #absnDrawerBtn{display:none}
@@ -2519,8 +2524,8 @@ function hop(url, closeThis){
     '<p id="fdrawerOn" hidden aria-live="polite"></p>';
 
   var done=document.createElement('div'); done.id='fdrawerDone';
-  done.innerHTML='<button type="button">\u2713 Show my questions</button>'+
-    '<button type="button" class="dsecond">\u21bb In order instead</button>';
+  done.innerHTML='<button type="button">Show questions</button>'+
+    '<button type="button" class="dsecond">In order</button>';
 
   var btn=document.createElement('a');
   btn.id='fdrawerBtn'; btn.href='#fdrawer'; btn.target='_blank'; btn.rel='noopener';
