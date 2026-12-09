@@ -195,6 +195,64 @@ SpO₂|peripheral oxygen saturation
 Rh|Rhesus
 hPL|human placental lactogen
 vWF|von Willebrand factor
+A1C|hemoglobin A1c
+ADH|antidiuretic hormone
+ALS|amyotrophic lateral sclerosis
+BNP|B-type natriuretic peptide
+BPM|beats per minute
+CN|cranial nerve
+CPOT|Critical-Care Pain Observation Tool
+CRP|C-reactive protein
+D10W|10% dextrose in water
+D5W|5% dextrose in water
+DEXA|dual-energy X-ray absorptiometry
+DNA|deoxyribonucleic acid
+ECF|extracellular fluid
+ECT|electroconvulsive therapy
+ED|emergency department
+EGD|esophagogastroduodenoscopy
+ERCP|endoscopic retrograde cholangiopancreatography
+ESI|Emergency Severity Index
+ESR|erythrocyte sedimentation rate
+FVC|forced vital capacity
+FEV1|forced expiratory volume in 1 second
+G6PD|glucose-6-phosphate dehydrogenase
+HDL|high-density lipoprotein
+HTN|hypertension
+IBS|irritable bowel syndrome
+ICD|implantable cardioverter-defibrillator
+IDDM|insulin-dependent diabetes mellitus
+IOP|intraocular pressure
+JIA|juvenile idiopathic arthritis
+LBO|large bowel obstruction
+LDL|low-density lipoprotein
+LPN|licensed practical nurse
+LVN|licensed vocational nurse
+MAOI|monoamine oxidase inhibitor
+MCV|mean corpuscular volume
+MDD|major depressive disorder
+MEC|Medical Eligibility Criteria
+NPH|neutral protamine Hagedorn
+NREM|non-rapid eye movement
+OCD|obsessive-compulsive disorder
+PACU|post-anesthesia care unit
+PCA|patient-controlled analgesia
+PEEP|positive end-expiratory pressure
+PICC|peripherally inserted central catheter
+PO|by mouth
+POC|point of care
+PPI|proton pump inhibitor
+PTSD|post-traumatic stress disorder
+PTU|propylthiouracil
+REM|rapid eye movement
+RNA|ribonucleic acid
+SBO|small bowel obstruction
+STEMI|ST-elevation myocardial infarction
+UC|ulcerative colitis
+eGFR|estimated glomerular filtration rate
+SpO2|peripheral oxygen saturation
+PaCO2|partial pressure of arterial carbon dioxide
+PaO2|partial pressure of arterial oxygen
 ABG|arterial blood gas
 ABI|ankle-brachial index
 AAP|American Academy of Pediatrics
@@ -239,6 +297,15 @@ AMBIGUOUS = {
     ),
     'HC': ((r'head circumference|head size|fontanel|growth measures', 'head circumference'),),
     'PE': ((r'embol|dyspnea|\bDVT\b|clot|thrombo', 'pulmonary embolism'),),
+    'CVA': (
+        (r'tenderness|flank|pyelonephritis', 'costovertebral angle'),
+        (r'stroke|infarct|hemiplegia', 'cerebrovascular accident'),
+    ),
+    'PT': (
+        (r'warfarin|coagulation|INR|bleeding', 'prothrombin time'),
+        (r'physical therap|rehabilitation', 'physical therapy'),
+    ),
+    'NS': ((r'bolus|infusion|saline|fluid|dehydration', 'normal saline'),),
 }
 # Some cards use equally valid spellings or customary alternative definitions.
 ALIASES = {
@@ -267,6 +334,10 @@ def term_for(token, context):
         return None
     if token == 'START' and not re.search(r'triage|mass casualty', context, re.I):
         return None
+    if token == 'ED' and re.search('erectile|sildenafil|tadalafil', context, re.I):
+        return 'erectile dysfunction'
+    if token == 'ALS' and re.search('advanced life support|resuscitation', context, re.I):
+        return 'advanced life support'
     if token == 'HIT' and re.search(r'head impulse|vestibular|nystagmus', context, re.I):
         return 'head impulse test'
     if token == 'GBS' and re.search('guillain', context, re.I):
@@ -278,11 +349,13 @@ def term_for(token, context):
     return TERMS[token]
 
 
-def expand_card(markup):
+def expand_card(markup, *, seen=None, exclude=(), context=None):
     """Expand visible teaching text without rewriting tags, attributes or source captions."""
     parts = TAG.split(markup)
-    context = unescape(' '.join(parts[::2]))
-    seen = set()
+    if context is None:
+        context = unescape(' '.join(parts[::2]))
+    if seen is None:
+        seen = set()
     skipped = []
     visible = ''
     for index, part in enumerate(parts):
@@ -303,9 +376,11 @@ def expand_card(markup):
         end = 0
         for match in TOKEN.finditer(part):
             token, plural = match.groups()
-            if match.start() < end or token in seen:
+            if match.start() < end or token in seen or token in exclude:
                 continue
             before = part[:match.start()]
+            if token == 'ALL' and re.search(r'(?:select|choose|pick)\s*$', before, re.I):
+                continue
             if token in {'IV', 'IM'} and re.search(r'\b(?:stage|type|class|factor|grade|phase|cranial nerve)\s+(?:I(?:I|II)?(?:[–/,-]\s*)?)?$', before, re.I):
                 continue
             term = term_for(token, context)
@@ -320,7 +395,7 @@ def expand_card(markup):
                 seen.add(token)
                 continue
             # Labels like “PKU: phenylketonuria” already contain the definition.
-            reverse = re.match(r'\s*(?::|=|\bmeans\b)\s*(' + '|'.join(map(re.escape, terms)) + r')\b', tail, re.I)
+            reverse = re.match(r'\s*(?::|=|\bmeans\b|\bstands for\b)\s*(' + '|'.join(map(re.escape, terms)) + r')\b', tail, re.I)
             after = match.end() + (reverse.end() if reverse else 0)
             # Avoid doubling an already written term in headings like “Phenylketonuria: PKU”.
             defined = re.search(r'\b(' + '|'.join(map(re.escape, terms)) + r')\s*[:/–—]\s*$', before, re.I)

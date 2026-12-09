@@ -136,7 +136,15 @@
     const row=feedbackFiles.get(key)?.[id];
     if(!row)return;
     const shown=sourceChoices(area);
-    const order=shown.map(v=>row.choices.findIndex(item=>normal(item)===normal(v.text)));
+    const originalChoices=row.choices.map(normal);
+    const order=shown.map(({text})=>{
+      const shownKey=normal(text);
+      const direct=originalChoices.indexOf(shownKey);
+      if(direct!==-1)return direct;
+      const aliases=catalog.choiceAliases?.[shownKey]||[];
+      const matches=originalChoices.map((key,index)=>aliases.includes(key)?index:-1).filter(index=>index!==-1);
+      return matches.length===1?matches[0]:-1;
+    });
     if(order.length!==row.choices.length||order.includes(-1)||new Set(order).size!==order.length)return;
     const panel=document.createElement('section');panel.className='quiz-choice-review';panel.dataset.id=id;
     const heading=(parent,text)=>{const el=document.createElement('strong');el.className='choice-heading';el.textContent=text;parent.append(el);};
