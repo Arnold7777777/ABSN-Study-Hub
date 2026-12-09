@@ -8,6 +8,8 @@ already-established infographic, and only when it is very closely related.
 
 assets/quiz-study/links.js reads assets/quiz-study/guide-pointers.json, which this
 tool writes:   { "<question id>": [href, name, "picture" | "section" | "module"] }
+The optional fourth output field holds related teaching links shown after grading.
+Add these to a precise pointer as a fifth field: [[href, label, kind], ...].
 
 Where a pointer comes from, first match wins:
   1. the question's own hand-set `card` in the quiz bank;
@@ -405,6 +407,8 @@ def build():
         p = prec.get(qid)
         if p and (p[3] == 'helper' or p[0].split('#')[0] == row[0].split('#')[0] or row[2] == 'module'):
             row = p[:3] + row[3:]           # the exact block on that page (tools/refine-quiz-pointers.py)
+            if len(p) > 4 and p[4]:
+                row = row[:3] + [p[4] + (row[3] if len(row) > 3 else [])]
         if any(n in row[0] for n in NEVER):
             kinds['none'] += 1
             continue
@@ -426,7 +430,7 @@ def anchors(rel, cache={}):
 def bad_targets(out):
     bad = []
     for qid, (href, name, kind, *extra) in out.items():
-        for target, _ in [(href, name), *(extra[0] if extra else [])]:
+        for target, *_ in [(href, name), *(extra[0] if extra else [])]:
             rel, _, frag = target.partition('#')
             if any(path in target for path in NEVER):
                 bad.append((qid, target, 'excluded quiz page'))
