@@ -158,11 +158,11 @@
       }
       if(!correct.has(normal(row.choices[index])))wrong.push(i);
     });
-    heading(panel,'Correct '+(correct.size===1?'answer':'answers'));
+    heading(panel,row.answerLabel || 'Correct '+(correct.size===1?'answer':'answers'));
     order.forEach((index,i)=>{if(correct.has(normal(row.choices[index])))line(panel,letters[i]+'. '+row.choices[index]);});
     line(panel,row.why);
     if(wrong.length){
-      heading(panel,'Incorrect '+(wrong.length===1?'answer':'answers'));
+      heading(panel,row.otherLabel || 'Incorrect '+(wrong.length===1?'answer':'answers'));
       const list=document.createElement('ol');list.type='A';
       const shared=[];
       wrong.forEach(i=>{
