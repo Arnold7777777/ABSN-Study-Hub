@@ -258,6 +258,7 @@ Many blocks on these pages are written by scripts in `tools/`. They are matched 
 
 ## Images
 
+- Default original Study Hub visuals to dark jewel tones and subtle Klimt-inspired abstract gold mosaic accents. Keep patterns in borders or corners and use solid, high-contrast backgrounds behind clinical text and diagrams.
 - For nursing topic reviews, embed the matching original Simple Nursing handout inline beside the relevant explanation. Include an original picmonic-style memory visual inline with the topic. Label each source, retain existing visuals, show the whole image at its natural proportions, and provide a working full-size link. Use a matching handout when available and identify any missing match accurately.
 - Gallery previews: `img/previews/`, **longest edge 760px, WEBP quality 82**. The card's `<img>` points
   at the preview and its link at the full image.
