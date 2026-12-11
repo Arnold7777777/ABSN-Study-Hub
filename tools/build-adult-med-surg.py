@@ -155,6 +155,7 @@ def render():
     <nav class="adult-actions" aria-label="Adult Med Surg shortcuts">
       <a class="adult-primary" href="adult-med-surg-content-mastery.html">Content Mastery review</a>
       <a href="nclex-prep.html#review-materials">NCLEX quick reviews</a>
+      <a href="hurst-review.html#adult">Hurst Adult Med-Surg videos</a>
       <a class="adult-primary" href="{COMBINED_QUIZ}&amp;n=20&amp;start=1">Start the combined Mega Quiz</a>
       <a href="{COMBINED_QUIZ}">Choose quiz filters</a>
       <a href="#nur198-outline">NUR 198</a>

@@ -102,6 +102,8 @@ TAILS = [('Exam reviews &amp; handouts', 'exam-reviews', 'sapphire', '&#128221;'
           'NUR 198, NUR 175 and NUR 125 by module, then BIO 290V, MAT 300 and the rest.'),
          ('Mark Klimek &middot; NCLEX review', 'klimek', 'citrine', '&#127911;', 'Mark Klimek',
           'All 24 Klimek recordings (12 full lectures, 12 short clips) from the workbook\'s Mark Klimek tab (6 Dec).'),
+         ('Hurst Review &middot; NCLEX', 'hurst', 'emerald', '&#127916;', 'Hurst Review',
+          'NCLEX review video files. Open the Hurst page for the VLC playlists and matching guides.'),
          ('Still to file', 'still-to-file', 'garnet', '&#128269;', 'To file',
           'Recordings whose class or lecturer is still a best guess.')]
 
@@ -296,7 +298,7 @@ def read_rows(wb):
                                           'Lecturer', 'Who', 'Type', 'App', 'Course', 'Recorded')
                     if n in hdr]
         notecol = hdr.get('Notes')
-        topiccol = hdr.get('Topic')
+        topiccol = hdr.get('Resource topic', hdr.get('Topic'))
         transcriptcol = hdr.get('Transcript')
         rows = []
         for r in range(6, ws.max_row + 1):
@@ -314,6 +316,8 @@ def read_rows(wb):
             title = title or lab
             if ws.title == 'Mark Klimek' and '#' in hdr and topiccol:   # 6 Dec: "Lecture 3 · Cardiac ..."
                 title = '%s \u00b7 %s' % (ws.cell(r, hdr['#']).value, ws.cell(r, topiccol).value)
+            if ws.title == 'Hurst Review' and topiccol:
+                title = str(ws.cell(r, topiccol).value or title)
             chips = [[n, str(ws.cell(r, c).value).strip()]
                      for n, c in chipcols if ws.cell(r, c).value]
             note_url, note = parse(ws.cell(r, notecol).value) if notecol else (None, '')
@@ -674,6 +678,8 @@ def render(rows, modmap):
             if tab == 'Mark Klimek':          # Caroline, 6 Dec: Klimek has his own tab and section
                 code, label = 'Mark Klimek', 'NCLEX review'
                 sec, wk = 'klimek', None
+            elif tab == 'Hurst Review':
+                code, label, sec, wk = 'Hurst Review', 'NCLEX review', 'hurst', None
             elif tab in ('Exam Reviews (other classes)', 'Pharm Videos'):  # Pharm Videos: BIO 290V, split out 25 Nov
                 cls = chip(row, 'Class') or 'Other'
                 code, label, sec = cls, cls.replace(' ?', ' (class unconfirmed)'), 'other-classes'
@@ -815,7 +821,8 @@ def main():
     # The page is regenerated from scratch, so its back bars go with it.
     import subprocess
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                 'wire-back-links.py')], check=False)
+                                                 'wire-back-links.py'), '--only', 'lecture-library.html'],
+                   check=True)
     print('Now run: python3 tools/build-search-index.py')
 
 
