@@ -6,6 +6,8 @@ from html import escape
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
 from xml.etree import ElementTree
 
 from high_yield_guides import update as add_high_yield_guide
@@ -105,7 +107,7 @@ def module_tile(row):
 
 def course_panel(code, title, landing, quiz, outline):
     exams = []
-    for index, (number, description, modules) in enumerate(outline):
+    for number, description, modules in outline:
         name = "Final" if number == "F" else f"Exam {number}"
         guide = exam_link(code, number)
         labels = "".join(module_tile(row) for row in modules)
@@ -113,7 +115,7 @@ def course_panel(code, title, landing, quiz, outline):
             f'<article class="adult-exam"><div class="adult-exam-head"><h3>'
             f'<a href="{guide}">{name} study guide <span aria-hidden="true">→</span></a></h3>'
             f'<p>{escape(description)}</p></div>'
-            f'<details{" open" if index == 0 else ""}><summary>Modules in this section</summary>'
+            f'<details><summary>Modules for {name}</summary>'
             f'<ul class="adult-modules">{labels}</ul></details></article>'
         )
     return (
@@ -152,6 +154,7 @@ def render():
     <p>Study NUR 198 and NUR 258 by class, exam, and module.</p>
     <nav class="adult-actions" aria-label="Adult Med Surg shortcuts">
       <a class="adult-primary" href="adult-med-surg-content-mastery.html">Content Mastery review</a>
+      <a href="nclex-prep.html#review-materials">NCLEX quick reviews</a>
       <a class="adult-primary" href="{COMBINED_QUIZ}&amp;n=20&amp;start=1">Start the combined Mega Quiz</a>
       <a href="{COMBINED_QUIZ}">Choose quiz filters</a>
       <a href="#nur198-outline">NUR 198</a>
@@ -173,7 +176,12 @@ if __name__ == "__main__":
     args = parser.parse_args()
     content = add_high_yield_guide(render(), "adult")
     if args.check:
-        current = OUTPUT.exists() and OUTPUT.read_text(encoding="utf-8") == content
+        generated = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
+        generated = re.sub(r'<style id="absnBackCss">.*?</style>\n', '', generated, flags=re.S)
+        generated = re.sub(r'\n<nav class="absn-back (?:top|bottom)"[^>]*>.*?</nav>', '', generated, flags=re.S)
+        current = generated == content
         print(f"Adult Med Surg outline: {'current' if current else 'STALE'}")
         raise SystemExit(0 if current else 1)
     OUTPUT.write_text(content, encoding="utf-8")
+    subprocess.run([sys.executable, str(ROOT / "tools/wire-back-links.py"), "--only", OUTPUT.name],
+                   cwd=ROOT, check=True)

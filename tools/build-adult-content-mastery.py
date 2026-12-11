@@ -99,7 +99,7 @@ def figures(media):
     has_handout = any(kind == "Handout" for kind, *_ in media)
     label = "Illustration &amp; Simple Nursing handout" if has_handout else "Illustration"
     note = "" if has_handout else '<p class="cms-note">Matching Simple Nursing handout unavailable for this cue set.</p>'
-    return ('<details class="cms-visuals"><summary>' + label + '</summary>'
+    return ('<details class="cms-visuals" open><summary>' + label + '</summary>'
             '<div class="cms-figures">' + "".join(cards) + '</div>' + note + '</details>')
 
 
@@ -110,11 +110,11 @@ def topic_section(code, topic):
     )
     links = "".join(link(path, label) for label, path in topic["links"])
     return (
-        f'<section id="{code}" class="adult-course cms-topic" aria-labelledby="{code}-title">'
+        f'<details id="{code}" class="adult-course cms-topic" aria-labelledby="{code}-title">'
+        f'<summary><h2 id="{code}-title"><span aria-hidden="true">{escape(topic["icon"])}</span> {escape(topic["title"])}</h2></summary>'
         f'<p class="cms-course-label">{escape(topic["course"])}</p>'
-        f'<h2 id="{code}-title"><span aria-hidden="true">{escape(topic["icon"])}</span> {escape(topic["title"])}</h2>'
         f'<p class="cms-cue-label">See this → Think this</p>{cues}'
-        f'<div class="adult-actions cms-links">{links}</div>{figures(topic["media"])}</section>'
+        f'<div class="adult-actions cms-links">{links}</div>{figures(topic["media"])}</details>'
     )
 
 
@@ -189,6 +189,15 @@ def render():
   <p><a href="https://www.atitesting.com/educator/solutions/content-mastery-series">ATI · Content Mastery Series</a></p>
 </section>
 </main>
+<script>
+  document.querySelector('.cms-review').addEventListener('click', event => {{
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const topic = document.getElementById(link.hash.slice(1));
+    if (topic?.matches('.cms-topic')) topic.open = true;
+  }});
+</script>
 </body>
 </html>
 """

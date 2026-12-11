@@ -5,7 +5,7 @@
   const hub = new URL('../../', script.src);
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = new URL('study-layout.css?v=2', script.src);
+  style.href = new URL('study-layout.css?v=3', script.src);
   document.head.append(style);
 
   const root = document.documentElement;
@@ -19,6 +19,9 @@
     }
   };
   if (pref('calm')) root.classList.add('study-layout-calm');
+  if (root.classList.contains('hub-landing') && pref('hide-home-art')) {
+    root.classList.add('study-layout-hide-artwork');
+  }
 
   function applyBackground() {
     if (document.body.matches('.medical-klimt, .absn-background-art')) return;
@@ -26,7 +29,7 @@
     if (!document.querySelector('link[href*="medical-mosaic.css"]')) {
       const artwork = document.createElement('link');
       artwork.rel = 'stylesheet';
-      artwork.href = new URL('medical-mosaic.css?v=2', script.src);
+      artwork.href = new URL('medical-mosaic.css?v=3', script.src);
       document.head.append(artwork);
     }
   }
@@ -49,8 +52,9 @@
     const matches = new Set([...relativePath.matchAll(/(?:^|[/_-])nur[- ]?(125|175|198|234|235|258)(?!\d)/g)].map(match => match[1]));
     const course = matches.size === 1 ? [...matches][0] : '';
     const reference = path.match(/\/(laboratory-and-diagnostic-tests-for-nursing|drug-guide)(?:\/|$)/i);
-    const referenceHome = reference && (reference[1] === 'drug-guide' ? '../drug-guide/index.html' :
-      '../Laboratory-and-Diagnostic-Tests-for-Nursing/index.html');
+    const markK = withinHub && relativePath.startsWith('mark-k/') && !/^mark-k\/(?:index\.html)?$/.test(relativePath);
+    const referenceHome = markK ? 'mark-k/index.html' : reference && (reference[1] === 'drug-guide' ?
+      '../drug-guide/index.html' : '../Laboratory-and-Diagnostic-Tests-for-Nursing/index.html');
     const siteHome = course ? new URL(courses[course][0], hub) :
       referenceHome ? new URL(referenceHome, hub) : homeURL;
     const quiz = course ? new URL(courses[course][1], hub) : allQuiz;
@@ -77,7 +81,7 @@
     home.prepend(house);
     if (siteHome.href !== homeURL.href) {
       link('Site home', siteHome, course ? 'Site home · NUR ' + course :
-        'Site home · ' + (reference[1] === 'drug-guide' ? 'Drug Guide' : 'Labs and Diagnostics'));
+        'Site home · ' + (markK ? 'Mark K lectures' : reference[1] === 'drug-guide' ? 'Drug Guide' : 'Labs and Diagnostics'));
     }
 
     const settings = onQuiz && document.getElementById('customCount');
@@ -103,10 +107,9 @@
     if (sticky) {
       sticky.classList.add('study-layout-quiz-topbar');
       sticky.append(nav);
-    } else if (container) container.prepend(nav);
-    else if (heading) {
-      const header = heading.closest('header');
-      (header || heading).after(nav);
+    } else if (heading) {
+      const header = heading.closest('header, .topbar, .hero');
+      (header || heading).before(nav);
     } else document.body.prepend(nav);
 
     for (const old of document.querySelectorAll('#absnNav a.hub, .absn-back a.hub, #navBtns a')) {
@@ -174,6 +177,9 @@
     options.append(create('summary', '', 'Reading options'));
     const controls = create('div', 'study-layout-controls');
     controls.append(listen('Calm view', 'study-layout-calm', 'calm'));
+    if (root.classList.contains('hub-landing')) {
+      controls.append(listen('Hide homepage artwork', 'study-layout-hide-artwork', 'hide-home-art'));
+    }
     const legacy = document.getElementById('adhdStudyTools');
     if (legacy) {
       legacy.classList.add('study-layout-legacy');

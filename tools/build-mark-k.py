@@ -135,7 +135,7 @@ def frame(title, theme, content):
 <link rel="icon" href="../favicon.ico">
 <link rel="stylesheet" href="../{STYLES}">
 </head>
-<body class="mk-page" data-theme="{theme}">
+<body class="mk-page" data-theme="{theme}" id="top">
 <main id="main">{content}</main>
 </body></html>
 """
@@ -348,7 +348,10 @@ def lesson(code, note, audio, clip):
         groups.append(f'<section class="mk-note" id="{section_id}"><h3>{escape(heading)}</h3>{content}</section>')
     question, answer = note["recall"]
     refs = "".join(f"<li>{anchor(url, name)}</li>" for name, url in note["links"] + [("NCSBN · 2026 NCLEX-RN Test Plan", NCLEX)])
-    steps = []
+    steps = [
+        anchor("../index.html", "Home", "mk-button"),
+        anchor("#top", "Back to top", "mk-button"),
+    ]
     if number > 1:
         steps.append(anchor(f"lecture-{number-1:02}.html", f"← Lecture {number-1}", "mk-button"))
     if number < 12:
@@ -360,7 +363,7 @@ def lesson(code, note, audio, clip):
     body = (intro + full_video + visual(code, note) + cue_list
             + f'<details class="mk-recall"><summary>Quick recall · {escape(question)}</summary><p>{escape(answer)}</p></details>'
             + handout(number) + f'<details class="mk-reading"><summary>Teaching and references</summary><ul>{refs}</ul></details>'
-            + f'<nav class="mk-actions mk-footer" aria-label="Adjacent lectures">{"".join(steps)}</nav>')
+            + f'<nav class="mk-actions mk-footer" aria-label="Lecture and page navigation">{"".join(steps)}</nav>')
     return frame(note["title"], note["theme"], body)
 
 

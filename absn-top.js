@@ -23,7 +23,7 @@
   var source=document.currentScript;
   if(!source||document.querySelector('script[data-absn-layout]'))return;
   var layout=document.createElement('script');
-  layout.src=new URL('assets/study-reviews/study-layout.js?v=1',source.src).href;
+  layout.src=new URL('assets/study-reviews/study-layout.js?v=3',source.src).href;
   layout.setAttribute('data-absn-layout','');
   document.head.appendChild(layout);
 })();
@@ -79,7 +79,9 @@
     document.body.appendChild(b);
     function paint() {
       var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-      b.classList.toggle('absn-show', y > Math.min(400, window.innerHeight * 0.6));
+      var visible = y > 96;
+      b.classList.toggle('absn-show', visible);
+      b.tabIndex = visible ? 0 : -1;
       b.classList.toggle('absn-lift', !!document.getElementById('absnTuckBtn') || !!document.querySelector('.homebtn'));
     }
     window.addEventListener('scroll', paint, { passive: true });
