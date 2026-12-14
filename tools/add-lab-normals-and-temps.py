@@ -30,32 +30,58 @@ NORMALS_RE = re.compile(r'\s*<span class="normals"[^>]*>Normal: .*?</span>', re.
 
 # ---- lab catalogue: (key, pattern, adult, pregnancy, newborn, child) - None = leave it out ----------------
 D = r'[^.;:?!<]{0,28}?'          # a short gap that does not cross a sentence
+NUMBER = r'\d+(?:\.\d+)?'
+TREND = NUMBER + r'(?:\s+to\s+' + NUMBER + r')?'
+SWEAT = 'sweat chloride 29 mmol/L or less (same numeric value in mEq/L)'
+NEWBORN_BILI = 'newborn bilirubin depends on age in hours, gestational age and risk factors'
+# Clinical references:
+# https://www.cff.org/medical-professionals/sweat-test-clinical-care-guidelines
+# https://www.aap.org/en/patient-care/hyperbilirubinemia/
+# https://www.mayocliniclabs.com/test-catalog/overview/8408
+# https://www.mayocliniclabs.com/test-catalog/overview/601685
+# https://medlineplus.gov/ency/article/003463.htm
+# https://medlineplus.gov/lab-tests/arterial-blood-gas-abg-test/
+# https://www.mayocliniclabs.com/test-catalog/overview/8448
+# https://medlineplus.gov/ency/article/007509.htm
+# https://www.medlineplus.gov/ency/article/003609.htm
+# https://www.cancer.gov/types/prostate/psa-fact-sheet
+# https://www.mayocliniclabs.com/test-catalog/overview/8336
 LABS = [
-    ('k', r'\b(?:potassium|K\+|K<sup>\+</sup>|K⁺|K)\b' + D + r'\d\.\d\s*(?:mEq|mmol)', 'potassium 3.5–5.0 mEq/L', 'potassium 3.5–5.0 mEq/L', None, 'potassium 3.5–5.0 mEq/L'),
-    ('na', r'\b(?:sodium|Na\+|Na<sup>\+</sup>|Na⁺|Na)\b' + D + r'1[0-8]\d\s*(?:mEq|mmol)', 'sodium 135–145 mEq/L', 'sodium 135–145 mEq/L', 'sodium 135–145 mEq/L', 'sodium 135–145 mEq/L'),
+    ('k', r'\b(?:(?i:potassium)|K)\b' + D + TREND + r'\s*(?:mEq|mmol)/L', 'potassium 3.5–5.0 mEq/L', 'potassium 3.5–5.0 mEq/L', None, 'potassium 3.5–5.0 mEq/L'),
+    ('na', r'(?<!(?i:urine ))\b(?:(?i:sodium)|Na)\b' + D + r'\d{2,3}\s*(?:mEq|mmol)/L', 'sodium 135–145 mEq/L', 'sodium 135–145 mEq/L', 'sodium 135–145 mEq/L', 'sodium 135–145 mEq/L'),
     ('ca', r'\b(?:calcium|Ca2\+|Ca<sup>2\+</sup>|Ca²⁺)' + D + r'\d+(?:\.\d)?\s*mg/dL', 'calcium 9.0–10.5 mg/dL', 'calcium 9.0–10.5 mg/dL', None, 'calcium 9.0–10.5 mg/dL'),
-    ('mg', r'\b(?:magnesium|Mg2\+|Mg<sup>2\+</sup>)\b(?! sulfate)' + D + r'\d(?:\.\d)?\s*(?:mEq|mg/dL)', 'magnesium 1.3–2.1 mEq/L', None, None, None),
+    ('mg', r'\bmagnesium\b(?! sulfate)' + D + NUMBER + r'\s*mEq/L', 'magnesium 1.3–2.1 mEq/L', None, None, None),
+    ('mg_mass', r'\bmagnesium\b(?! sulfate)' + D + NUMBER + r'\s*mg/dL', 'serum magnesium 1.7–2.3 mg/dL', None, None, None),
     ('glu', r'\b(?:glucose|blood sugar|fingerstick|capillary blood glucose)' + D + r'\d{2,3}\s*mg/dL', 'fasting blood glucose 70–110 mg/dL', None, 'newborn blood glucose above 40–45 mg/dL', 'fasting blood glucose 70–110 mg/dL'),
-    ('bun', r'\bBUN\b' + D + r'\d+\s*mg/dL', 'BUN 10–20 mg/dL', None, None, None),
-    ('cr', r'\bcreatinine\b(?! clearance)' + D + r'\d+(?:\.\d+)?\s*mg/dL', 'creatinine 0.6–1.2 mg/dL', None, None, None),
+    ('bun', r'\b(?:BUN|blood urea nitrogen)\b' + D + r'\d+\s*mg/dL', 'BUN 10–20 mg/dL', None, None, None),
+    ('cr', r'\bcreatinine\b(?! clearance)' + D + TREND + r'\s*mg/dL', 'creatinine 0.6–1.2 mg/dL', None, None, None),
     ('hgb', r'\b(?:hemoglobin|Hgb|Hb)\b(?! ?A1c)' + D + r'\d+(?:\.\d)?\s*g/dL', 'hemoglobin 12–16 g/dL (women), 14–18 g/dL (men)', 'hemoglobin 11 g/dL or higher in the first and third trimesters (10.5 g/dL in the second)', None, None),
     ('hct', r'\b(?:hematocrit|Hct)\b' + D + r'\d{2}(?:\.\d)?\s*%', 'hematocrit 36–48% (women), 42–52% (men)', 'hematocrit 33% or higher in the first and third trimesters (32% in the second)', None, None),
-    ('wbc', r'\b(?:WBC|white blood cell(?: count)?|leukocytes?)\b' + D + r'\d[\d,.]*\s*(?:/mm|/µL|/uL|/mcL|×|x ?10|cells|K/)', 'WBC 5,000–10,000/mm³', 'WBC 5,000–10,000/mm³ (can rise to 20,000–30,000/mm³ in labor and the first days postpartum)', None, None),
+    ('wbc', r'\b(?:WBC|white (?:blood )?cells?(?: count)?|leukocytes?)\b' + D + r'\d[\d,.]*\s*(?:/mm|/µL|/uL|/mcL|/microliter|×|x ?10|cells|K/)', 'WBC 5,000–10,000/mm³', 'WBC 5,000–10,000/mm³ (can rise to 20,000–30,000/mm³ in labor and the first days postpartum)', None, None),
     ('plt', r'\bplatelets?(?: count)?\b' + D + r'\d[\d,]{2,}', 'platelets 150,000–400,000/mm³', 'platelets 150,000–400,000/mm³', 'platelets 150,000–400,000/mm³', 'platelets 150,000–400,000/mm³'),
     ('inr', r'\bINR\b' + D + r'\d(?:\.\d+)?', 'INR 0.8–1.2 (2.0–3.0 is the usual target on warfarin)', None, None, None),
     ('aptt', r'\b(?:aPTT|PTT)\b' + D + r'\d{2,3}\s*(?:sec|s\b)', 'aPTT 30–40 seconds (1.5–2.5 times the control on heparin)', None, None, None),
-    ('ph', r'\bpH\b' + D + r'7\.\d{1,2}', 'ABG pH 7.35–7.45', 'ABG pH 7.35–7.45', None, 'ABG pH 7.35–7.45'),
+    ('ph', r'(?<!(?i:urine ))\bpH\b' + D + r'[67]\.\d{1,2}', 'ABG pH 7.35–7.45', 'ABG pH 7.35–7.45', None, 'ABG pH 7.35–7.45'),
     ('paco2', r'\b(?:PaCO2|PaCO<sub>2</sub>|PaCO₂|PCO2|CO2)\b' + D + r'\d{2}\b', 'PaCO₂ 35–45 mm Hg', 'PaCO₂ 35–45 mm Hg', None, 'PaCO₂ 35–45 mm Hg'),
-    ('hco3', r'\b(?:HCO3|HCO<sub>3</sub>|HCO₃|bicarbonate)' + D + r'\d{2}\b', 'HCO₃⁻ 22–26 mEq/L', 'HCO₃⁻ 22–26 mEq/L', None, 'HCO₃⁻ 22–26 mEq/L'),
-    ('li', r'\blithium\b' + D + r'\d\.\d+\s*mEq', 'lithium 0.6–1.2 mEq/L', None, None, None),
+    ('hco3', r'\b(?:HCO3|HCO₃|bicarbonate)\b' + D + r'\d{1,2}\s*(?:mEq|mmol)/L', 'HCO₃⁻ 22–26 mEq/L', 'HCO₃⁻ 22–26 mEq/L', None, 'HCO₃⁻ 22–26 mEq/L'),
+    ('li', r'\blithium\b' + D + NUMBER + r'\s*mEq/L', 'lithium 0.6–1.2 mEq/L', None, None, None),
     ('dig', r'\bdigoxin\b' + D + r'\d\.\d+\s*ng', 'digoxin 0.5–2.0 ng/mL', None, None, None),
     ('a1c', r'\b(?:A1C|A1c|HbA1c|hemoglobin A1c)\b' + D + r'\d+(?:\.\d)?\s*%', 'A1C below 5.7% (target below 7% with diabetes)', None, None, None),
-    ('tsh', r'\bTSH\b' + D + r'\d+(?:\.\d+)?', 'TSH 0.4–4.0 mIU/L', None, None, None),
+    ('tsh', r'\b(?:TSH|thyroid-stimulating hormone)\b' + D + NUMBER + r'\s*(?:mIU|mU|milliunits)/L', 'TSH 0.4–4.0 mIU/L', None, None, None),
     ('alb', r'\balbumin\b' + D + r'\d\.\d\s*g/dL', 'albumin 3.5–5.0 g/dL', 'albumin 3.5–5.0 g/dL', None, 'albumin 3.5–5.0 g/dL'),
     ('sg', r'\bspecific gravity\b' + D + r'1\.0\d{1,2}', 'urine specific gravity 1.005–1.030', 'urine specific gravity 1.005–1.030', 'newborn urine specific gravity 1.001–1.020', 'urine specific gravity 1.005–1.030'),
     ('anc', r'\b(?:ANC|absolute neutrophil count)\b' + D + r'\d[\d,]*', 'ANC 1,500/mm³ or more', None, None, 'ANC 1,500/mm³ or more'),
     ('cd4', r'\bCD4\b' + D + r'\d{2,4}', 'CD4 500–1,500 cells/mm³', 'CD4 500–1,500 cells/mm³', None, None),
-    ('bili', r'\bbilirubin\b' + D + r'\d+(?:\.\d)?\s*mg/dL', 'total bilirubin 0.3–1.0 mg/dL', None, None, None),
+    ('bili', r'\bbilirubin\b' + D + TREND + r'\s*mg/dL', 'total bilirubin 0.3–1.0 mg/dL', None, NEWBORN_BILI, None),
+    ('sweat_cl', r'\bsweat chloride\b' + D + NUMBER + r'\s*(?:mmol|mEq)/L', SWEAT, SWEAT, SWEAT, SWEAT),
+    ('phos', r'\b(?:phosphate|phosphorus)\b' + D + NUMBER + r'\s*mg/dL', 'serum phosphorus 2.5–4.5 mg/dL', None, None, None),
+    ('pao2', r'\b(?:PaO2|PaO₂)\b' + D + NUMBER + r'\s*mm\s*Hg', 'arterial PaO₂ 75–100 mm Hg on room air', None, None, None),
+    ('lactate', r'\blactate\b' + D + NUMBER + r'\s*mmol/L', 'adult plasma lactate 0.5–2.0 mmol/L', None, None, None),
+    ('serum_osm', r'\b(?:serum|plasma) osmolality\b' + D + NUMBER + r'\s*mOsm/kg', 'serum osmolality 275–295 mOsm/kg', None, None, None),
+    ('urine_osm', r'\burine osmolality\b' + D + NUMBER + r'\s*mOsm/kg', 'random urine osmolality 50–1,200 mOsm/kg (interpret with hydration and serum osmolality)', None, None, None),
+    ('bnp', r'\bBNP\b' + D + NUMBER + r'\s*pg/mL', 'BNP below 100 pg/mL is a common reference', None, None, None),
+    ('psa', r'\bPSA\b' + D + NUMBER + r'\s*ng/mL', 'PSA reference varies by age and lab (4 ng/mL is a common evaluation threshold)', None, None, None),
+    ('ck', r'\b(?:CK|creatine kinase)\b' + D + r'\d[\d,]*\s*(?:U|units)/L', 'creatine kinase 26–192 U/L (women), 39–308 U/L (men)', None, None, None),
 ]
 LABS = [(k, re.compile(p, re.I if k not in ('k', 'na', 'ph') else 0), a, pr, nb, ch) for k, p, a, pr, nb, ch in LABS]
 ASKS_RANGE = re.compile(r'normal (?:range|value|level|reference)|reference range|expected (?:range|value|level)|within normal limits|which (?:lab(?:oratory)? )?(?:value|result|finding)s? (?:is|are) (?:normal|expected)', re.I)
@@ -75,10 +101,19 @@ def ctx(text):
     return 2
 
 
-def normals_for(text, choices):
-    if ASKS_RANGE.search(text) or re.search(r'Normal:|\(normal\b|normal (?:is|=)', text, re.I):
+def lab_text(text):
+    inline = re.sub(r'</?(?:b|i|em|strong|sub|sup|mark)\b[^>]*>', '', text)
+    return html.unescape(re.sub(r'<[^>]+>', '.', inline))
+
+
+def normals_for(text, choices, context=None):
+    text = lab_text(text)
+    if ASKS_RANGE.search(text) or re.search(r'Normal:|\(normal\b|normal (?:is|=)|reference for adults', text, re.I):
         return None                      # asks what normal is, or already shows its own range
-    c = ctx(text)
+    if re.search(r'\b(?:mg/dL|mEq/L|seconds)\s*\(\d+(?:\.\d+)?\s*[–-]\s*\d', text, re.I):
+        return None                      # lab report already gives its own numeric intervals
+    c = ctx(context if context is not None else text)
+    choices = [lab_text(choice) for choice in choices]
     out, seen = [], set()
     for k, rx, *ranges in LABS:
         if rx.search(text) or any(rx.search(o) for o in choices):
@@ -121,7 +156,7 @@ def convert(text):
 
 # ---- banks ----------------------------------------------------------------------------------------------
 def banks():
-    for f in ['nur234-quiz.html', 'nur235-quiz.html', 'nur258-quiz.html', 'super-mega-quiz.html', 'pharmacology-new.html'] + \
+    for f in ['nur234-quiz.html', 'nur235-quiz.html', 'nur258-quiz.html', 'nur258.html', 'super-mega-quiz.html', 'pharmacology-new.html'] + \
              sorted(glob.glob('nur234-m*.html') + glob.glob('nur235-m*.html')):
         yield f
     yield 'nur258-qbank.js'
@@ -187,6 +222,25 @@ def choices_of(q):
     return out
 
 
+def add_step_references(q, bare):
+    count = 0
+    context = q.get('stem', '')
+    for step in q.get('steps') or []:
+        note = step.get('note') or ''
+        prompt = step.get('q') or ''
+        if 'class="normals"' in note + prompt:
+            continue
+        # Show references with the chart entry that introduces the results.
+        line = normals_for(note + ' ' + prompt, choices_of(step), context)
+        if line:
+            if note:
+                step['note'] += (SPAN_BARE if bare else SPAN) % line
+            else:
+                place(step, line, bare)
+            count += 1
+    return count
+
+
 def run(check):
     cat = json.load(open(os.path.join(QS, 'question-links.json'), encoding='utf-8'))
     keys = cat['keys']
@@ -227,6 +281,9 @@ def run(check):
                 line = normals_for(NORMALS_RE.sub('', text), choices_of(q))
                 if line:
                     place(q, line, bare); n += 1; added_n += 1
+            step_count = add_step_references(q, bare)
+            n += step_count
+            added_n += step_count
             new = q[field]
             if new != old and old_id:
                 hk = fnv(normal(new))
