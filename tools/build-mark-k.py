@@ -483,6 +483,8 @@ def bundle_index():
     return (
         '<section class="mk-panel mk-view" id="bundle-videos"><h2>NCLEX bundle videos by topic</h2>'
         '<p>Choose a topic to open its row in the Lecture Library. Use the Google account with bundle access to play the video or open a booklet.</p>'
+        + anchor("https://drive.google.com/drive/folders/1fmoFlawawdDLaYJsqGeaFWs4Z3nJ07TN",
+                 "Browse the organized Drive video folders", "mk-button")
         + "".join(groups)
         + f'<h3>Companion booklets</h3><ul class="mk-library">{booklets}</ul></section>'
     )
