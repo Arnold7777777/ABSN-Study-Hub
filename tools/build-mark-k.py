@@ -408,6 +408,86 @@ def full_player(code):
 
 
 
+BUNDLE_SHEET = "https://docs.google.com/spreadsheets/d/1Jdn7vVCfwo3RzqCf03DAAXD4ylba8SC1-_rvl4zUR5M/edit#gid=864539683"
+BUNDLE_GROUPS = (
+    ("Priority, delegation and exam strategy", (
+        (34, "Prioritization, delegation and staffing, part 1"),
+        (35, "Prioritization, delegation and staffing, part 2"),
+        (22, "Interdisciplinary care"),
+        (32, "Picture-based questions"),
+        (39, "Select-all-that-apply questions"),
+        (40, "Test-taking skills"),
+    )),
+    ("Cardiac, respiratory and safety", (
+        (1, "Acid–base and ventilators, part 1"),
+        (2, "Acid–base and ventilators, part 2"),
+        (6, "Biochemical terrorism"),
+        (8, "Cardiac arrhythmias"),
+        (9, "Chest tubes"),
+        (10, "Congenital heart defects"),
+        (21, "Infection control"),
+        (33, "Personal protective equipment"),
+    )),
+    ("Pharmacology and lab values", (
+        (5, "Aminoglycosides"),
+        (7, "Calcium channel blockers"),
+        (16, "Drug toxicities"),
+        (18, "Electrolytes"),
+        (20, "Generic drug name syllables"),
+        (24, "Lab values, part 1"),
+        (25, "Lab values, part 2"),
+        (29, "Medication tips"),
+    )),
+    ("Endocrine, digestion and mobility", (
+        (11, "Crutches, canes and walkers"),
+        (14, "Diabetes, part 1"),
+        (15, "Diabetes, part 2"),
+        (17, "Dumping syndrome and hiatal hernia"),
+        (19, "Endocrine disorders"),
+        (26, "Laminectomy and spinal cord"),
+        (30, "Organ donation and transplant"),
+    )),
+    ("Mental health and substance use", (
+        (3, "Alcohol use and withdrawal, part 1"),
+        (4, "Alcohol use and withdrawal, part 3"),
+        (12, "Delusions, hallucinations and illusions, part 1"),
+        (13, "Delusions, hallucinations and illusions, part 2"),
+        (36, "Psychiatric treatment protocols"),
+        (37, "Psychotropic medications, part 1"),
+        (38, "Psychotropic medications, part 2"),
+    )),
+    ("Maternal–newborn and pediatrics", (
+        (23, "Pediatric toys"),
+        (27, "Maternal–newborn nursing, part 1"),
+        (28, "Maternal–newborn nursing, part 2"),
+        (31, "Pediatric teaching"),
+    )),
+)
+
+
+def bundle_index():
+    groups = []
+    for label, videos in BUNDLE_GROUPS:
+        links = "".join(
+            f'<li>{anchor(f"{BUNDLE_SHEET}&range=B{38 + number}:D{38 + number}", title, "mk-button")}</li>'
+            for number, title in videos
+        )
+        groups.append(
+            f'<details class="mk-topic-jump"><summary>{escape(label)}</summary>'
+            f'<ul class="mk-library">{links}</ul></details>'
+        )
+    booklets = "".join(
+        f'<li>{anchor(f"{BUNDLE_SHEET}&range=B{row}:D{row}", title, "mk-button")}</li>'
+        for row, title in ((79, "Yellow Booklet · Lecture notes"), (80, "Blue Booklet · Practice questions"))
+    )
+    return (
+        '<section class="mk-panel mk-view" id="bundle-videos"><h2>NCLEX bundle videos by topic</h2>'
+        '<p>Choose a topic to open its row in the Lecture Library. Use the Google account with bundle access to play the video or open a booklet.</p>'
+        + "".join(groups)
+        + f'<h3>Companion booklets</h3><ul class="mk-library">{booklets}</ul></section>'
+    )
+
+
 def index(notes):
     categories = (("Bedside and pharmacology", CORE), ("Maternal and newborn", MATERNAL), ("Labs and decisions", ADVANCED))
     blocks = []
@@ -430,9 +510,15 @@ def index(notes):
         f'<ol class="mk-library">{"".join(full_links)}</ol></section>'
         if full_links else ""
     )
-    actions = anchor("#full-lectures", "▶ Full lecture videos", "mk-button mk-watch") + anchor("#lectures", "Lecture notes", "mk-button") + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
+    actions = (
+        anchor("#full-lectures", "▶ Full lecture videos", "mk-button mk-watch")
+        + anchor("#bundle-videos", "Bundle videos by topic", "mk-button")
+        + anchor("#lectures", "Lecture notes", "mk-button")
+        + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
+    )
     return frame("Lecture study guides", "sapphire",
-                 header("NCLEX review · 12 lectures", "Mark K", "Full videos and See this → Think this study lists.", actions) + library + '<div id="lectures">' + "".join(blocks) + "</div>")
+                 header("NCLEX review · 12 lectures", "Mark K", "Full videos and See this → Think this study lists.", actions)
+                 + library + bundle_index() + '<div id="lectures">' + "".join(blocks) + "</div>")
 
 
 def main():
