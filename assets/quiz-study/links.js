@@ -35,6 +35,34 @@
   }
   let catalog,pointers={},readingPaths={},matchingLessons={},deepDivePages=new Set(),scheduled=false;
   const active=new WeakMap();
+  const gcsScoringQuestion='f6c9ff3cb485e9';
+
+  function appendGcsScale(bar){
+    const details=document.createElement('details');
+    details.className='quiz-gcs-scale';
+    details.innerHTML=`<summary>Glasgow Coma Scale (GCS) scoring guide</summary>
+      <p>Choose the best observed response in each category. Add the three scores for a total of <strong>3–15</strong> when all three can be tested.</p>
+      <div class="gcs-columns">
+        <div><h4>Eye opening</h4><ol reversed start="4">
+          <li>Opens on its own</li><li>Opens to voice or sound</li><li>Opens to pressure</li><li>No eye opening</li>
+        </ol></div>
+        <div><h4>Verbal response</h4><ol reversed start="5">
+          <li>Oriented conversation</li><li>Confused conversation</li><li>Isolated words</li><li>Sounds only</li><li>No verbal response</li>
+        </ol></div>
+        <div><h4>Best motor response</h4><ol reversed start="6">
+          <li>Follows commands</li><li>Reaches toward the stimulus (localizes)</li><li>Pulls away (withdraws)</li><li>Abnormal flexion</li><li>Extension</li><li>No motor response</li>
+        </ol></div>
+      </div>
+      <p>If a response cannot be tested, record <strong>NT</strong> (not testable) and why.</p>`;
+    const source=document.createElement('a');
+    source.href='https://www.glasgowcomascale.org/gcs-aid/';
+    source.target='_blank';
+    source.rel='noopener';
+    source.textContent='Official GCS assessment aid';
+    details.appendChild(source);
+    bar.appendChild(details);
+  }
+
   function use(card,q){if(card){active.set(card,q);schedule();}}
   window.quizStudy={unique,use};
   const prompts='.csq,#case-question,.qtext,.q-text,.qstem,#quiz-question,.question-title,#questionPrompt,#questionText,#caseHeading,#escapeQuestion,.q>h3,.q>h4,.q-stem,.quiz-q';
@@ -201,11 +229,12 @@
     choiceFeedback(id,area,rationale);
     // Before answering, show the guide without naming the lesson or its related pictures.
     const pointer=pointers[id];
+    const hasGcsScale=id===gcsScoringQuestion;
     const answered=!!(rationale&&rationale.textContent.trim()&&!rationale.closest('[hidden]')&&rationale.getClientRects().length);
     let bar=before?before.nextElementSibling:area.querySelector(':scope > .quiz-study-links');
     const review=row[0]?.match(/^study-reviews\/quiz-topics\/review-[\da-f]{2}\.html#q-([\da-f]+)$/);
     const exactReview=answered&&(!pointer||!pointer[0].includes('#'))&&review?.[1]===id;
-    if(!pointer&&!row[2]&&!exactReview){if(bar&&bar.classList.contains('quiz-study-links'))bar.remove();return;}
+    if(!pointer&&!row[2]&&!exactReview&&!hasGcsScale){if(bar&&bar.classList.contains('quiz-study-links'))bar.remove();return;}
     if(!bar||!bar.classList.contains('quiz-study-links')){
       bar=document.createElement('div');bar.className='quiz-study-links';
       if(before)before.insertAdjacentElement('afterend',bar);else area.appendChild(bar);
@@ -214,6 +243,7 @@
     if(bar.dataset.question===state)return;
     bar.dataset.question=state;bar.replaceChildren();
     const make=(href,label,cls)=>{const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=href;a.textContent=label;if(cls)a.className=cls;bar.appendChild(a);return a;};
+    if(hasGcsScale)appendGcsScale(bar);
     if(exactReview)make(new URL(row[0],base),'📖 Review this question’s reasoning','guide-pointer');
     if(pointer){
       const [page,anchor]=pointer[0].split('#');
