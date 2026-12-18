@@ -355,6 +355,8 @@ Add case explanations and direct teaching links in `assets/quiz-study/matching-l
 
 ## Google Drive and the Lecture Library (Caroline, 6 Dec)
 
+**Lecture Library sharing rule (Caroline, 18 Dec):** Every video, podcast, playlist, transcript and study resource linked in the Lecture Library must open for **Anyone with the link — Viewer**. For each new or replacement Drive file, grant link-view access and verify the actual linked file before publishing. Keep link discovery off and preserve existing editors. When a third-party recording or an externally owned file cannot be shared, record the access issue and use an authorized shareable copy when available.
+
 - **Mark Klimek has his own tab and folder.** All 24 recordings (12 full NCLEX review lectures, 12 short topic clips A–L) sit
   in `Nursing School Videos/Mark Klimek (NCLEX review)` (`1rlw3KSCZGWohF63elAt9g9ClCvwG7JXi`), named
   `NCLEX_Klimek_LectureNN_<Topic> (full).mp3` and `NCLEX_Klimek_<Letter>_<Topic>.mp3`. The workbook's "Mark Klimek" tab
