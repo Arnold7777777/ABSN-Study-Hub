@@ -42,6 +42,18 @@ TAGGED = re.compile(r'\((Spotify|YouTube)[^)]*\)\s*$')   # tools/fold-review-tab
 SKIP_TABS = {'START HERE', 'Sheet1', 'Study by Exam'}
 REGROUPED_EXAM_TABS = {'NUR198 Exam Reviews', 'NUR175 Exam Reviews'}
 
+# Caroline removed the expired Kirschner Zoom-only lecture listings.
+# These Drive files are link documents, not playable recordings.
+EXPIRED_COURSE_LINK_DOCS = {
+    '1-_AFXQ2768MyRpV8545uRO-hChhiKQo3',
+    '11wScSqQPzm-7pztbyAq8OIgO_V1dsICF',
+    '1j4c3T7gDgtAyhE9gYIzsfI23u800PNze',
+    '1SKE9gd2DyDzVjCzyl8cM_m49n7BThu_U',
+    '1Lf_tR7k5ouhHu3S_5BtABRqRE_Rt1_PG',
+    '15F3uhvszZa7VVPWImfTZLff4WjhfEMfU',
+    '1r_5FiefIoNlBhbOg8fnsIvawLPLO7QsS',
+}
+
 # Three handouts were linked through cdn.fbsbx.com - Facebook CDN URLs carrying an
 # expiring signature, so they rot. Her Drive holds each one; these are the
 # link-shared copies in the 234/235/258 Resources tree, each confirmed by reading
@@ -303,6 +315,8 @@ def read_rows(wb):
         rows = []
         for r in range(6, ws.max_row + 1):
             url, lab = parse(ws.cell(r, linkcol).value) if linkcol else (None, '')
+            if drive_id(url) in EXPIRED_COURSE_LINK_DOCS:
+                continue
             # Recordings on the prior-course index tabs already appear on source tabs.
             # Exam playlist links live only on these indexes.
             if ws.title in REGROUPED_EXAM_TABS and not PLAYLIST.search(url or ''):
