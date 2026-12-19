@@ -36,6 +36,8 @@ with everything magnified. That is not a footnote — it decides most calls:
 
 Use the Study Hub readability rules in `AGENTS.md` for all pages and generators.
 
+**Standing formatting rule (Caroline, 18 Dec):** Use clear indentation and concise bullets throughout all study material. Short headings, nested related details, and numbered steps for sequences make the material easier to scan at high zoom.
+
 ## The search box has its own index — rebuild it
 
 `index.html`'s "Search everything" box loads two files: this repo's

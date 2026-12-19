@@ -25,6 +25,8 @@ Caroline is 50, has ADHD and a vision impairment, and reads on a phone with ever
 
 ## Study Hub readability
 
+**Standing formatting rule (Caroline, 18 Dec):** Make good use of visible indentation and bullets in all study material, including course guides, topic pages, rationales, drug cards, review sheets and generated handouts. Give each concept a short heading, separate facts into concise bullets, nest related details one level under their parent point, and reserve numbered lists for genuine sequences. At magnified phone widths, preserve indentation without forcing horizontal scrolling.
+
 Use the shared navigation on every study page and quiz across the Study Hub sites. Keep **Home** labeled and styled consistently and route it to the ABSN Study Hub. Provide **Site home** for the companion course or reference landing page when it has a separate destination. Provide **Mega Quiz** access and keep its question-count controls available. Changing a count or filter must preserve the selected quiz order.
 
 Use a dark, jewel-toned, Klimt-inspired medical background across all Study Hub sites. Preserve existing site art that fits this style and use the shared medical mosaic as the default. Keep content panels opaque enough for readable contrast and honor Calm view.
