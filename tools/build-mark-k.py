@@ -7,6 +7,7 @@ import subprocess
 import sys
 import re
 
+from cardiac_medications import guide as cardiac_guide, CSS as CARDIAC_CSS, JUMP as CARDIAC_JUMP
 from high_yield_guides import final_guide, topics
 from mark_k_art import ICONS, LECTURE_ICONS, TILE_COLORS, ornament_markup
 
@@ -128,13 +129,14 @@ def anchor(url, label, cls=""):
 
 
 def frame(title, theme, content):
+    extra_css = f'<link rel="stylesheet" href="../{CARDIAC_CSS}">\n' if 'id="cardiac-meds"' in content else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} · Mark K · ABSN Study Hub</title>
 <link rel="icon" href="../favicon.ico">
 <link rel="stylesheet" href="../{STYLES}">
-</head>
+{extra_css}</head>
 <body class="mk-page" data-theme="{theme}" id="top">
 <main id="main">{content}</main>
 </body></html>
@@ -321,6 +323,8 @@ def lesson(code, note, audio, clip):
     cue_button = anchor("#see-think", "See this → Think this", "mk-button")
     drill_button = anchor("#quick-drill", "Quick recall", "mk-button") if note.get("drills") else ""
     actions = full_button + cue_button + drill_button + anchor("index.html", "All lectures", "mk-button") + anchor(audio, "Full lecture audio", "mk-button")
+    if code == "03":
+        actions += anchor("#cardiac-meds", "Four cardiac medications", "mk-button")
     actions += anchor(clip, f"Clip {chr(64 + number)} audio", "mk-button")
     intro = header(f"Lecture {number} · Mark K", note["title"], note["lead"], actions, emblem(code, seed="hero"))
 
@@ -345,6 +349,8 @@ def lesson(code, note, audio, clip):
                 f'<strong>{escape(cue)}</strong><span class="mk-cue-arrow"> → </span>{escape(think)}</p>'
                 + content
             )
+        if code == "03" and section_id == "named-rhythm-medications":
+            content = cardiac_guide() + content
         groups.append(f'<section class="mk-note" id="{section_id}"><h3>{escape(heading)}</h3>{content}</section>')
     question, answer = note["recall"]
     refs = "".join(f"<li>{anchor(url, name)}</li>" for name, url in note["links"] + [("NCSBN · 2026 NCLEX-RN Test Plan", NCLEX)])
@@ -516,6 +522,7 @@ def index(notes):
         anchor("#full-lectures", "▶ Full lecture videos", "mk-button mk-watch")
         + anchor("#bundle-videos", "Bundle videos by topic", "mk-button")
         + anchor("#lectures", "Lecture notes", "mk-button")
+        + anchor(CARDIAC_JUMP, "Lecture 3 · Four cardiac medications", "mk-button")
         + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
     )
     return frame("Lecture study guides", "sapphire",
