@@ -135,7 +135,7 @@ def frame(title, theme, content):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} · Mark K · ABSN Study Hub</title>
 <link rel="icon" href="../favicon.ico">
-<link rel="stylesheet" href="../{STYLES}">
+<link rel="stylesheet" href="../{STYLES}?v=chapters-2">
 {extra_css}</head>
 <body class="mk-page" data-theme="{theme}" id="top">
 <main id="main">{content}</main>
@@ -386,8 +386,10 @@ def full_player(code):
     for line in (ROOT / f"tools/mark-k-full-{code}.txt").read_text(encoding="utf8").splitlines():
         start, title, *_ = line.split(" | ")
         minutes, seconds = divmod(int(start), 60)
-        chapters.append(f'<li><button type="button" data-start="{int(start)}" disabled>'
-                        f'<span>{minutes}:{seconds:02}</span> {escape(title)}</button></li>')
+        if not 0 <= int(start) < duration:
+            raise ValueError(f"Chapter outside lecture {code}: {start}")
+        chapters.append(f'<li><a href="{fallback}?t={int(start)}" data-start="{int(start)}" target="_blank" rel="noopener">'
+                        f'<span>{minutes}:{seconds:02}</span> {escape(title)}</a></li>')
     policy_links = (
         '<p>Current guidance · ' + anchor("https://ncsbn.org/delegation", "Delegation") + ' · '
         + anchor("https://www.nclex.com/faqs.page", "NCLEX format and scoring") + '</p>'
@@ -403,14 +405,18 @@ def full_player(code):
             + anchor(fallback, "▶ Watch in Google Drive", "mk-button mk-watch")
             + anchor(direct, "↓ Download MP4", "mk-button")
             + anchor("#see-think", "See this → Think this", "mk-button") + '</div>'
-            '<details class="mk-reading mk-offline"><summary>Play a downloaded video with chapter jumps</summary>'
-            '<p>Choose this lecture’s MP4 from your device.</p>'
+            + topic_picker(code) +
+            '<h3 id="chapters">Full lecture chapters</h3>'
+            '<p class="mk-destination" role="status">Tap a time to open Google Drive at that chapter. Press Play if prompted.</p>'
+            '<details class="mk-reading mk-offline"><summary>Use a downloaded MP4 instead</summary>'
+            '<p>Choose this lecture’s full MP4. Chapter links will play it here.</p>'
             '<label class="mk-video-file">Choose video <input type="file" accept="video/mp4,.mp4"></label>'
             f'<video controls playsinline preload="metadata" hidden poster="{poster}" '
             f'aria-label="Full Mark K lecture {int(code)}"></video>'
-            f'<ol class="mk-chapters">{"".join(chapters)}</ol></details>'
+            '<button class="mk-button mk-reset" type="button" hidden>Switch back to Google Drive</button></details>'
+            f'<ol class="mk-chapters" aria-labelledby="chapters">{"".join(chapters)}</ol>'
             + policy_links +
-            '<script src="../assets/study-reviews/mark-k-chapters.js" defer></script></section>')
+            '<script src="../assets/study-reviews/mark-k-chapters.js?v=2" defer></script></section>')
 
 
 
@@ -471,12 +477,52 @@ BUNDLE_GROUPS = (
 )
 
 
+# These topic videos have their own timelines. Never use the full-lecture offsets on them.
+TOPICS_BY_LECTURE = {
+    "01": (1, 2),
+    "02": (3, 4, 5),
+    "03": (7, 8, 9, 10, 21, 33, 6),
+    "04": (11, 12, 13),
+    "05": (14, 15),
+    "06": (16, 17, 18, 20, 29),
+    "07": (19, 26, 23, 31),
+    "08": (24, 25),
+    "09": (37, 38, 36),
+    "10": (27, 28),
+    "11": (27, 28),
+    "12": (34, 35, 22, 32, 39, 40),
+}
+TOPIC_NAMES = {key: title for _, group in BUNDLE_GROUPS for key, title in group}
+TOPIC_FILES = {}
+for row in (ROOT / "tools/mark-k-2025-drive.txt").read_text(encoding="utf8").splitlines():
+    number, video_id = row.split(" | ")
+    if int(number) in TOPIC_FILES or not re.fullmatch(r"[A-Za-z0-9_-]+", video_id):
+        raise ValueError(f"Invalid topic video {number}")
+    TOPIC_FILES[int(number)] = video_id
+if TOPIC_FILES.keys() != TOPIC_NAMES.keys() or len(set(TOPIC_FILES.values())) != len(TOPIC_FILES):
+    raise ValueError("Every Mark K topic needs its own recording")
+
+
+def topic_link(number):
+    return anchor(f"https://drive.google.com/file/d/{TOPIC_FILES[number]}/view",
+                  TOPIC_NAMES[number], "mk-button")
+
+
+def topic_picker(code):
+    videos = TOPICS_BY_LECTURE[code]
+    links = "".join(f"<li>{topic_link(number)}</li>" for number in videos)
+    return (f'<details class="mk-reading mk-edition" id="videos-2025"><summary>2025 Mark K videos · Choose a topic ({len(videos)})</summary>'
+            '<p>Each topic opens its own video in Google Drive.</p>'
+            f'<ul class="mk-library">{links}</ul>'
+            '<a href="index.html#bundle-videos">Browse all 40 videos from the 2025 set</a></details>')
+
+
 def bundle_index():
     groups = []
     for label, videos in BUNDLE_GROUPS:
         links = "".join(
-            f'<li>{anchor(f"{BUNDLE_SHEET}&range=B{38 + number}:D{38 + number}", title, "mk-button")}</li>'
-            for number, title in videos
+            f"<li>{topic_link(number)}</li>"
+            for number, _ in videos
         )
         groups.append(
             f'<details class="mk-topic-jump"><summary>{escape(label)}</summary>'
@@ -487,10 +533,10 @@ def bundle_index():
         for row, title in ((79, "Yellow Booklet · Lecture notes"), (80, "Blue Booklet · Practice questions"))
     )
     return (
-        '<section class="mk-panel mk-view" id="bundle-videos"><h2>NCLEX bundle videos by topic</h2>'
-        '<p>Choose a topic to open its row in the Lecture Library. Use the Google account with bundle access to play the video or open a booklet.</p>'
-        + anchor("https://drive.google.com/drive/folders/1fmoFlawawdDLaYJsqGeaFWs4Z3nJ07TN",
-                 "Browse the organized Drive video folders", "mk-button")
+        '<section class="mk-panel mk-view" id="bundle-videos"><h2>2025 Mark K videos by topic</h2>'
+        '<p>Choose a topic to open the video in Google Drive. Sign in to the Google account that has access to the recordings.</p>'
+        + anchor("https://drive.google.com/drive/folders/1iBV-HOXCKZ6Ho4XJBhsH34V8denao5Et", "Browse Drive folders", "mk-button")
+        + " " + anchor(f"{BUNDLE_SHEET}&range=B39:D78", "Open Lecture Library", "mk-button")
         + "".join(groups)
         + f'<h3>Companion booklets</h3><ul class="mk-library">{booklets}</ul></section>'
     )
@@ -520,7 +566,7 @@ def index(notes):
     )
     actions = (
         anchor("#full-lectures", "▶ Full lecture videos", "mk-button mk-watch")
-        + anchor("#bundle-videos", "Bundle videos by topic", "mk-button")
+        + anchor("#bundle-videos", "2025 videos by topic", "mk-button")
         + anchor("#lectures", "Lecture notes", "mk-button")
         + anchor(CARDIAC_JUMP, "Lecture 3 · Four cardiac medications", "mk-button")
         + anchor("../nclex-prep.html#audio", "Full lecture recordings", "mk-button")
