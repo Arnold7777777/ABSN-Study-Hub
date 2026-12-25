@@ -77,6 +77,16 @@ h1{font-size:clamp(1.7rem,5.6vw,2.6rem);margin:0 0 6px;line-height:1.14;font-wei
  border:1px solid var(--line);background:rgba(0,0,0,.5);color:#fff}
 .poolnote{flex:0 0 100%;margin:6px 0 0;font-size:1rem;color:var(--soft)}
 .poolnote b{color:var(--accent);font-size:1.1rem}
+.prepRow{border-left:4px solid #68e4ca;padding:6px 12px;background:#16152a;border-radius:12px}
+.prepRow .fbtn{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.prepRow .fbtn[data-v=nclex].active,#prepSwitch[aria-pressed=true]{background:#8de9d3;color:#102537;border-color:#bffff1}
+.prepHelp{flex:1 0 100%;margin:0;color:#ede6ff;font-size:.95rem;line-height:1.5}
+.prepHelp a{color:#a7efff;text-decoration:underline}
+#prepSwitch{display:inline-flex;align-items:center;min-height:44px;background:#18303a;color:#bcfff1;border:1px solid #79d8c8;border-radius:14px;padding:8px 16px;font-weight:800;cursor:pointer;margin:6px 0}
+#prepSwitch:focus-visible,.prepRow button:focus-visible{outline:3px solid #ffe8a4;outline-offset:2px}
+#prepSwitch[aria-pressed=true]::before{content:"✓ ";margin-right:.4em}
+#prepConflict{color:#ffe09b;flex:1 0 100%;margin:.25rem 0}
+#prepConflict button{display:block;margin:.45rem 0;min-height:44px}
 .lastnote{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 14px;
   border-radius:12px;background:#2b2150;border:1px solid #6d5bb0;color:var(--soft);font-size:1rem}
 .lastnote[hidden]{display:none}
@@ -663,6 +673,7 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
   <p class="sub">Every question on the study hub, in one place. Filter it down to whatever you are revising, choose how many you want, and go.</p>
   <span class="total">8,821 questions</span>
 
+  <button type="button" id="prepSwitch" aria-pressed="false" aria-describedby="prepHelp">NCLEX-RN mode</button>
   <div class="go" id="goTop" style="margin:6px 0 10px">
       <button type="button" id="startBtn">&#127922; Shuffle and start</button>
       <button type="button" class="plain" id="orderBtn">&#8635; In order</button>
@@ -676,6 +687,14 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
   <div class="missbox quiet" id="missBox" aria-live="polite"></div>
   <button type="button" class="filt-toggle" id="filtToggle">&#9662; Show the filters</button>
   <div class="panel" id="filters">
+    <div class="frow prepRow" role="group" aria-label="Question bank">
+      <button type="button" class="fbtn active" data-k="prep" data-v="all">Full bank</button>
+      <button type="button" class="fbtn" id="nclexMode" data-k="prep" data-v="nclex" aria-describedby="prepHelp">NCLEX-RN mode <b id="nclexCount"></b></button>
+      <p class="prepHelp" id="prepHelp">Focus on safety, prioritization, medications and teaching. Skip most recall questions. Guided by the <a href="https://www.nclex.com/files/2026_rn_test-plan.pdf" target="_blank" rel="noopener">2026 RN test plan</a>. This is a study filter, not an exam prediction.</p>
+      <div id="prepConflict" role="status" hidden>No NCLEX-RN questions match these filters.
+        <button type="button" class="plain" id="prepClear">Keep NCLEX-RN mode and clear other filters</button>
+      </div>
+    </div>
     <div class="frow" role="group" aria-labelledby="focusLabel">
       <span class="flabel" id="focusLabel">Practice focus</span>
       <button type="button" class="fbtn active" data-k="focus" data-v="all">Any focus</button>
@@ -1313,9 +1332,42 @@ window.NGN = (function(){
       /\b(?:what|which)\b[^?]{0,70}\b(?:is|has)\s+(?:the\s+)?(?:nurse['’]s\s+)?(?:priority|most urgent)\b/i.test(stem) ||
       /\b(?:what|which|who)\b[^?]{0,110}\b(?:requires?|needs?|warrants?)\s+(?:the\s+)?(?:most urgent|immediate)\s+(?:attention|action|assessment|intervention|follow.up|notification|evaluation|response)\b/i.test(stem);
   }
-  BANK.forEach(function(item){ if(testsPriority(item)) item.focus='priority'; });
+  // Entry-level decisions in the 2026 NCLEX-RN Client Needs plan. This is a
+  // practice subset, not an item probability. Never match the answer or rationale.
+  function nclexPractice(item){
+    var stem=String(item.q||item.prompt||item.stem||'').replace(/<[^>]*>|&(?:nbsp|mdash|ndash);/gi,' ')
+      .replace(/&#39;|&apos;|’/g,"'").replace(/\s+/g,' ').trim().toLowerCase();
+    if(!stem) return false;
+    var classRecall=/\b(?:true or false|true\/false|mnemonic|acronym|stands? for|according to|theorist|in class|lecture|textbook|professor|class notes|course syllabus|instructor's|on the exam|on the slide|which theory|who (?:proposed|developed)|historically|year was|what percentage|how common|prevalence of|most common (?:cause|type)|pathophysiology|mechanism of action|drug suffix|medical term for|is defined as|best defines|on the nclex)\b/;
+    if(classRecall.test(stem)) return false;
+    if(['casestudy','matrix','bowtie','highlight','dosage'].indexOf(item.type)!==-1) return true;
+    if(/^(?:define|name|list|describe|why (?:do|does|is|are)|what (?:is|are) (?:a |an |the )?(?:normal|typical|purpose|difference|function|definition|meaning|cause|term|name|class|usual|incidence|prevalence|patho|mechanism)|which (?:hormone|organism|organ|enzyme|receptor|structure|nerve|stage of|class of))\b/.test(stem)) return false;
+    if(item.focus==='priority' || item.origin==='Written for the NCLEX topics') return true;
 
-  var pick={course:[],focus:[],sys:[],diff:[],type:[],step:[],week:[],set:[],exam:[]}, count='all';
+    // Check the decision at the end of a long scenario, not incidental words in the history.
+    var task=stem.slice(-280);
+    var urgent=/\b(?:priorit(?:y|ies|ize|izes)|triage|(?:see|assess|check|intervene|take|do|implement|perform|address|evaluate|report|visit|administer) first|should be seen first|immediate (?:intervention|action|follow.up|attention)|(?:report|notify|intervene) immediately|most (?:urgent|concerning)|first nursing action)\b/;
+    var safety=/\b(?:delegat(?:e|es|ed|ing|ion)|assign(?:ment)?s? (?:to|for|should)|informed consent|client confidentiality|question (?:this |which |the |an? )?(?:order|prescription)|hold (?:the |this )?(?:medication|dose|drug)|unsafe (?:action|practice)|break in (?:sterile|aseptic) technique|(?:airborne|droplet|contact|standard|isolation) precautions)\b/;
+    if(urgent.test(task) || safety.test(task)) return true;
+
+    // Otherwise require both a care situation and an applied nursing task.
+    var care=/\b(?:clients?|patients?|parents?|family|caregiver|mother|father|child|children|infant|baby|toddler|adolescent|newborn|neonate|preschooler|school.age|woman|man|pregnant|postpartum|resident|partner|staff member|new nurse|unit|care plan|adult|medication order|year.old|month.old|hospitalized|admitted|receiving|prescribed|postoperative|discharge|shift report|community health nurse)\b/;
+    if(!care.test(stem)) return false;
+    var action=/\bshould (?:the |a |this )?(?:nurse|rn|charge nurse|nursing team) (?:do|take|perform|implement|plan|include|assess|report|monitor|observe|say|ask|question|verify|give|administer|make|withhold|hold|recommend|use|check|prepare|teach|explain|reinforce|tell|instruct|discuss|notify|intervene|document|follow|avoid|select|clarify|respond|address|provide|encourage|prioritize|evaluate|obtain|place|anticipate|recognize)\b/;
+    var intervention=/\b(?:nursing (?:action|intervention|response|priority|measure|assessment)|(?:which|what) (?:\w+ ){0,3}(?:actions?|interventions?|teaching|instructions?|responses?|precautions?|recommendations?|strategies|assessments?|plan of care|advice|tasks?)|(?:first|best|appropriate|safe|correct) (?:nursing |therapeutic )?(?:action|intervention|response|approach|technique|instruction))\b/;
+    var monitoring=/\b(?:(?:notify|contact|report to|call) (?:the |a )?(?:provider|prescriber|physician|health care|healthcare|rapid response)|(?:assess|monitor|watch|observe) (?:the client |the patient )?for|(?:requires?|needs?|warrants?) (?:further assessment|immediate|prompt|urgent|follow.up|intervention|correction|clarification)|should (?:be reported|be questioned|be included|be avoided|be held|be done|be assessed|be monitored))\b/;
+    var teaching=/\b(?:(?:discharge|client|patient|parent|health|medication|home|family) (?:teaching|instructions?|education)|(?:teaching|educating|instructing) (?:a|the|an|this|about|on|for)|(?:indicates?|demonstrates?|shows?|reflects?) (?:an? |correct |effective |appropriate |the |a need for |further )?(?:understanding|teaching|learning|need for)|(?:requires?|needs?) (?:further|additional) (?:teaching|instruction|education)|therapeutic communication)\b/;
+    var cues=/\b(?:(?:which|what) (?:clinical |assessment |laboratory |unexpected |new )?(?:findings?|cues?|signs?|symptoms?) (?:should|suggest|indicate|require|support|is most|are most|need|warrant|is concerning|alert)|(?:indicates?|suggests?) (?:that )?(?:a |an |the )?(?:complication|adverse|toxicity|reaction|bleeding|worsening|improvement|deterioration|treatment|therapy|medication|intervention)|at (?:greatest|highest|increased|most) risk|(?:most|least) (?:important|appropriate|effective|therapeutic))\b/;
+    return action.test(task) || intervention.test(task) || monitoring.test(task) ||
+           teaching.test(task) || cues.test(task);
+  }
+
+  BANK.forEach(function(item){
+    if(testsPriority(item)) item.focus='priority';
+    if(nclexPractice(item)) item.prep='nclex';
+  });
+
+  var pick={prep:[],course:[],focus:[],sys:[],diff:[],type:[],step:[],week:[],set:[],exam:[]}, count='all';
   var list=[], idx=0, state={}, pool=0, score=0, possible=0, answered=0;
   var adaptive=null;
   var cardTap=null;   // the NGN card's click watcher, one at a time
@@ -1325,9 +1377,19 @@ window.NGN = (function(){
      one is finished and counted"; `prog` means "she is part way through it". */
   var prog={};
 
+  var prepButton=document.getElementById('prepSwitch'), runPrep=false;
+  function inPrep(){ return pick.prep.indexOf('nclex')!==-1; }
+  function eligibleForReview(item){ return !inPrep() || item.prep==='nclex'; }
+  prepButton.addEventListener('click',function(){document.getElementById('nclexMode').click();});
+  document.getElementById('prepClear').addEventListener('click',function(){
+    document.querySelectorAll('.fbtn[data-v=all]:not(.active)').forEach(function(b){
+      if(b.dataset.k!=='prep' && b.dataset.k!=='count') b.click();
+    });
+    document.getElementById('nclexMode').focus();
+  });
   function passes(o, skip){
     function has(k,v){ return skip===k || !pick[k].length || pick[k].indexOf(v)>-1; }
-    return has('course',o.course) && has('focus',o.focus) && has('sys',o.sys) &&
+    return has('prep',o.prep) && has('course',o.course) && has('focus',o.focus) && has('sys',o.sys) &&
            has('diff',o.diff) && has('type',o.type) && has('step',o.step||'') &&
            has('week',o.week||'') && has('set',o.set||'') &&
            has('exam',o.exam||'');
@@ -1355,6 +1417,8 @@ window.NGN = (function(){
 
   function refresh(){
     pool=poolList().length;
+    prepButton.setAttribute('aria-pressed',String(inPrep()));
+    document.getElementById('prepConflict').hidden=!(inPrep() && !pool);
     document.getElementById('poolcount').textContent=pool.toLocaleString();
     /* Gray out anything that would leave her with nothing. Each button is counted with
        its OWN row's selection ignored, which is what lets a row multi-select without
@@ -1362,7 +1426,13 @@ window.NGN = (function(){
     [].forEach.call(document.querySelectorAll('.fbtn'),function(b){
       var k=b.dataset.k, v=b.dataset.v;
       if(!k||v==='all'||k==='count'){ b.dataset.none=''; b.disabled=false; return; }
-      var n=BANK.filter(function(o){ return passes(o,k) && o[k]===v; }).length;
+      var n=k==='prep' ? pool : BANK.filter(function(o){ return passes(o,k) && o[k]===v; }).length;
+      if(k==='prep'){
+        n=inPrep() ? pool : window.quizStudy.unique(BANK.filter(function(o){
+          return o.prep==='nclex' && passes(o,'prep');
+        })).length;
+        document.getElementById('nclexCount').textContent=n.toLocaleString();
+      }
       if(k==='focus') document.getElementById('priorityCount').textContent=n.toLocaleString();
       /* Never greyed and never disabled (Caroline, 25 Nov: "some stuff is not selectable"; 1 Dec: "These are
          automatically greyed out again"). data-none only marks a chip with nothing under the other filters; it looks
@@ -1372,11 +1442,10 @@ window.NGN = (function(){
 
       var base=b.dataset.full||'';
       b.title=(base?base+' — ':'')+
-              (n===0?'nothing with your other filters - tap to clear them and use this':n.toLocaleString()+' question'+(n===1?'':'s'));
+              (n===0 && !inPrep() && k!=='prep'?'nothing with your other filters - tap to clear them and use this':n.toLocaleString()+' question'+(n===1?'':'s'));
     });
-    ['startBtn','adaptiveBtn','fdrawerAdaptive'].forEach(function(id){
-      var button=document.getElementById(id);
-      if(button) button.disabled=pool===0;
+    document.querySelectorAll('#startBtn,#orderBtn,#startBtn2,#orderBtn2,#adaptiveBtn,#fdrawerDone button').forEach(function(button){
+      button.disabled=pool===0;
     });
   }
 
@@ -1406,7 +1475,7 @@ window.NGN = (function(){
     Object.keys(pick).forEach(function(k){
       var want=saved.pick[k]; if(!want || !want.length) return;
       [].forEach.call(document.querySelectorAll('.fbtn[data-k="'+k+'"]'),function(b){
-        if(want.indexOf(b.dataset.v)>-1 && !b.disabled && !b.dataset.none && !b.classList.contains('active')) b.click();
+        if(want.indexOf(b.dataset.v)>-1 && !b.disabled && (!b.dataset.none || inPrep()) && !b.classList.contains('active')) b.click();
       });
     });
     var box=document.getElementById('customCount');
@@ -1449,6 +1518,7 @@ window.NGN = (function(){
 
   function start(shuf, useAdaptive){
     reviewMode=false;
+    runPrep=inPrep();
     if(!skipSave) saveLast();
     skipSave=false;
     var l=poolList();
@@ -1489,7 +1559,7 @@ window.NGN = (function(){
     var running=adaptiveRunning();
     document.getElementById('bar').innerHTML=
       '<span>Question <b>'+(idx+1)+'</b> of <b>'+(running?adaptive.target:list.length)+'</b>'+
-      (running?' · Adaptive practice':drawnFrom())+'</span>'+
+      (runPrep?' · NCLEX-RN':'')+(running?' · Adaptive practice':drawnFrom())+'</span>'+
       (running?'<span>Answers and explanations at the end</span>':
         '<span>Points so far: <b>'+score+'</b> / '+possible+'</span>');
   }
@@ -2061,7 +2131,8 @@ window.NGN = (function(){
       return;
     }
     var row=b.parentElement, all=row.querySelector('.fbtn[data-v=all]');
-    if(v!=='all' && b.dataset.none && !b.classList.contains('active')){
+    // Never silently switch out of NCLEX practice for an incompatible chip.
+    if(v!=='all' && b.dataset.none && !b.classList.contains('active') && k!=='prep' && !inPrep()){
       var gone=[];
       [].forEach.call(document.querySelectorAll('.fbtn[data-v=all]'),function(a){
         var k2=a.dataset.k; if(k2===k||k2==='count'||!pick[k2]||!pick[k2].length) return;
@@ -2086,6 +2157,10 @@ window.NGN = (function(){
       if(all) all.classList.toggle('active', sel.length===0);
     }
     refresh();
+    if(k==='prep'){
+      reviewPanel();
+      if(window.__smqReviewDrawer) window.__smqReviewDrawer();
+    }
   });
 
   /* ---- arriving with filters already chosen ---------------------------
@@ -2107,18 +2182,20 @@ window.NGN = (function(){
     try { p = new URLSearchParams(qs); } catch(e) { return; }
     var questionId=p.get('question');
     var item=questionId&&BANK.find(function(row){return row.qid===questionId;});
-    if(item){
+    if(item && (p.get('prep')!=='nclex' || item.prep==='nclex')){
+      if(p.get('prep')==='nclex') document.getElementById('nclexMode').click();
+      runPrep=inPrep();
       list=[item];idx=0;state={};prog={};score=0;possible=0;answered=0;reviewMode=false;adaptive=null;
       document.getElementById('quiz').style.display='block';
       if(window.__absnCloseDrawer)window.__absnCloseDrawer();
       draw();document.getElementById('quiz').scrollIntoView({block:'start'});focusCard();return;
     }
     var picked = false;
-    ['course','sys','type','diff','step','week','exam','set','focus'].forEach(function(k){
+    ['prep','course','sys','type','diff','step','week','exam','set','focus'].forEach(function(k){
       (p.get(k)||'').split(',').forEach(function(v){
         v = v.trim(); if(!v) return;
         var b = Array.from(document.querySelectorAll('.fbtn')).find(function(el){return el.dataset.k===k && el.dataset.v===v;});
-        if(b && !b.disabled && !b.dataset.none){ b.click(); picked = true; }
+        if(b && !b.disabled && (!b.dataset.none || inPrep())){ b.click(); picked = true; }
       });
     });
     /* ?n=10 picks a count chip (or types a custom number); &start=1 then
@@ -2133,7 +2210,8 @@ window.NGN = (function(){
     /* the homepage's "10 quick questions" is a one-off, not her filters */
     if(p.get('start')==='1'){
       skipSave=true;
-      if(p.get('mode')==='adaptive' && window.__absnCloseDrawer) window.__absnCloseDrawer();
+      if(!pool){ skipSave=false; return; }
+      if(window.__absnCloseDrawer) window.__absnCloseDrawer();
       start(true,p.get('mode')==='adaptive');
       return;
     }
@@ -2265,6 +2343,7 @@ window.NGN = (function(){
       BANK.forEach(function(o){ if(o.qid) byId[o.qid]=o; });
       Object.keys(db).forEach(function(id){
         var o=byId[id]; if(!o) return;       // question no longer in the bank
+        if(!eligibleForReview(o)) return;
         var e=db[id];
         if((e.d||0)<=t) due.push(o);
         else { later.push(o); if(soonest===null||e.d<soonest) soonest=e.d; }
@@ -2294,6 +2373,7 @@ window.NGN = (function(){
      what she sees first - the drawer is. It gets its own copy of the button. */
   window.__absnMiss = {
     entries: function(){ return MISS.entries(); },
+    nclex: inPrep,
     dayName: function(d,t){ return MISS.dayName(d,t); },
     start: function(items){ startReview(items); },
     clear: function(){ MISS.clear(); reviewPanel(); },
@@ -2339,6 +2419,12 @@ window.NGN = (function(){
       }
     }
 
+    if(inPrep() && !e.all.length){
+      host.className='missbox quiet';
+      host.innerHTML=warn+'<p class="missnone">No missed NCLEX-RN questions yet.</p>'+keep;
+      wireKeep();
+      return;
+    }
     if(!e.all.length){
       host.className='missbox quiet';
       host.innerHTML=warn+'<p class="missnone">&#128173; <b>Nothing in your review pile yet.</b> '+
@@ -2370,7 +2456,7 @@ window.NGN = (function(){
       h+='<p class="missnext">'+e.later.length+' more come back '+
          MISS.dayName(e.soonest,e.today)+'.</p>';
     }
-    h+='<button type="button" class="missclear" id="missClear">Empty the pile</button>';
+    if(!inPrep()) h+='<button type="button" class="missclear" id="missClear">Empty the pile</button>';
     host.innerHTML=warn+h+keep;
     wireKeep();
 
@@ -2390,8 +2476,10 @@ window.NGN = (function(){
      filtered out of the bank, so every renderer, the progress bar and the
      results screen all work untouched. */
   function startReview(items){
-    if(!items||!items.length) return;
-    list=shuffle(window.quizStudy.unique(items.slice()));
+    items=(items||[]).filter(eligibleForReview);
+    if(!items.length) return;
+    runPrep=inPrep();
+    list=shuffle(window.quizStudy.unique(items));
     idx=0; state={}; prog={}; score=0; possible=0; answered=0;
     reviewMode=true;
     adaptive=null;
@@ -2622,8 +2710,7 @@ function hop(url, closeThis){
   var total=bank.length;
   [].forEach.call(document.querySelectorAll('.total'), function(e){
     e.textContent=fmt(total)+' questions'; });
-  ['poolcount','poolcount2'].forEach(function(id){
-    var e=document.getElementById(id); if(e) e.textContent=fmt(total); });
+  // refresh() already counted distinct questions available to start.
 })();
 </script>
 
@@ -2669,7 +2756,9 @@ function hop(url, closeThis){
   /* Questions she got wrong, offered before the filters rather than after them.
      Built only when there are some; an empty box here is just one more thing to
      scroll past. */
-  (function(){
+  function reviewDrawer(){
+    var old=document.getElementById('fdrawerMiss');
+    if(old) old.remove();
     var M=window.__absnMiss; if(!M) return;
     var e; try{ e=M.entries(); }catch(err){ return; }
     if(!e.all.length) return;
@@ -2704,9 +2793,11 @@ function hop(url, closeThis){
       M.clear();
       box.parentNode && box.parentNode.removeChild(box);
     };
-    box.appendChild(wipe);
-    drawer.appendChild(box);
-  })();
+    if(!M.nclex()) box.appendChild(wipe);
+    drawer.insertBefore(box, panel.parentNode===drawer ? panel : null);
+  }
+  window.__smqReviewDrawer=reviewDrawer;
+  reviewDrawer();
 
   drawer.appendChild(panel);
   drawer.appendChild(done);
