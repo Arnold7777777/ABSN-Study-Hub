@@ -119,6 +119,11 @@ def load_questions():
                 # her own drop-down items (24 Nov on): the stem is the question, the right gap choices the answer
                 q = dict(q, q=plain(q.get('stem') or ''), opts=[g['options'][g['answer']] for g in q.get('gaps', [])],
                          ans=list(range(len(q.get('gaps', [])))))
+            elif q.get('card') and not q.get('q') and q.get('type') in ('highlight', 'dropdown'):
+                # Linked clinical judgment items use selectable phrases or inline menus.
+                answers = [q['tokens'][i]['text'] for i in q.get('answer', [])] if q.get('tokens') else [
+                    gap['options'][gap['answer']] for gap in q.get('gaps', [])]
+                q = dict(q, q=plain(q['stem']), opts=answers, ans=list(range(len(answers))))
             hit = ids_for(q.get('q'))
             fresh = not hit and q.get('q') and isinstance(q.get('opts') or q.get('o'), list)
             if fresh:
