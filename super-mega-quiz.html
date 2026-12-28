@@ -638,6 +638,17 @@ nav.absn-back a:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 @media print{nav.absn-back{display:none}}
 </style>
 <script src="assets/quiz-study/scoring.js"></script><script src="assets/quiz-study/duplicates.js"></script><script src="assets/quiz-study/links.js?v=matching-review"></script><link rel="stylesheet" href="assets/study-backgrounds/klimt-medical.css">
+<style id="trend-question-style">
+.trend-wrap{overflow-x:auto;margin:1rem 0 1.2rem;border:1px solid #554966;border-radius:12px;background:#201a2c;color:#f5efff}
+.trend-table{width:100%;border-collapse:collapse;font-size:clamp(.88rem,1.6vw,1.1rem);line-height:1.45;text-align:left}
+.trend-table caption{padding:.8rem 1rem;text-align:left;color:#e5d8ff;font-weight:700}
+.trend-table th,.trend-table td{padding:.65rem .8rem;border-top:1px solid #494057;vertical-align:top}
+.trend-table thead th{color:#d7c6ff;background:#30243e;white-space:nowrap}
+.trend-table tbody th{font-weight:700;min-width:8rem}
+.trend-table tbody tr:nth-child(even){background:#282133}
+.trend-prompt{margin-top:1rem!important}
+@media(max-width:520px){.trend-table th,.trend-table td{padding:.45rem .5rem}.trend-table tbody th{min-width:6rem}}
+</style>
 </head><body class="absn-background-art absn-art-quiz">
 <nav class="absn-back top" data-absn-keep aria-label="Back to the Study Hub and this page's study guide"><a class="hub" href="index.html" target="_blank" rel="noopener">&#127968; Study Hub</a></nav>
 <div id="navBtns"><button type="button" id="menuBtn" class="nbMenu" aria-expanded="false" aria-controls="side" title="Site menu">&#9776;<span class="nbLabel">Menu</span></button><a class="nbHub" title="ABSN Study Hub" href="index.html" target="_blank" rel="noopener">&#127968;<span class="nbLabel">ABSN Study Hub</span></a></div>
@@ -1613,7 +1624,32 @@ window.NGN = (function(){
       '<img src="'+m.src+'" width="'+m.w+'" height="'+m.h+'" alt="'+a+'" decoding="async" '+
       'style="display:block;width:100%;max-width:'+m.w+'px;height:auto;border-radius:8px;background:#fff"></a>';
   }
-  function draw(){
+  function formatTrendQuestion(o){
+  if(o.qid !== '1470bfb824' || !o.q.startsWith('A 38-year-old client with peritonitis')) {
+    return '<p class="qtext">'+rich(o.q)+'</p>';
+  }
+  var rows = [
+    ['Blood pressure (BP)', '120/80', '118/78', '125/76'],
+    ['Heart rate (HR)', '95', '105', '110'],
+    ['Respiratory rate (RR)', '22', '24', '26'],
+    ['Oxygen saturation (SpO₂)', '94%', '90%', '86%'],
+    ['Temperature', '100.4°F', '101.2°F', '102°F'],
+    ['Pain', '4/10, localized', '7/10, generalized', '10/10, radiating to shoulder'],
+    ['White blood cells (WBC)', '12,000', '14,000', '16,000']
+  ];
+  var colors = ['#b9a7ff','#91d9ef','#a9bfff','#85e4cf','#ffd78f','#ffafc8','#cabaff'];
+  var html = '<p class="qtext">A 38-year-old client with peritonitis is admitted to a med-surg unit.</p>'+
+    '<div class="trend-wrap"><table class="trend-table"><caption>Assessment findings over three days</caption>'+
+    '<thead><tr><th scope="col">Assessment</th><th scope="col">Day 1</th><th scope="col">Day 2</th><th scope="col">Day 3</th></tr></thead><tbody>';
+  rows.forEach(function(row,i){
+    html += '<tr><th scope="row" style="color:'+colors[i]+'">'+row[0]+'</th>';
+    for(var j=1;j<4;j++) html += '<td>'+row[j]+'</td>';
+    html += '</tr>';
+  });
+  return html+'</tbody></table></div><p class="qtext trend-prompt">Based on the trends, what clinical judgment should the nurse make?</p>';
+}
+
+function draw(){
     var card=document.getElementById('card');
     var running=adaptiveRunning();
     document.getElementById('quiz').classList.toggle('adaptive-running', !!running);
@@ -1805,7 +1841,7 @@ window.NGN = (function(){
   var opts='';
   ord.forEach(function(i){ opts+='<button type="button" class="opt" data-i="'+i+'">'+rich(o.o[i])+'</button>'; });
 
-    card.innerHTML=tags+'<p class="qtext">'+rich(o.q)+'</p>'+qimg(o.img)+opts+
+    card.innerHTML=tags+formatTrendQuestion(o)+qimg(o.img)+opts+
       '<div><button type="button" class="check" id="chk">'+
       (running?'Submit and continue':(multi?'Check my answers':'Check my answer'))+'</button></div>'+
       '<div class="rat" id="rat"></div>'+
