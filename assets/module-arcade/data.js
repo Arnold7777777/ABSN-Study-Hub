@@ -1365,7 +1365,7 @@ window.MODULE_ARCADE_DATA = {
           "ans": [
             2
           ],
-          "why": "Oxytocin may be started <b>no sooner than 4 hours after misoprostol</b>, so at 2 hours the nurse holds it. The 6–12 hour wait is the interval that follows dinoprostone, and although any vaginal insert is removed first, removing it does not shorten the required waiting period.",
+          "why": "Hold oxytocin for <b>at least 4 hours after the last vaginal misoprostol dose</b>. At 2 hours, wait at least 2 more hours. Both drugs stimulate contractions. Starting too soon can leave too little rest between contractions and reduce placental blood flow. Reassess contractions and fetal heart rate before starting per protocol.",
           "sourceNumber": 11
         },
         {
