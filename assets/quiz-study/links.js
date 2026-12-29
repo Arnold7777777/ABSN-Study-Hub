@@ -254,14 +254,15 @@
       const label=overview?(answered?lead+pointer[1]:'📚 Module overview'):(answered?lead+pointer[1]:'📍 Where this is taught');
       const a=make(new URL(pointer[0],base),label,'guide-pointer');
       if(overview)a.setAttribute('aria-label','Open module overview: '+pointer[1]);
-      if(answered){
+      if(answered || pointer[3]?.some(link=>link[2]==='example')){
         const seen=new Set([a.href]);
         const related=[...(pointer[3]||[]),...(readingPaths[pointer[0]]||[])];
         for(const [href,name,kind] of related){
+          if(!answered && kind!=='example')continue;
           const target=new URL(href,base);
           if(seen.has(target.href))continue;
           seen.add(target.href);
-          make(target,(labels[kind]?labels[kind]+': ':'🖼️ ')+name,'guide-pointer');
+          make(target,kind==='example'?name:(labels[kind]?labels[kind]+': ':'🖼️ ')+name,'guide-pointer');
         }
       }
     }
