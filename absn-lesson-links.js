@@ -17,6 +17,7 @@
   'use strict';
 
   var LESSON = {
+ "Pneumothorax signs": "nur258-module-12-disaster-emergency-nursing.html#traumatic-pneumothorax",
  "Acute Ischemic Stroke": "neuro/NG-420_stroke.html",
  "Ambulation": "core/NG-167_ambulation-body-mechanics-mobility.html",
  "Assistive Devices": "musc/NG-064_crutch-cane-training.html",

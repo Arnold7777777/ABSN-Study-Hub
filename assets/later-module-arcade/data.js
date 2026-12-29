@@ -6040,7 +6040,7 @@ window.MODULE_ARCADE_DATA = {
           "ans": [
             0
           ],
-          "why": "Tension pneumothorax is diagnosed by <b>assessment</b>, not imaging, and needle decompression comes first, with the chest tube after. Waiting for the x-ray or for the chest tube setup delays the one intervention that relieves the pressure now.",
+          "why": "Suspected tension pneumothorax requires immediate action based on assessment. Tracheal deviation away from the injury is an uncommon late sign. A midline trachea does not rule out tension. Prepare for immediate needle decompression followed by chest tube placement without waiting for imaging.",
           "id": "nur258-m12-q10",
           "type": "single",
           "sourceNumber": 10
