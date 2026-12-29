@@ -2680,7 +2680,7 @@ window.MODULE_ARCADE_DATA = {
           "ans": [
             1
           ],
-          "why": "Different drops need <b>5 to 10 minutes</b> apart so the first is not washed out, and occluding the inner canthus for <b>2 minutes</b> blocks systemic absorption through the nasolacrimal duct. Back-to-back instillation simply flushes the first drug away.",
+          "why": "Different drops need <b>5 to 10 minutes</b> apart so the first is not washed out, and occluding the inner canthus for <b>2 minutes</b> reduces systemic absorption through the nasolacrimal duct. Back-to-back instillation simply flushes the first drug away.",
           "id": "nur258-m1-q03",
           "sourceNumber": 3
         },
